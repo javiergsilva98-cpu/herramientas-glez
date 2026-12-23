@@ -4,7 +4,14 @@ import { getSupabaseEnv } from "./env";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
-const PUBLIC_PATHS = ["/login", "/auth/callback"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/auth/callback",
+  // A los minijuegos se puede jugar sin cuenta.
+  "/juegos",
+  "/api/juegos",
+  "/manifests/juegos.webmanifest",
+];
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });

@@ -14,6 +14,7 @@ iPhone como si fuera una app independiente.
 | 🧳 Maleta | `/maleta` | 🚧 próximamente |
 | 🌱 Tareas del huerto | `/huerto` | 🚧 próximamente |
 | 💶 Divisor de gastos | `/gastos` | 🚧 próximamente |
+| 🎮 Minijuegos | `/juegos` | ✅ funcional |
 
 ## Puesta en marcha
 
@@ -79,3 +80,23 @@ que quieras usar (mantén los tamaños 180×180, 192×192 y 512×512).
 4. Si necesita datos propios, añade una nueva migración numerada en
    `migraciones/` (ver [convención de migraciones](./migraciones/ESTADO.md))
    y ejecútala en el SQL Editor de Supabase cuando toque.
+
+## Minijuegos
+
+La sección `/juegos` y sus juegos se abren sin cuenta. Con la sesión
+iniciada, el progreso se guarda en la tabla `juegos_partidas`, donde cada
+persona solo puede ver y cambiar lo suyo.
+
+Cada juego es una página estática (HTML, CSS y JS sin compilar) en
+`public/juegos/<slug>/`, para que ocupe toda la pantalla sin los menús de la
+web. Para añadir otro:
+
+1. Añade su entrada en [`lib/juegos.ts`](./lib/juegos.ts). Con eso ya tiene
+   su dirección `/juegos/<slug>` y sale en la lista.
+2. Pon sus archivos en `public/juegos/<slug>/`, con `index.html` y
+   `manifest.webmanifest`. Enlázalos con rutas completas
+   (`/juegos/<slug>/main.js`), porque la dirección no termina en barra.
+3. Pon sus iconos en `public/icons/<slug>/` (180, 192 y 512).
+4. Para guardar el progreso usa `GET` y `PUT` en
+   `/api/juegos/<slug>/partida`; no hace falta otra tabla. `save.js` de
+   Última trinchera sirve de ejemplo.

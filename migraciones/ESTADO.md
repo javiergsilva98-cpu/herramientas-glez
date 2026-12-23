@@ -19,3 +19,4 @@ pregúntame y te digo cuál es el último marcado como ejecutado.
 | 010 | [`010_jara.sql`](./010_jara.sql) | Jara: tablas `jara_health_events`, `hunting_days`, `grooming_reminders` + RLS | ✅ Ejecutado |
 | 011 | [`011_garaje_documentos_archivo.sql`](./011_garaje_documentos_archivo.sql) | Garaje: columnas `file_url`/`file_name` en `vehicle_documents` + bucket de Storage `vehicle-documents` + políticas | ✅ Ejecutado |
 | 012 | [`012_jara_precio_lugar.sql`](./012_jara_precio_lugar.sql) | Jara: columnas `price`/`place` en `jara_health_events` | ✅ Ejecutado |
+| 013 | [`013_juegos.sql`](./013_juegos.sql) | Minijuegos: tabla `juegos_partidas` con el progreso de cada persona + RLS (cada una solo ve el suyo) | ⏳ Pendiente |

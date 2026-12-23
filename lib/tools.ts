@@ -80,6 +80,16 @@ export const tools: Tool[] = [
     href: "/jara",
     ready: true,
   },
+  {
+    slug: "juegos",
+    name: "Minijuegos",
+    shortName: "Juegos",
+    description: "Para pasar el rato. Se puede jugar sin cuenta.",
+    emoji: "🎮",
+    color: "#6d4aa8",
+    href: "/juegos",
+    ready: true,
+  },
 ];
 
 export function getTool(slug: string): Tool | undefined {
