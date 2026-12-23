@@ -63,13 +63,13 @@ const Guide = (S, ui, open) => {
       {at:'#pins .pin[data-a="sel|farm"]', title:'La finca de la abuela', text:'Aquí empieza todo. Tócala para entrar.', done:() => ui.sel === 'farm'},
       ftab('inicio','campos','Tus huertos','Hay lechugas listas para recoger. Toca Campo.'),
       {at:'[data-a^="fharv|"]', title:'Recoge la cosecha', text:'Recoger lleva su tiempo. Verás el avance y, al terminar, todo irá al granero.', keep:() => open('f:campos'), done:() => S().flags.crop || busy('cosecha')},
-      {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Tienes 10 horas al día y haces una cosa cada vez. Lo que pidas mientras tanto espera su turno. Con jornaleros haréis varias a la vez.', keep:() => open('f:campos')},
+      {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Tienes 10 horas al día y haces una cosa cada vez. Lo que pidas mientras tanto espera su turno. Con más gente haréis varias a la vez.', keep:() => open('f:campos')},
       {at:'[data-a^="fplot|"]', title:'Ahora, a sembrar', text:'Un huerto vacío no da nada. Toca Sembrar.', keep:() => open('f:campos'), done:() => ui.sow || S().flags.sow || busy('siembra')},
       {at:'#body .crp', title:'Elige qué sembrar', text:'Los brotes están listos hoy mismo. Lo que tarda más suele dejar más. Elige uno.', done:() => S().flags.sow || busy('siembra')},
       ftab('campos','animales','Tus gallinas','Ponen huevos todos los días. Toca Animales.'),
       {at:'[data-a="feggs"]', title:'Recoge los huevos', text:'Si los nidos se llenan, dejan de poner.', keep:() => open('f:animales'), done:() => S().flags.eggs || busy('huevos')},
       ftab('animales','puesto','Tu primer negocio','Tienes un puesto en la entrada de la finca. Toca Ventas.'),
-      {at:'#body .stand', title:'Se atiende solo', text:'La gente coge lo que quiere y deja el dinero en la caja. Con más cosas distintas, paran más.', keep:() => open('f:puesto')},
+      {at:'#body .stand', title:'Aquí cobras tú', text:'Cuando alguien quiera comprar, saldrá una moneda encima del puesto en el mapa. Tócala y cobras. Con más cosas distintas, paran más.', keep:() => open('f:puesto')},
       {at:up('[data-a="ftier|0"]','.seg'), title:'El precio', text:'Más caro deja más por persona, pero para menos gente.', keep:() => open('f:puesto')},
       ftab('puesto','almacen','El granero','Aquí está todo lo que has recogido. Toca Almacén.'),
       {at:'#body .good', title:'Vender al mayorista', text:'Paga menos que el puesto, pero se lo lleva todo de una vez. Lo que se estropea pronto, no lo guardes mucho.', keep:() => open('f:almacen')},
@@ -135,12 +135,15 @@ const Guide = (S, ui, open) => {
         {at:'#body .tips', title:'Un barrio con su carácter', text:'Cada uno tiene su gente y sus precios. Mira qué negocios tuyos encajarían mejor aquí.'}]},
       {id:'finca', when:() => S().start !== 'granja' && ui.sel === 'farm' && ui.fs === 'campos' && !ui.sow && !!S().farm && !!$('#body .plot'), steps:[
         {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Cada tarea del campo lo gasta, y cada botón dice cuánto. Un rato al día basta para empezar, y si te hace falta más, trabaja aquí o contrata a alguien.'},
-        {at:'#body .ssnf', title:'La estación manda', text:'Cambia cada 7 días. Cada cultivo tiene su época, y en invierno crecen muy pocos.'},
         {at:'#body .plot', title:'Tus parcelas', text:'Siembra, riega y cosecha. También puedes tocar los iconos que salen encima de cada parcela en el mapa.'}]},
       {id:'flujo', when:() => ui.sel === 'farm' && ui.fs === 'inicio' && !!$('#body .fl .fb.c'), steps:[
         {at:'#body .flow', title:'A dónde va lo que produces', text:'Tu finca sirve primero a tus negocios, sola. La barra verde es la parte de lo suyo que cubres; el resto lo compran. Toca uno para verlo por productos.'}]},
       {id:'capataz', when:() => ui.sel === 'farm' && !!S().farm && !!S().farm.boss && ui.fs === 'inicio', steps:[
-        {at:'#body .card', title:'La finca se lleva sola', text:'Tomasa siembra, recoge, repone y vende. Si pone una alerta naranja o roja en el mapa, es que necesita algo de ti.'}]},
+        {at:'#body .card', title:'Todo organizado', text:'Tomasa elige qué sembrar, repone animales y vende mejor. Si pone una alerta naranja o roja en el mapa, es que necesita algo de ti.'}]},
+      {id:'moneda', when:() => S().flags.tour && !ui.sel && !ui.tab && !!$('#pins .pin.coin'), steps:[
+        {at:'#pins .pin.coin', title:'Alguien quiere comprar', text:'Toca la moneda y cobras a todos los que esperan. Aguantan un rato; si no llegas, solo la mitad deja el dinero en la caja.', done:() => S().farm.stand.hand > 0}]},
+      {id:'puestos', when:() => ui.sel === 'farm' && ui.fs === 'gente' && !!$('#body [data-post]'), steps:[
+        {at:'#body [data-post="puesto"]', title:'Un puesto para cada uno', text:'Uno atiende la venta, otro lleva las tierras y otro cuida los animales. Con los tres, la finca funciona sin ti.'}]},
       {id:'flota', when:() => ui.sel === 'fleet' && !!$('#body .book'), steps:[
         {at:'#body .book', title:'Echa las cuentas', text:'Compara lo que pagas por cada viaje con lo que cuestan los conductores. Con pocos envíos no compensa.'}]},
       {id:'fsilo', when:() => ui.sel === 'farm' && ui.fs === 'almacen' && !!$('#body .good'), steps:[
@@ -208,10 +211,10 @@ const Guide = (S, ui, open) => {
 };
 // Fichas que salen al desbloquear algo
 const CARDS = {
-  jornaleros:['equipo','Ya puedes tener jornaleros','Un par de manos más para la finca, y sitio para crecer.',['Cada uno hace una tarea a la vez: recoger, regar, curar plagas o sembrar lo que digas','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
-  maquinas:['tractor','Ya puedes tener maquinaria','Menos horas de trabajo por el mismo campo.',['El tractor deja la siembra y la cosecha en la mitad de horas','Con el riego por goteo no hace falta regar','También puedes sembrar fresas: valen mucho y son delicadas']],
+  jornaleros:['equipo','Ya puedes contratar a gente','Tres puestos en la finca, y sitio para crecer.',['Venta: cobra en el puesto por ti. Tierras: riega, recoge y siembra. Animales: huevos y cerdos','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
+  maquinas:['tractor','Ya puedes tener maquinaria','Más cosecha con menos horas de trabajo.',['El tractor da un 20 % más en cada cosecha y tarda la mitad','Con el riego por goteo no hace falta regar','También puedes sembrar fresas: valen mucho y son delicadas']],
   obradores:['tarro','Ya puedes tener cerdos y obradores','Lo mismo que produces, transformado, vale más.',['El de embutidos convierte la carne en salchichas','El de conservas hace botes de tomate y mermelada','No se estropean, así que esperas al mejor precio']],
-  capataz:['equipo','Ya puedes tener una capataz','Tomasa puede llevar la finca entera, y tú te dedicas a lo siguiente.',['Decide qué sembrar, repone animales y vende lo que sobra','Solo te avisa si algo no puede arreglarlo','Con ella se abre la velocidad x5']],
+  capataz:['equipo','Ya puedes tener una capataz','Tomasa organiza a tu gente, y tú te dedicas a lo siguiente.',['Elige qué sembrar, repone animales y saca un 8 % más al mayorista','Solo te avisa si algo no puede arreglarlo','Con ella se abre la velocidad x5']],
   foodtruck:['perritos','Ya puedes tener un foodtruck','Vendes en la ciudad, ya cocinado, lo que da tu finca.',['Sale cada mañana cargado de tu granero','Lo que falte lo compra solo','Muévelo donde haya gente a cada hora']],
   transporte:['transporte','Ya puedes tener tu empresa de furgonetas','Hasta ahora pagas cada pedido y cada envío. Con las tuyas, solo conductores y gasóleo.',['Recoger tú el género lo abarata un poco','Lo que te sobre se vende como portes a otros','Con pocos viajes no compensa: mira la comparación en Negocios']],
   locales:['llave','Ya puedes tener locales','Alquila o compra sitios por la ciudad y abre lo que quieras dentro.',['Un negocio nuevo empieza con pocos clientes, y crece al darse a conocer','Los que están en marcha traen clientela y equipo, y a veces un problema oculto','Abrir siempre cuesta algo: equipar el local y la licencia','Los viejos o en ruina son más baratos, pero necesitan una reforma']],
