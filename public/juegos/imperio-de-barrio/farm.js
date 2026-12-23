@@ -99,8 +99,8 @@ function begin(S,k,who,p,c,pay,x) {
 function errand(S,n,h,e) { const F = S.farm, i = F.jobs.findIndex(j => !j.w), j = {id:'t'+S.seq++, k:'aviso', p:null, c:null, h, d:0, w:0, pay:0, n, e}; F.used += h; F.jobs.splice(i<0?F.jobs.length:i+1,0,j); S.dirty = 1; return `${n}: ${i<0?`te lleva ${span(h)}`:'te pones en cuanto acabes lo de ahora'}`; }
 function cancel(S,id) { const F = S.farm, j = F.jobs.find(x => x.id===id); if (!j||j.k==='aviso') return {ok:false,msg:''}; F.jobs = F.jobs.filter(x => x!==j); if (!j.w) F.used = Math.max(0,F.used-(j.h-j.d)); if (j.pay) book(S,j.pay,'seed'); S.dirty = 1; return {ok:true,msg:'Tarea quitada'}; }
 const FINISH = {
-  siembra(S,j,P) { if (!P||P.crop) return null; const rep = P.last===j.c ? P.rep+1 : 0; Object.assign(P,{crop:j.c, g:0, w:Math.max(P.w,.55), q:0, n:0, pest:0, ripe:0, rep}); S.flags.sow = 1; return `${PLOTS[j.p].n}: ${CROPS[j.c].n.toLowerCase()} en la tierra, listo en ${daysTxt(CROPS[j.c].d)}`; },
-  riego(S,j,P) { if (!P) return null; P.w = 1; return `${PLOTS[j.p].n}: regado`; },
+  siembra(S,j,P) { if (!P||P.crop) return null; if (P.last&&P.last!==j.c) S.flags.rot = 1; const rep = P.last===j.c ? P.rep+1 : 0; Object.assign(P,{crop:j.c, g:0, w:Math.max(P.w,.55), q:0, n:0, pest:0, ripe:0, rep}); S.flags.sow = 1; return `${PLOTS[j.p].n}: ${CROPS[j.c].n.toLowerCase()} en la tierra, listo en ${daysTxt(CROPS[j.c].d)}`; },
+  riego(S,j,P) { if (!P) return null; P.w = 1; S.flags.water = 1; return `${PLOTS[j.p].n}: regado`; },
   cura(S,j,P) { if (!P) return null; P.pest = 0; return `${PLOTS[j.p].n}: plaga controlada`; },
   cosecha(S,j,P) { if (!P||!P.crop||P.g<1) return null; const c = P.crop, k = goodOf(c), n = yieldOf(P); put(S,k,n); P.last = c; P.crop = null; P.g = P.ripe = 0; P.pest = 0; S.flags.crop = 1; gainXp(S,5);
     if (j.re&&CROPS[c].s[season(S)]) { const r = sow(S,j.p,c); if (r.ok) { const F = S.farm; F.jobs = [r.j,...F.jobs.filter(x => x!==r.j)]; } else say(`${PLOTS[j.p].n} se queda sin sembrar. ${r.msg}`,'bad'); }

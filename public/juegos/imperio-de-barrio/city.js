@@ -110,19 +110,38 @@ function countryside() {
 }
 // Parcelas de la finca. Las que aún no son tuyas las cultiva un vecino
 const NEIGH = {A:['#8d6b45','#7fa844',.16], B:['#94744a','#5f9a45',.22], C:['#b08d58','#e8cf6a',.34], D:['#94744a','#6fa24a',.2], E:['#a88452','#d9b13f',.3], F:['#8d6b45','#8fb552',.18]};
-const plotSig = id => { const P = S.farm&&S.farm.plots[id]; return P ? [P.k?1:0,P.crop,P.g>=1?6:Math.floor(P.g*5.99),P.pest,P.w<.12?0:P.w<.45?1:2].join() : 'x'; };
+const plotSig = id => { const P = S.farm&&S.farm.plots[id]; return P ? [P.k?1:0,P.crop,P.g>=1?6:Math.floor(P.g*5.99),P.pest,P.w<.12?0:P.w<.45?1:2].join() : 'x'+(S.farm?1:0)+(forSale()?1:0); };
+// Lo tuyo lleva valla blanca, con la entrada abierta hacia el camino; lo ajeno, ninguna: un cartel y colores más apagados
+function fence(g,x0,z0,x1,z1,gate) { railing(g,x0,z0,x1,z0); railing(g,x0,z0,x0,z1); railing(g,x1,z0,x1,z1); const [a,b] = gate; if (a>x0) railing(g,x0,z1,a,z1); if (b<x1) railing(g,b,z1,x1,z1); }
+const plotFence = (g,L) => fence(g,-L.w/2-.22,-L.d/2-.22,L.w/2+.22,L.d/2+.22,[-.9,.9]);
+const faded = c => new T3.Color(c).lerp(new T3.Color('#b5ad97'),.42).getStyle(), forSale = () => !!S.farm&&S.lvl>=Sim.need(S,'gente');
+function plotHit(m,id,L,P) {
+  const p = new T3.Mesh(new T3.BoxGeometry(L.w+.4,.3,L.d+.4),mat.none); p.position.y = .15; p.userData.lot = P ? 'plot-'+id : S.farm ? 'f:tierra:'+id : 'farm'; m.add(p); m.userData.hit = p;
+  if (!P&&S.farm) { const b = new Build(); for (const s of [-.95,.95]) b.box(s,.05,L.d/2+.1,.1,1.35,.1,'#8a6038'); m.add(b.mesh()); const t = sign(forSale()?'SE VENDE':'DEL VECINO',forSale()?'#c0392b':'#8b8371',2.3); t.position.set(0,1.15,L.d/2+.17); m.add(t); } return m;
+}
+// Cada cosa de la finca abre lo suyo: [a dónde lleva, x, y, z, ancho, alto, fondo], desde el centro del patio
+function yardThings() {
+  const F = S.farm; if (!F) return []; const u = F.up, L = [['inicio',-2.6,1.4,-2.5,3.7,2.8,3.2],['almacen',2.4,1.5,-2.6,3.1,3,2.8]];
+  if (u.granero) L.push(['almacen',4.3,1.6,-3.2,1.1,3.2,3]); if (F.heir||u.gallinero) L.push(['gallinas',-2.9,.4,2.6,3.2,.8,2.9]); if (u.pocilga) L.push(['cerdos',1,.4,2.7,3.6,.8,2.9]); if (F.stand&&F.stand.on) L.push(['puesto',3.1,1.05,5,2.9,2.1,1.7]);
+  if (u.conservera) L.push(['obras:conservera',-3.7,.8,.35,1.7,1.6,1.4]); if (u.obrador) L.push(['obras:obrador',3.85,.8,1,1.6,1.6,2]); if (u.tractor) L.push(['obras:tractor',.4,.6,.35,1.8,1.2,1]); if (u.riego) L.push(['obras:riego',-.5,1.3,-3.9,1,2.6,1]); if (F.work) L.push(['obras:'+F.work.k,0,.7,4.2,1.7,1.4,.5]); return L;
+}
+function yardHit(m,F) {
+  const p = new T3.Mesh(new T3.BoxGeometry(9.8,.2,9.8),mat.none); p.position.y = .1; p.userData.lot = 'farm'; m.add(p); m.userData.hit = p;
+  m.userData.more = yardThings().map(([k,x,y,z,w,h,d]) => { const b = new T3.Mesh(new T3.BoxGeometry(w,h,d),mat.none); b.position.set(x,y,z); b.userData.lot = 'f:'+k; m.add(b); return b; }); if (F) { const g = new Build(); fence(g,-4.85,-4.85,4.85,4.75,[.35,4.6]); m.add(g.mesh()); } return m;
+}
 function makePlot(id) {
   if (FX.granja) return plotPlus(id);
   const L = PLOTS[id], P = S.farm&&S.farm.plots[id], g = new Build(), r = rnd(id.charCodeAt(0)*97), sm = P&&P.k, w = L.w*(sm?.62:1), d = L.d*(sm?.62:1);
   // Un huerto pequeño, con el resto de la tierra sin trabajar
   if (sm) { g.box(0,.04,0,L.w,.04,L.d,'#9fb06a'); for (let i=0;i<26;i++) { const x = (r()-.5)*L.w, z = (r()-.5)*L.d; if (Math.abs(x)<w/2+.3&&Math.abs(z)<d/2+.3) continue; g.box(x,.08,z,.16+r()*.2,.2+r()*.3,.16,r()<.3?'#c9b25a':'#7d9a4a','base',r()*2); } }
-  if (!P) { const [s,c,h] = NEIGH[id]; g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.66) g.box(0,.1,-d/2+i,w-.5,h,.33,c); }
+  if (P) plotFence(g,L);
+  if (!P) { const [s,c,h] = NEIGH[id].map((v,i) => i<2&&S.farm?faded(v):v); g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.66) g.box(0,.1,-d/2+i,w-.5,h,.33,c); }
   else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a', C = P.crop&&CROPS[P.crop], dead = P.pest?.35:0, big = Math.min(1,.12+P.g*.95);
     g.box(0,.05,0,w,.05,d,wet); for (let i=.4;i<d-.2;i+=.8) g.box(0,.1,-d/2+i,w-.5,.05,.42,new T3.Color(wet).offsetHSL(0,0,-.035).getStyle());
     if (C) { const leaf = new T3.Color(P.crop==='trigo'&&P.g<.55?'#86b04c':C.c).lerp(new T3.Color('#a08a4a'),dead).getStyle(); if (P.crop==='trigo'||P.crop==='maiz') { const h = (P.crop==='maiz'?1.05:.55)*big; for (let i=.4;i<d-.2;i+=.8) for (let j=.5;j<w-.3;j+=1.05) g.box(-w/2+j,.12,-d/2+i,.88,h*(.85+r()*.25),.34,leaf); if (P.crop==='maiz'&&P.g>.6) for (let i=.4;i<d-.2;i+=.8) for (let j=.7;j<w-.3;j+=1.6) g.box(-w/2+j,.12+h*.6,-d/2+i+.2,.12,.3,.12,'#f0cf4e'); }
       else for (let i=.4;i<d-.2;i+=.8) for (let j=.5;j<w-.3;j+=.95) { const s = (P.crop==='tomate'?.42:P.crop==='brote'?.24:.34)*big*(.85+r()*.3); g.box(-w/2+j,.12,-d/2+i,s*2,s*(P.crop==='tomate'?2.1:1.15),s*1.7,leaf,'base',r()*.8); if (P.g>=.8&&C.fruit&&r()<.75) g.box(-w/2+j+.1,.12+s*.7,-d/2+i+s*.86,.17,.17,.1,C.fruit); if (P.g>=1&&P.crop==='patata'&&r()<.5) g.box(-w/2+j+.3,.1,-d/2+i+.3,.2,.14,.16,'#d9b980'); } }
     for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) g.box(x*(w/2+.12),.05,z*(d/2+.12),.12,.6,.12,'#a27a4b'); if (Sim.farm.barn(S,'riego')) for (let i=.8;i<d-.2;i+=1.6) g.box(0,.17,-d/2+i,w-.4,.04,.05,'#33434d'); }
-  const m = g.mesh(P&&P.g>.3); m.position.set(L.x,0,L.z); const p = new T3.Mesh(new T3.BoxGeometry(L.w,.8,L.d),mat.none); p.position.y = .4; p.userData.lot = P ? 'plot-'+id : 'farm'; m.add(p); m.userData.hit = p; return m;
+  const m = g.mesh(P&&P.g>.3); m.position.set(L.x,0,L.z); return plotHit(m,id,L,P);
 }
 const yardSig = () => { const F = S.farm; return F ? Object.values(F.up).join()+(F.work?F.work.k:'')+'|'+Math.ceil(F.hens/20)+'|'+Math.min(8,Math.ceil(Sim.farm.pigs(F)/3))+'|'+(Sim.farm.fat(F)?1:0)+F.label+Sim.farm.onShow(F).slice(0,5).join()+(F.heir||0) : 'x'; };
 function makeYard() {
@@ -146,7 +165,7 @@ function makeYard() {
     if (F.work) { g.box(0,.08,4.2,1.6,.5,.4,'#c58e4d'); for (const x of [-.7,.7]) g.box(x,.08,4.2,.09,1.4,.09,'#e5a823'); g.box(0,1.1,4.2,1.7,.3,.07,'#ffc52e'); }
     g.tree(-4.3,-4,.9); g.tree(-.2,-4,.8,'#78a83f'); }
   const m = g.mesh(); m.position.set(YARD.x,0,YARD.z); const t = sign(F?F.label.toUpperCase():'SE VENDE',F?'#5d8a3c':'#c0392b',F?3:2.3); t.position.set(F?-1.3:3.3,F?.95:1.1,F?4.6:4.02); m.add(t); if (F) t.scale.setScalar(.9);
-  const p = new T3.Mesh(new T3.BoxGeometry(9.4,3,9.4),mat.none); p.position.y = 1.5; p.userData.lot = 'farm'; m.add(p); m.userData.hit = p; return m;
+  return yardHit(m,F);
 }
 const field = {}; let yard = null;
 function refreshFarm(all) { let ch = false; for (const id in PLOTS) { const s = plotSig(id); if (all||!field[id]||field[id].sig!==s) { if (field[id]) drop(field[id]); field[id] = makePlot(id); field[id].sig = s; scene.add(field[id]); ch = true; } } const y = yardSig(); if (all||!yard||yard.sig!==y) { if (yard) drop(yard); yard = makeYard(); yard.sig = y; scene.add(yard); ch = true; }
@@ -163,6 +182,17 @@ function farmers(time) { const F = S.farm; if (!F) return; const h = Sim.hour(S)
     const p = steps[i] = steps[i]||{x,z,a:0}; if (Math.abs(x-p.x)+Math.abs(z-p.z)>.002) p.a = Math.atan2(x-p.x,z-p.z); const m = Math.abs(x-p.x)+Math.abs(z-p.z)>3 ? 1 : .2; p.x += (x-p.x)*m; p.z += (z-p.z)*m; person(p.x,.12+(go?Math.abs(Math.sin(time*6+i))*.05:0),p.z,1,'#d9a27a',c,p.a);
   }
 }
+// El ciudadano morado: el primero, delante de la finca (o de tu puesto); los demás dan vueltas a una manzana del centro o pasan junto a la finca
+let vio = null, vioP = 0;
+function purple(dt,time) {
+  const o = S.vio&&S.vio.on; if (!o) { vio = null; return; } if (speed_) vioP += dt; let x, z, a; const n = Math.floor(o.s*10), sway = Math.sin(vioP*.22+o.s*40);
+  if (o.first&&!S.farm&&S.biz.length) { const b = S.biz[0], p = b.lot?LOT[b.lot]:SPOT[b.spot]; const q = ring(Math.floor(p.x/16),Math.floor(p.z/16),vioP*.8,12.7); [x,z] = q; a = q[2]; }
+  else if (o.first||n===9) { x = YARD.x-1.2+sway*3.6; z = YARD.z+7.1; a = Math.cos(vioP*.22+o.s*40)>0?1.57:-1.57; }
+  else { const q = ring(n%3,Math.floor(n/3),o.s*520+vioP*.8,12.7); x = q[0]; z = q[1]; a = q[2]; }
+  vio = {x,z}; person(x,.1+Math.abs(Math.sin(time*5))*.07*(speed_?1:0),z,1.6,'#b48af0','#7b2fd6',a,['#a273ea','#4b1590','#5a1cab']);
+}
+// ¿Se ha tocado al ciudadano morado? El margen da para un dedo
+const vioAt = (x,y) => { if (!vio) return false; const [a,b] = project(vio.x,.8,vio.z), [,t] = project(vio.x,1.7,vio.z); return Math.hypot(x-a,y-b)<Math.max(26,(b-t)*1.3); };
 function pools(L) {
   const p = [], uv = []; for (const [c,q] of L) for (const [a,b] of [[5.9,12.75],[12.75,6.1]]) { const x = c*16+a, z = q*16+b, s = 2.7; p.push(x-s,.15,z+s,x+s,.15,z+s,x+s,.15,z-s,x-s,.15,z+s,x+s,.15,z-s,x-s,.15,z-s); uv.push(0,0,1,0,1,1,0,0,1,1,0,1); }
   const b = new T3.BufferGeometry(); b.setAttribute('position',new T3.Float32BufferAttribute(p,3)); b.setAttribute('uv',new T3.Float32BufferAttribute(uv,2)); const pool = new T3.Mesh(b,mat.pool); pool.renderOrder = 2; return pool;
@@ -417,14 +447,15 @@ function plotPlus(id) {
   const L = PLOTS[id], P = S.farm&&S.farm.plots[id], g = new Build(), r = rnd(id.charCodeAt(0)*97), sm = P&&P.k, w = L.w*(sm?.62:1), d = L.d*(sm?.62:1), k = 1/Math.sqrt(DENS);
   const fill = (c,big,leaf,fruit,ripe) => { const [a,b] = CROPD[c]||[.66,.8]; for (let z=-d/2+.4;z<d/2-.25;z+=b*k) for (let x=-w/2+.35;x<w/2-.25;x+=a*k) sprout(g,c,x+(r()-.5)*a*.4,z+(r()-.5)*.1,r(),big*(.88+r()*.2),leaf,fruit,ripe); };
   if (sm) { g.box(0,.04,0,L.w,.04,L.d,'#9fb06a'); for (let i=0;i<150*DENS;i++) { const x = (r()-.5)*L.w, z = (r()-.5)*L.d; if (Math.abs(x)<w/2+.3&&Math.abs(z)<d/2+.3) continue; if (r()<.85) g.blade(x,z,.25+r()*.4,r()<.4?'#c9b25a':'#7d9a4a',r()*9,4,.12); else g.flower(x,z,r()<.5?'#fff':'#ffc52e',.3,.06); } }
-  if (!P) { const [s] = NEIGH[id], c = {A:'verde',B:'verde',C:'trigo',D:'verde',E:'trigo',F:'maiz'}[id]; g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.8) g.box(0,.1,-d/2+i,w-.4,.04,.4,lum(s,.82).getStyle()); fill(c,c==='maiz'?.6:.85,c==='trigo'?'#e3b440':NEIGH[id][1],null,0); }
+  if (P) plotFence(g,L);
+  if (!P) { const fd = S.farm?faded:v => v, s = fd(NEIGH[id][0]), c = {A:'verde',B:'verde',C:'trigo',D:'verde',E:'trigo',F:'maiz'}[id]; g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.8) g.box(0,.1,-d/2+i,w-.4,.04,.4,lum(s,.82).getStyle()); fill(c,c==='maiz'?.6:.85,fd(c==='trigo'?'#e3b440':NEIGH[id][1]),null,0); }
   else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a', C = P.crop&&CROPS[P.crop], dead = P.pest?.5:0, big = Math.min(1,.12+P.g*.95), b = ((CROPD[P.crop]||[0,.8])[1])*k;
     g.box(0,.05,0,w,.05,d,wet); for (let z=-d/2+.4;z<d/2-.25;z+=Math.max(.72,b)) g.box(0,.1,z,w-.4,.045,.4,new T3.Color(wet).offsetHSL(0,0,-.035).getStyle());
     if (C) fill(P.crop,big,new T3.Color(P.crop==='trigo'&&P.g<.55?'#86b04c':P.crop==='trigo'?'#e8b83e':C.c).lerp(new T3.Color('#a08a4a'),dead).getStyle(),C.fruit,P.g>=.8);
     if (P.pest) for (let i=0;i<14;i++) g.ball((r()-.5)*w*.9,.35+r()*.4,(r()-.5)*d*.9,.06,'#3a322c');
     for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) g.box(x*(w/2+.12),.05,z*(d/2+.12),.12,.6,.12,'#a27a4b');
     if (Sim.farm.barn(S,'riego')) { for (let i=.8;i<d-.2;i+=1.6) { g.box(0,.17,-d/2+i,w-.4,.04,.05,'#33434d'); } for (let x=-w/2+1.2;x<w/2;x+=2.6) { g.cyl(x,.1,0,.035,.75,'#33434d',5); g.cyl(x,.85,0,.1,.06,'#5fb3d6',7); } } }
-  const m = g.mesh(P&&P.g>.3); m.position.set(L.x,0,L.z); const p = new T3.Mesh(new T3.BoxGeometry(L.w,.8,L.d),mat.none); p.position.y = .4; p.userData.lot = P ? 'plot-'+id : 'farm'; m.add(p); m.userData.hit = p; return m;
+  const m = g.mesh(P&&P.g>.3); m.position.set(L.x,0,L.z); return plotHit(m,id,L,P);
 }
 function yardPlus() {
   const F = S.farm, g = new Build(), r = rnd(41), u = F?F.up:{}, W = '#fbf3e4', W1 = F?'#ffe9b0':'#d8ccb4', RF = F?'#3f7f86':'#8f6a58'; g.box(0,.05,0,9.4,.04,9.4,F?'#c9b184':'#a9b173'); KIND['#a9b173'] = 6;
@@ -446,7 +477,7 @@ function yardPlus() {
     if (F.work) { g.box(0,.08,4.2,1.6,.5,.4,'#c58e4d'); for (const x of [-.7,.7]) g.box(x,.08,4.2,.09,1.4,.09,'#e5a823'); g.box(0,1.1,4.2,1.7,.3,.07,'#ffc52e'); }
     g.tree(-4.35,-4.3,.8); if (!u.riego) g.tree(-.2,-4.1,.8,'#78a83f'); for (const [x,z] of [[-4.2,4.45],[-1,4.45]]) g.bed(x,z,.9,.32,r,.08); }
   const m = g.mesh(); m.position.set(YARD.x,0,YARD.z); m.userData.glow = g.glow; const t = sign(F?F.label.toUpperCase():'SE VENDE',F?'#5d8a3c':'#c0392b',F?3:2.3); t.position.set(F?-1.3:3.3,F?.95:1.1,F?4.6:4.02); m.add(t); if (F) t.scale.setScalar(.9);
-  const p = new T3.Mesh(new T3.BoxGeometry(9.4,3,9.4),mat.none); p.position.y = 1.5; p.userData.lot = 'farm'; m.add(p); m.userData.hit = p; return m;
+  return yardHit(m,F);
 }
 // La granja del vecino, prado y hierba silvestre. No cambian con la partida
 function rural(g,r) { gambrel(g,-54.4,.05,7.6,3.4,3.3,3.8,'#a8402f'); silo(g,-57.4,6.6,.7,3.4); silo(g,-57.4,8.4,.6,2.7); g.box(-47.4,.05,8,3,1.7,2.6,'#f3e3c7'); g.roof(-47.4,1.75,8,3.5,1,3.1,'#b5604f'); g.box(-47.4,.05,9.33,.6,1,.05,'#7a4a2c'); for (const s of [-1,1]) g.box(-47.4+s,.65,9.32,.5,.55,.05,'#fff',s>0?'glassA':'glassB'); for (const [x,z] of [[-50.8,7.2],[-50.8,8.2],[-51.6,10.8]]) bale(g,x,.05,z);
@@ -710,7 +741,8 @@ function people() {
 // Recorrido alrededor de una manzana
 function ring(c,q,p,o) { const e = o+.55, L = e*4; p = ((p%L)+L)%L; const x0 = c*16+6-e/2, z0 = q*16+6-e/2; if (p<e) return [x0+p,z0+e,1.57]; if (p<2*e) return [x0+e,z0+e-(p-e),3.14]; if (p<3*e) return [x0+e-(p-2*e),z0,-1.57]; return [x0,z0+(p-3*e),0]; }
 let count = 0;
-function person(x,y,z,s,skin,cloth,ry) { if (count>=MAXP) return; if (attrs) { const q = Math.floor(s*977+skin.charCodeAt(2)+cloth.charCodeAt(3)); [skin,HAIR[q%6],PANTS[(q>>1)%6]].forEach((c,i) => { col.set(c); attrs[i].setXYZ(count,col.r,col.g,col.b); }); s *= 1.12; } if (ry!==undefined&&attrs) Q.setFromAxisAngle(UP,ry); else Q.identity(); M.compose(V.set(x,y,z),Q,ONE); M.scale(V.set(s,s,s)); crowd.setMatrixAt(count,M); heads.setMatrixAt(count,M); crowd.setColorAt(count,col.set(cloth)); heads.setColorAt(count,col.set(skin)); M.setPosition(x,.135,z); blobs.setMatrixAt(count,M); count++; }
+// all: todo del mismo color, de la cabeza a los pies
+function person(x,y,z,s,skin,cloth,ry,all) { if (count>=MAXP) return; if (attrs) { const q = Math.floor(s*977+skin.charCodeAt(2)+cloth.charCodeAt(3)); (all||[skin,HAIR[q%6],PANTS[(q>>1)%6]]).forEach((c,i) => { col.set(c); attrs[i].setXYZ(count,col.r,col.g,col.b); }); s *= 1.12; } if (ry!==undefined&&attrs) Q.setFromAxisAngle(UP,ry); else Q.identity(); M.compose(V.set(x,y,z),Q,ONE); M.scale(V.set(s,s,s)); crowd.setMatrixAt(count,M); heads.setMatrixAt(count,M); crowd.setColorAt(count,col.set(cloth)); heads.setColorAt(count,col.set(skin)); M.setPosition(x,.135,z); blobs.setMatrixAt(count,M); count++; }
 
 // Clientes de tus negocios: llegan al ritmo real de cada uno
 function runGuests(dt,run,time) {
@@ -784,7 +816,7 @@ function frame(dt,time,speed,reduced,dry) {
   const h = Sim.hour(S), w = S.weather[0]; light(h,w); count = 0;
   // Peatones: tantos como marca la hora
   const wet = w==='lluvia' ? .5 : 1; for (const p of walkers) { if (p.far) { if (!blocks.length) continue; const B = blocks[Math.floor(p.k*997)%blocks.length]; p.c = B[0]; p.q = B[1]; } p.p += p.v*run; const zone = zoneOf(p.c,p.q), m = ZONES[zone].mix; let dens = 0; for (const t in m) dens += m[t]*CURVE[t][Math.floor(Math.min(17,h-H0))]; if (Sim.isNight(S)) dens *= .12; if (S.city&&S.city.zone===zone) dens *= S.city.k; if (p.k>dens*.72*wet) continue; const q = ring(p.c,p.q,p.p,p.o); person(q[0],FX.gente?.1+Math.abs(Math.sin(p.p*6))*.02:Math.abs(Math.sin(p.p*6))*.05,q[1],p.s,p.skin,p.cloth,q[2]+(p.v<0?Math.PI:0)); }
-  farmers(street_); runGuests(dt,run,street_); crowd.count = heads.count = blobs.count = count; for (const m of [crowd,heads]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } blobs.instanceMatrix.needsUpdate = true; if (attrs) for (const a of attrs) a.needsUpdate = true;
+  purple(dt,time); farmers(street_); runGuests(dt,run,street_); crowd.count = heads.count = blobs.count = count; for (const m of [crowd,heads]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } blobs.instanceMatrix.needsUpdate = true; if (attrs) for (const a of attrs) a.needsUpdate = true;
   traffic.forEach((c,i) => { let lo = c.h?-18:-2.5, hi = 46; if (c.h&&i%4===1&&c.lane===14) lo = -58; if (c.far) { i += 3; const on = c.h ? Sim.areaOn(S,'fragua')||Sim.areaOn(S,'altos') : Sim.areaOn(S,'altos')||Sim.areaOn(S,'muelle'); if (!on) { M.makeScale(0,0,0); cars.setMatrixAt(i,M); return; } [lo,hi] = c.h ? [Sim.areaOn(S,'fragua')?-2.5:31,Sim.areaOn(S,'altos')?62:29] : [Sim.areaOn(S,'altos')?-18:15,Sim.areaOn(S,'muelle')?44:13]; } c.p += c.v*c.s*run; if (c.p>hi) c.p = lo; if (c.p<lo) c.p = hi; const o = c.lane+c.s*(c.h?.62:-.62)*-1; Q.setFromAxisAngle(UP,c.h ? (c.s>0?0:Math.PI) : (c.s>0?-Math.PI/2:Math.PI/2)); M.compose(c.h ? V.set(c.p,0,c.lane+.68*c.s) : V.set(c.lane-.68*c.s,0,c.p),Q,ONE); cars.setMatrixAt(i,M); });
   // Furgonetas de reparto
   vans = vans.filter((v,i) => { if (i<3) v.t += run; return v.t<9; }); for (let i=0;i<3;i++) { const v = vans[i]; if (v&&v.far) { const f = v.t/5; Q.setFromAxisAngle(UP,0); M.compose(V.set(-24+f*40,0,14.68),Q,ONE); M.scale(v.t<0?V.set(0,0,0):V.set(1.05,FX.gente?1.05:1.35,1.05)); if (v.t>=5) { v.far = 0; v.t = 0; } } else if (v) { const b = Sim.biz(S,v.id), p = b&&(b.lot ? LOT[b.lot] : SPOT[b.spot]); if (p) { const east = p.f==='E'||p.a===1, line = east ? Math.floor(p.x/16)*16+13.55 : Math.floor(p.z/16)*16+13.55, f = v.t<4 ? 1-Math.pow(1-v.t/4,2) : v.t<6 ? 1 : 1+Math.pow((v.t-6)/3,2), to = east ? p.z : p.x, s = -14*(1-f)+to; Q.setFromAxisAngle(UP,east?-Math.PI/2:0); M.compose(east ? V.set(line,0,s) : V.set(s,0,line),Q,ONE); M.scale(V.set(1.05,FX.gente?1.05:1.35,1.05)); } } else M.makeScale(0,0,0); cars.setMatrixAt(11+i,M); } cars.instanceMatrix.needsUpdate = true;
@@ -799,11 +831,13 @@ const pointY = {lot:3.3, home:4.4};
 function project(x,y,z) { V.set(x,y,z).project(cam); return [(V.x+1)/2*W,(1-V.y)/2*H]; }
 function pinOf(id) { if (id==='fleet') return project(DEPOT.x,3.6,DEPOT.z); if (id==='farm') return project(YARD.x,3.6,YARD.z-1); if (id.startsWith('plot-')) { const k = id.slice(5), p = PLOTS[k]; return p ? project(p.x,1.3,p.z) : project(YARD.x+(k==='nest'?-3:1),1.6,YARD.z+2.9); } if (id[1]===':') { const a = AREAS[id.slice(2)]; return project(a.x,6,a.z); } if (id==='office') return project(22,2.2+Math.min(6,Math.ceil(Sim.room(S,'despacho')*.62))*1.35,18.9); if (id==='cart') return project(cart.position.x,3.1,cart.position.z); const l = LOT[id]; return project(l.x,focus.id===id?1.9:l.home?4.6:4,l.z); }
 const ray = new T3.Raycaster(), P2 = new T3.Vector2();
-function pickAt(x,y) { P2.set(x/W*2-1,1-y/H*2); ray.setFromCamera(P2,cam); const h = ray.intersectObjects([...(cart.visible?[cart.userData.hit]:[]),...(depot?[depot.userData.hit]:[]),office.userData.hit,yard.userData.hit,...Object.values(field).map(f => f.userData.hit),...Object.values(lots).map(e => e.hit),...Object.values(areas).filter(a => a.sig!=='on').flatMap(a => a.userData.hits)],false)[0]; return h ? h.object.userData.lot : null; }
+function pickAt(x,y) { P2.set(x/W*2-1,1-y/H*2); ray.setFromCamera(P2,cam); const h = ray.intersectObjects([...(cart.visible?[cart.userData.hit]:[]),...(depot?[depot.userData.hit]:[]),office.userData.hit,yard.userData.hit,...yard.userData.more,...Object.values(field).map(f => f.userData.hit),...Object.values(lots).map(e => e.hit),...Object.values(areas).filter(a => a.sig!=='on').flatMap(a => a.userData.hits)],false)[0], id = h ? h.object.userData.lot : null;
+  // Con el dedo no se afina: en el patio, o justo al lado, cuenta lo que haya más cerca
+  if (S.farm&&(!id||id==='farm')) { let best = null, bd = id ? 1e9 : 22; for (const [k,a,b,c] of yardThings()) { const [u,v] = project(YARD.x+a,b,YARD.z+c), q = Math.hypot(u-x,v-y); if (q<bd) { bd = q; best = k; } } if (best&&bd<60) return 'f:'+best; } return id; }
 function plane(x,y) { P2.set(x/W*2-1,1-y/H*2); ray.setFromCamera(P2,cam); const o = ray.ray.origin, d = ray.ray.direction, t = -o.y/d.y; return [o.x+d.x*t,o.z+d.z*t]; }
 function pan(x0,y0,x1,y1) { stir(); const a = plane(x0,y0), b = plane(x1,y1); view.tx = view.x += a[0]-b[0]; view.tz = view.z += a[1]-b[1]; const x = view.tx, z = view.tz; clampView(); if (view.tx!==x) view.x = view.tx; if (view.tz!==z) view.z = view.tz; aim(); }
 function zoom(f,x,y) { stir(); const a = plane(x,y); view.td *= f; clampView(); view.d = view.td; aim(); const b = plane(x,y); view.tx = view.x += a[0]-b[0]; view.tz = view.z += a[1]-b[1]; clampView(); }
 function look(id,close=true) { focus.id = id; let p; if (id==='cart') p = SPOT[(S.biz.find(b => b.type==='perritos')||{}).spot]; else if (id==='office') p = {x:22,z:19.4}; else if (id==='farm') p = {x:-30,z:15}; else if (id==='fleet') p = DEPOT; else if (id&&id[1]===':') p = AREAS[id.slice(2)]; else if (id) p = LOT[id]; if (!p) return; view.tx = p.x; view.tz = p.z; if (close) view.td = id[1]===':' ? 70 : id==='office' ? 34 : id==='farm' ? (W<H?64:56) : LOT[id]&&LOT[id].size==='L' ? 31 : W<H ? 29 : 27; clampView(); }
 const cover = (bottom,right) => { view.toff = bottom; view.tside = right; };
-return {FX,setFX,sale,quality,set lower(f) { onLower = f; },get actors() { return {walkers,traffic}; },burst,coin,init,refresh,setGame,resize,frame,pinOf,pickAt,pan,zoom,look,cover,sendVan,view,get size() { return [W,H]; },get info() { return ren.info.render; },blur:() => { focus.id = null; }};
+return {project,vioAt,get vio() { return vio; },FX,setFX,sale,quality,set lower(f) { onLower = f; },get actors() { return {walkers,traffic}; },burst,coin,init,refresh,setGame,resize,frame,pinOf,pickAt,pan,zoom,look,cover,sendVan,view,get size() { return [W,H]; },get info() { return ren.info.render; },blur:() => { focus.id = null; }};
 })();
