@@ -15,7 +15,7 @@ const ERA = 2;
 // start: «granja» en las partidas nuevas, «puesto» en las de antes
 function newGame(now,start='granja') {
   const S = dressed({v:1, start, dayh:DAYH, t:3, now, seq:1, cash:400, lvl:1, xp:0, perks:{}, choose:0, offer:null, biz:[], lots:{}, me:null, task:null, office:null, specs:{}, firms:[], hold:{}, news:[], inbox:[], goal:0, zone:{}, weather:[], city:null, pool:[], poolDay:-9,
-    week:{profit:0, n:0}, taxDebt:0, log:[], stats:{earned:0, served:0, best:0, days:0}, cap:2, gapEv:14, flags:{}, supply:null, seen:{}, pend:[], times:{k:'normal', end:6}, lastEv:[],
+    week:{profit:0, n:0}, taxDebt:0, log:[], stats:{earned:0, served:0, best:0, days:0}, cap:2, gapEv:14, flags:{xp2:1}, supply:null, seen:{}, pend:[], times:{k:'normal', end:6}, lastEv:[],
     era:ERA, areas:{}, jobs:{on:[], offers:[], rep:50, done:0, failed:0, next:0}, brand:null, fr:{list:[], cand:[], day:-9},
     farm:null, fleet:null, haul:{cur:{n:0,o:0,cost:0,goods:0}, days:[]}, riv:{plan:null, next:0, war:null, beat:0, poach:0}, later:[], tales:{}, taleAt:0,
     bank:{score:50, loans:[], busts:0, paid:0}, red:0, redNews:null, ultim:0, report:null});
@@ -39,7 +39,7 @@ const dressed = S => { dress(S); for (const k in styled) if (k.startsWith('perri
 function buyTruck(S,label,part) {
   const c = TRUCK.c+TRUCK.lic, first = part?TRUCK.down:c; if (cart(S)) return {ok:false,msg:''}; if (S.lvl<need(S,'perritos')) return {ok:false,msg:`Llega con el nivel ${need(S,'perritos')}`}; if (S.cash<first) return {ok:false,msg:'No te llega el dinero'};
   if (part) { const n = c-first, total = TRUCK.pay*TRUCK.days; money(S,n,'loan'); S.bank.loans.push({n, total, left:total, day:TRUCK.pay, days:TRUCK.days, size:.2}); }
-  const b = open(S,'perritos',{spot:TRUCK.spot}); b.known = .2; b.rating = 3; if (label) rename(S,b,label); pay(S,b,'inv',c,'setup'); S.flags.t_perritos = 1; S.dirty = 1; if (S.farm) { farm.ship(S,b,1); S.farm.next[b.id] = day(S)+1; S.farm.deal.sell = 1; restock(S,b); } return {ok:true,msg:`${name(b)} ya es tuyo`,b};
+  const b = open(S,'perritos',{spot:TRUCK.spot}); b.known = .35; b.rating = 3; if (label) rename(S,b,label); pay(S,b,'inv',c,'setup'); S.flags.t_perritos = 1; S.dirty = 1; if (S.farm) { farm.ship(S,b,1); S.farm.next[b.id] = day(S)+1; S.farm.deal.sell = 1; restock(S,b); } return {ok:true,msg:`${name(b)} ya es tuyo`,b};
 }
 const rollWeather = () => { const r = R(); return r<.55 ? 'sol' : r<.72 ? 'nubes' : r<.87 ? 'lluvia' : 'calor'; };
 
@@ -1057,16 +1057,16 @@ const GOALS = [
 // Objetivos de quien empieza en la finca. Después de los locales, siguen los de siempre
 const hands = S => S.farm&&S.farm.staff.length+(S.farm.boss?1:0), GOALS2 = [
   {t:'Recoge tu primera cosecha', ok:S => S.flags.crop, r:[20,6], go:'finca:campos', h:'La Huerta ya tiene lechugas listas. Toca la cesta que hay encima.'},
-  {t:'Siembra un huerto', ok:S => S.flags.sow, r:[20,6], go:'finca:campos', h:'Los brotes están listos en unas 8 horas. Lo demás tarda días y deja más.'},
+  {t:'Siembra un huerto', ok:S => S.flags.sow, r:[20,6], go:'finca:campos', h:'Los brotes están listos en unas 8 horas. Lo demás tarda uno o dos días y deja más.'},
   {t:'Recoge los huevos', ok:S => S.flags.eggs, r:[20,6], go:'finca:animales', h:'Si los nidos se llenan, las gallinas dejan de poner.'},
-  {t:'Que 15 personas compren en tu puesto', ok:S => S.farm&&S.farm.stand.all>=15, n:S => [S.farm?S.farm.stand.all:0,15], r:[30,8], go:'finca:puesto', h:'Está en la entrada y se atiende solo. Con más cosas distintas, para más gente.'},
+  {t:'Que 15 personas compren en tu puesto', ok:S => S.farm&&S.farm.stand.all>=15, n:S => [S.farm?S.farm.stand.all:0,15], r:[30,8], go:'finca:puesto', h:'Cuando salga una moneda sobre el puesto, tócala para cobrar. Con más cosas distintas, para más gente.'},
   {t:'Vende lo que sobre al mayorista', ok:S => S.flags.fsell, r:[30,8], go:'finca:almacen', h:'Paga menos que el puesto, pero se lo lleva todo de una vez.'},
   {t:'Cierra un día bien llevado', ok:S => S.flags.good, r:[50,12], go:'finca:campos', h:'75 puntos de 100: huertos sembrados, con agua, y algo que vender en el puesto.'},
   {t:'Amplía un huerto', ok:S => S.flags.wide, r:[80,15], go:'finca:campos', h:'Una parcela entera da más del triple. Mira cuánto te queda para semillas.'},
-  {t:'Contrata a un jornalero', need:'gente', ok:S => hands(S)>0, r:[80,15], go:'finca:gente', h:'Riega, recoge y siembra lo que le digas en cada parcela.'},
-  {t:'Compra el tractor o el riego', need:'maquinas', ok:S => S.farm&&(S.farm.up.tractor||S.farm.up.riego), r:[120,20], go:'finca:obras', h:'El tractor ahorra horas de siembra y cosecha. El riego, todas las de regar.'},
+  {t:'Contrata a alguien para la finca', need:'gente', ok:S => hands(S)>0, r:[80,15], go:'finca:gente', h:'En la venta, en las tierras o con los animales: cada uno deja resuelto lo suyo.'},
+  {t:'Compra el tractor o el riego', need:'maquinas', ok:S => S.farm&&(S.farm.up.tractor||S.farm.up.riego), r:[120,20], go:'finca:obras', h:'El tractor da un 20 % más de cosecha y ahorra la mitad de horas. El riego, todas las de regar.'},
   {t:'Monta un obrador', need:'taller', ok:S => S.farm&&(S.farm.up.obrador||S.farm.up.conservera), r:[150,25], go:'finca:obras', h:'Embutidos con tus cerdos o conservas con tu tomate: lo mismo vale más y aguanta.'},
-  {t:'Deja la finca en manos de un capataz', need:'capataz', ok:S => S.farm&&S.farm.boss, r:[150,25], go:'finca:gente', h:'Le das las órdenes una vez, y solo te avisa de lo importante.'},
+  {t:'Contrata a Tomasa, la capataz', need:'capataz', ok:S => S.farm&&S.farm.boss, r:[150,25], go:'finca:gente', h:'Elige qué sembrar, repone animales y vende mejor. Solo te avisa de lo importante.'},
   {t:'Compra el foodtruck', need:'perritos', ok:S => !!cart(S), r:[150,25], go:'camion', h:'Sale cada mañana cargado con lo que da tu finca.'},
   {t:'Atiende a 60 clientes en el foodtruck', ok:S => S.stats.served>=60, n:S => [S.stats.served,60], r:[100,20], go:'resumen', h:'Contrata a alguien o atiende tú. Muévelo donde haya gente a cada hora.'},
   {t:'Mejora el foodtruck', ok:S => S.flags.up, r:[80,15], go:'mejoras', h:'Empieza por lo que te frena: cada mejora encarece las siguientes.'},
@@ -1087,11 +1087,13 @@ function perkOffer(S) { if (!S.choose) return null; if (!S.offer) S.offer = Obje
 function choosePerk(S,k) { if (!S.offer||!S.offer.includes(k)) return; S.perks[k] = perk(S,k)+1; S.offer = null; S.choose--; }
 
 // ---------- Misiones de los primeros días ----------
-// Solo en la finca, hasta el foodtruck o la capataz. Cada una enseña una parte del juego y paga al cobrarla. S.ms: 1 cumplida, 2 cobrada.
+// Desde el primer día hasta el primer local. Cada una enseña una parte del juego y paga al cobrarla. S.ms: 1 cumplida, 2 cobrada.
 // Las que llevan w son trabajos: horas que ocupan. fx: lo que cambian al acabar. d: desde qué día salen. go: a dónde llevan
+const truckOn = S => S.biz.some(b => b.type==='perritos');
 const MISSIONS = [
   // La única que sale en cualquier partida: presenta al primero. De los demás no se avisa
   {id:'morado', all:1, t:'Encuentra al ciudadano morado', h:'Pasea cerca de aquí y le da 100 € a quien lo encuentra: tócalo en el mapa. Vendrán más a lo largo de los días, por cualquier calle y sin avisar.', r:[0,0], gift:100, go:'morado', when:S => S.vio&&S.vio.on&&S.vio.on.first, ok:() => false},
+  {id:'cobrar', t:'Cobra a cinco compradores del puesto', h:'Cuando salga la moneda sobre el puesto, tócala.', r:[20,3], go:'puesto', when:S => S.flags.crop&&!farm.at(S.farm,'puesto'), ok:S => S.farm.stand.hand>=5, n:S => [Math.min(5,S.farm.stand.hand||0),5]},
   {id:'regar', t:'Riega un huerto', h:'Con poca agua, lo sembrado crece mucho más despacio.', r:[25,3], go:'campos', when:S => S.flags.sow, ok:S => S.flags.water},
   {id:'pajar', t:'Vacía el pajar de la abuela', h:'Un chatarrero se queda con los aperos viejos.', r:[60,3], w:1.5, when:S => S.flags.crop, say:'El pajar está vacío'},
   {id:'surtido', t:'Ten tres cosas a la venta en el puesto', h:'Con más donde elegir, para más gente. Prueba a sembrar cultivos distintos.', r:[40,4], go:'puesto', when:S => S.flags.eggs, ok:S => farm.onShow(S.farm).length>=3, n:S => [farm.onShow(S.farm).length,3]},
@@ -1103,7 +1105,7 @@ const MISSIONS = [
   {id:'valla', t:'Arregla la valla del corral', h:'Con ella, ningún zorro se llevará tus gallinas.', r:[50,3], w:1.5, d:1, fx:S => { S.flags.valla = 1; }, say:'El corral ya es seguro'},
   {id:'cosechas', t:'Recoge tres cosechas', h:'Cuando recojas una, vuelve a sembrar.', r:[40,4], go:'campos', d:1, ok:S => S.farm.picked>=3, n:S => [Math.min(3,S.farm.picked),3]},
   {id:'cestas', t:'Prepara cestas para los vecinos', h:'Llevan 12 kg de verdura y 4 docenas de huevos, y valen mucho más que por separado.', r:[85,4], w:1, d:1, need:{verdura:12,huevos:4}, say:'Las cestas están listas'},
-  {id:'previa', t:'Mira cómo será tu foodtruck', h:'Qué hace, qué equipo pide y cuánto deja. Es tu primer paso hacia la ciudad.', r:[20,2], go:'previa', d:1, ok:S => S.flags.vprevia},
+  {id:'previa', t:'Mira cómo será tu foodtruck', h:'Qué hace, qué equipo pide y cuánto deja. Es tu primer paso hacia la ciudad.', r:[20,2], go:'previa', d:1, when:S => !S.biz.length, ok:S => S.flags.vprevia},
   {id:'dia', t:'Vende 150 € en un día', h:'Entre el puesto y el mayorista.', r:[60,5], go:'almacen', d:1, ok:S => S.farm.today.sales>=150, n:S => [S.farm.today.sales,150]},
   {id:'canal', t:'Abre un canal desde el arroyo', h:'Al terminar, todos tus huertos quedan regados.', r:[60,3], w:2, d:2, fx:S => { for (const P of Object.values(S.farm.plots)) P.w = 1; }, say:'El agua ya corre por los huertos'},
   {id:'pueblo', t:'Da a conocer la finca en el pueblo', h:'Reparte hojas en la plaza: pararán más en tu puesto.', r:[45,3], w:1.5, d:2, fx:S => { S.farm.stand.fame = Math.min(1,S.farm.stand.fame+.12); }, say:'En el pueblo ya te conocen'},
@@ -1112,10 +1114,15 @@ const MISSIONS = [
   {id:'horno', t:'Arregla el horno de leña', h:'Una panadera del pueblo te lo alquila por una temporada.', r:[90,3], w:2, d:3, say:'El horno vuelve a tirar'},
   {id:'tierra', t:'Consigue más tierra', h:'Amplía dos huertos o compra una parcela nueva.', r:[200,8], go:'campos', d:2, ok:S => Object.keys(S.farm.plots).length>3||farm.smallOnes(S.farm).length<=1},
   {id:'receta', t:'Prueba recetas para el foodtruck', h:'El bar del pueblo te compra lo que salga.', r:[90,4], w:2, d:3, when:S => S.lvl>=3, say:'Ya tienes carta para el foodtruck'},
+  // Con el foodtruck en marcha, mientras se ahorra para el primer local
+  {id:'tapas', t:'Reparte degustaciones del foodtruck', h:'Quien prueba, vuelve: te conocerá más gente.', r:[90,8], w:1.5, when:truckOn, fx:S => { const b = S.biz.find(x => x.type==='perritos'); if (b) b.known = Math.min(1,b.known+.1); }, say:'Medio barrio ha probado tu comida'},
+  {id:'cole', t:'Prepara la merienda de un colegio', h:'Un encargo grande, pagado al momento.', r:[160,8], w:2, when:truckOn, say:'La merienda ha sido un éxito'},
+  {id:'ingresa', t:'Vende 400 € en un día en la finca', h:'Entre el puesto y el mayorista. Con más tierra sembrada es más fácil.', r:[180,10], go:'almacen', when:truckOn, ok:S => S.farm.today.sales>=400, n:S => [S.farm.today.sales,400]},
+  {id:'boda', t:'Sirve la comida de una boda', h:'En el pueblo ya hablan de tu cocina.', r:[220,8], w:2.5, when:S => truckOn(S)&&S.ms.cole===2, say:'Los novios están encantados'},
   // Se repite: siempre hay algo que hacer mientras crece lo sembrado
   {id:'vecino', t:'Echa una mano en la finca de al lado', h:'Pagan el rato de trabajo. Puedes ir dos veces al día.', r:[40,1], w:2, d:1, rep:2, say:'El vecino te lo agradece'},
 ];
-const MISSION = Object.fromEntries(MISSIONS.map(m => [m.id,m])), missionsOn = S => S.start==='granja'&&!!S.farm&&!!S.farm.heir&&!S.farm.boss&&!S.biz.length&&S.lvl<6;
+const MISSION = Object.fromEntries(MISSIONS.map(m => [m.id,m])), missionsOn = S => S.start==='granja'&&!!S.farm&&!!S.farm.heir&&!S.flags.lot&&S.biz.length<2&&S.lvl<9;
 // Hasta tres a la vez: lo que ya puedes cobrar o tienes entre manos siempre está
 function missions(S,n=3) {
   const all = missionsOn(S), M = S.ms = S.ms||{}, F = S.farm||{jobs:[],stock:{}}, L = [];
@@ -1184,7 +1191,9 @@ function oldBooks(S) {
   for (const b of S.biz) { const m = conv(b.today); if (Object.keys(m).length) S.books.cur.b[b.id] = {n:name(b), t:b.type, m, u:{}}; S.books.cur.c0 -= Object.values(m).reduce((s,v) => s+v,0); }
 }
 // Partidas guardadas con una versión anterior: se completan los campos que falten
-function revive(S) { if (!S.start) S.start = 'puesto'; farm.revive(S); if (S.ms&&S.ms.rotar) { S.ms.cosechas = S.ms.rotar; delete S.ms.rotar; } if (!S.books) oldBooks(S); for (const b of S.biz) if (b.known===undefined) b.known = b.work&&b.work.kind==='reforma' ? .14 : 1; for (const b of S.biz) if (b.type==='perritos') for (const e of b.staff) if (e.role==='almacen') e.role = 'atender'; const N = newGame(S.now,S.start); dressed(S); S.xp = Math.max(S.xp,xpFor(S.lvl)); out.length = 0; for (const z in N.zone) if (!(z in S.zone)) S.zone[z] = 1; for (const k in N) if (!(k in S)) S[k] = N[k]; for (const l of LOTS) if (!S.lots[l.id]) S.lots[l.id] = N.lots[l.id]; const B = open({...N,biz:[]},'perritos',{spot:'plaza'}); for (const b of S.biz) { for (const k in B) if (!(k in b)) b[k] = B[k] && typeof B[k]==='object' ? JSON.parse(JSON.stringify(k==='today'?zero():B[k])) : B[k]; for (const t of [b.today,b.prev]) if (t) for (const k in zero()) if (!(k in t)) t[k] = 0; for (const k in TYPES[b.type].items) if (!(k in b.stock)) b.stock[k] = 0; }
+// Los niveles de la finca hasta el 23 de diciembre de 2026: al acercarse el foodtruck, cada partida conserva su nivel y lo que llevaba avanzado hacia el siguiente
+const XP1 = [0,0,110,260,430,610,790,1250,1850,2600,3400,4300,5350,6550,7900,9400,11100];
+function revive(S) { if (!S.start) S.start = 'puesto'; farm.revive(S); if (S.ms&&S.ms.rotar) { S.ms.cosechas = S.ms.rotar; delete S.ms.rotar; } if (!S.books) oldBooks(S); for (const b of S.biz) if (b.known===undefined) b.known = b.work&&b.work.kind==='reforma' ? .14 : 1; for (const b of S.biz) if (b.type==='perritos') for (const e of b.staff) if (e.role==='almacen') e.role = 'atender'; const N = newGame(S.now,S.start); dressed(S); if (S.start==='granja'&&!S.flags.xp2) { S.flags.xp2 = 1; const l = S.lvl, a = XP1[l], b = XP1[l+1]; if (b) S.xp = Math.floor(xpFor(l)+Math.max(0,Math.min(.95,(S.xp-a)/(b-a)))*(xpFor(l+1)-xpFor(l))); } S.xp = Math.max(S.xp,xpFor(S.lvl)); out.length = 0; for (const z in N.zone) if (!(z in S.zone)) S.zone[z] = 1; for (const k in N) if (!(k in S)) S[k] = N[k]; for (const l of LOTS) if (!S.lots[l.id]) S.lots[l.id] = N.lots[l.id]; const B = open({...N,biz:[]},'perritos',{spot:'plaza'}); for (const b of S.biz) { for (const k in B) if (!(k in b)) b[k] = B[k] && typeof B[k]==='object' ? JSON.parse(JSON.stringify(k==='today'?zero():B[k])) : B[k]; for (const t of [b.today,b.prev]) if (t) for (const k in zero()) if (!(k in t)) t[k] = 0; for (const k in TYPES[b.type].items) if (!(k in b.stock)) b.stock[k] = 0; }
   if (S.loan) { S.bank.loans.push({n:Math.round(S.loan.total/1.1), total:S.loan.total, left:S.loan.left, day:S.loan.day, days:12, size:.5}); } delete S.loan; for (const l of LOTS) { const o = S.lots[l.id]; if (o.own==='buy' && o.since===undefined) { o.since = day(S); o.plus = Math.max(0,value(S,l.id)-(o.paid||0)); } }   // lo comprado antes conserva su valor
   if (S.times.end<day(S)-20) S.times = {k:'normal', end:day(S)+3}; for (const f of N.firms) if (!S.firms.some(x => x.id===f.id)) S.firms.push(f); return S; }
 // ERA cambia solo cuando la persona pide empezar de cero: las partidas de otra era se descartan en todos sus dispositivos
