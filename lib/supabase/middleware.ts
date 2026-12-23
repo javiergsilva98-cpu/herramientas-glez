@@ -1,5 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { esFamilia } from "@/lib/familia";
+import { tools } from "@/lib/tools";
 import { getSupabaseEnv } from "./env";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
@@ -46,6 +48,18 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
+
+  const { pathname } = request.nextUrl;
+  const isFamilyPath = tools.some(
+    ({ href, family }) =>
+      family && (pathname === href || pathname.startsWith(`${href}/`)),
+  );
+  if (user && isFamilyPath && !(await esFamilia(supabase))) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

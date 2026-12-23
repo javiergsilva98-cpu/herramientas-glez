@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { esFamilia } from "@/lib/familia";
 import { HOME_COLOR, tools } from "@/lib/tools";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ToolHeader } from "@/components/tool-header";
@@ -9,6 +10,20 @@ export default async function HomePage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  // Fuera de la familia, Gastos solo sale a quien ya está en alguna sala.
+  const [isFamily, { data: rooms }] = await Promise.all([
+    esFamilia(supabase),
+    supabase
+      .from("room_members")
+      .select("id")
+      .eq("user_id", user?.id ?? "")
+      .limit(1),
+  ]);
+  const visibleTools = tools.filter(
+    ({ slug, family }) =>
+      isFamily || (!family && (slug !== "gastos" || !!rooms?.length)),
+  );
 
   return (
     <>
@@ -26,7 +41,7 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-2xl p-6">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-          {tools.map((tool) => (
+          {visibleTools.map((tool) => (
             <Link
               key={tool.slug}
               href={tool.ready ? tool.href : "#"}

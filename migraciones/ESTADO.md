@@ -20,3 +20,4 @@ pregúntame y te digo cuál es el último marcado como ejecutado.
 | 011 | [`011_garaje_documentos_archivo.sql`](./011_garaje_documentos_archivo.sql) | Garaje: columnas `file_url`/`file_name` en `vehicle_documents` + bucket de Storage `vehicle-documents` + políticas | ✅ Ejecutado |
 | 012 | [`012_jara_precio_lugar.sql`](./012_jara_precio_lugar.sql) | Jara: columnas `price`/`place` en `jara_health_events` | ✅ Ejecutado |
 | 013 | [`013_juegos.sql`](./013_juegos.sql) | Minijuegos: tabla `juegos_partidas` con el progreso de cada persona + RLS (cada una solo ve el suyo) | ⏳ Pendiente |
+| 014 | [`014_familia.sql`](./014_familia.sql) | Tabla `familia`: solo la familia ve compra, garaje y Jara; protege los perfiles de gastos. Ejecutar antes de abrir el registro | ⏳ Pendiente |

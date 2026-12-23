@@ -7,6 +7,8 @@ export type Tool = {
   color: string;
   href: string;
   ready: boolean;
+  // Solo la ve la familia (tabla "familia", migración 014).
+  family: boolean;
 };
 
 export const tools: Tool[] = [
@@ -19,6 +21,7 @@ export const tools: Tool[] = [
     color: "#2f6f3e",
     href: "/lista-compra",
     ready: true,
+    family: true,
   },
   {
     slug: "tareas",
@@ -29,6 +32,7 @@ export const tools: Tool[] = [
     color: "#2563eb",
     href: "/tareas",
     ready: false,
+    family: true,
   },
   {
     slug: "maleta",
@@ -39,6 +43,7 @@ export const tools: Tool[] = [
     color: "#ea580c",
     href: "/maleta",
     ready: false,
+    family: true,
   },
   {
     slug: "huerto",
@@ -49,6 +54,7 @@ export const tools: Tool[] = [
     color: "#15803d",
     href: "/huerto",
     ready: false,
+    family: true,
   },
   {
     slug: "gastos",
@@ -59,6 +65,7 @@ export const tools: Tool[] = [
     color: "#0b8f91",
     href: "/gastos",
     ready: true,
+    family: false,
   },
   {
     slug: "garaje",
@@ -69,6 +76,7 @@ export const tools: Tool[] = [
     color: "#f2a93b",
     href: "/garaje",
     ready: true,
+    family: true,
   },
   {
     slug: "jara",
@@ -79,6 +87,7 @@ export const tools: Tool[] = [
     color: "#a8522b",
     href: "/jara",
     ready: true,
+    family: true,
   },
   {
     slug: "juegos",
@@ -89,6 +98,7 @@ export const tools: Tool[] = [
     color: "#6d4aa8",
     href: "/juegos",
     ready: true,
+    family: false,
   },
 ];
 
