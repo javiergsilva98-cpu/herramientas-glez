@@ -106,3 +106,6 @@ web. Para añadir otro:
 4. Para guardar el progreso usa `GET` y `PUT` en
    `/api/juegos/<slug>/partida`; no hace falta otra tabla. `save.js` de
    Última trinchera sirve de ejemplo.
+
+`main.js`, `save.js` y el resto del código de cada juego son los mismos que en
+su artefacto de Claude; solo cambia `index.html`.

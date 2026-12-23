@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Imperio de barrio</title>
+<meta name="description" content="Empieza en la granja, pasa por el foodtruck y monta tu imperio de negocios en el barrio.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f3d44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Imperio de barrio">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Imperio de barrio">
+<meta property="og:description" content="De la granja familiar a tu propio imperio de negocios.">
+<meta property="og:image" content="https://herramientas-glez.vercel.app/icons/imperio-de-barrio/icon-512.png">
+<link rel="manifest" href="/juegos/imperio-de-barrio/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/imperio-de-barrio/icon-180.png">
+<link rel="icon" type="image/png" href="/icons/imperio-de-barrio/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&family=Lilita+One&display=swap">
+<link rel="stylesheet" href="/juegos/imperio-de-barrio/style.css">
+</head>
+<body>
+<header id="hud">
+  <button id="cash" data-a="tab|cuentas" aria-label="Cuentas"><b id="money">0 €</b><span id="today"></span></button>
+  <button id="lvl" data-a="tab|cuentas" aria-label="Nivel de empresario"><b id="lvln">Nivel 1</b><i><u id="xp"></u></i></button>
+  <div id="clock"><span id="sky"></span><b id="time">9:00</b><span id="date">Día 1</span></div>
+  <div id="speed" role="group" aria-label="Velocidad"><button data-a="speed|0" aria-label="Pausa"></button><button data-a="speed|1" aria-label="Velocidad normal">x1</button><button data-a="speed|2" aria-label="Doble velocidad">x2</button><button data-a="speed|5" aria-label="Cinco veces más rápido">x5</button></div>
+</header>
+<main id="view">
+  <canvas id="cv"></canvas><div id="pins"></div>
+  <div id="left"><div id="goals"></div><button id="alarm" data-a="bank" hidden></button><button id="chip" data-a="chip" hidden></button><button id="doze" data-a="doze" hidden></button></div>
+  <div id="toasts" role="status"></div>
+  <div id="load"><h1>Imperio de barrio</h1><p>Montando la maqueta</p></div>
+</main>
+<aside id="panel" hidden><div id="head"></div><div id="tabs"></div><div id="body"></div></aside>
+<nav id="nav"></nav>
+<div id="dlg" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
+<script src="/juegos/imperio-de-barrio/three.min.js"></script>
+<script src="/juegos/imperio-de-barrio/data.js"></script>
+<script src="/juegos/imperio-de-barrio/farm.js"></script>
+<script src="/juegos/imperio-de-barrio/sim.js"></script>
+<script src="/juegos/imperio-de-barrio/city.js"></script>
+<script src="/juegos/imperio-de-barrio/save.js"></script>
+<script src="/juegos/imperio-de-barrio/icons.js"></script>
+<script src="/juegos/imperio-de-barrio/guide.js"></script>
+<script src="/juegos/imperio-de-barrio/main.js"></script>
+</body>
+</html>

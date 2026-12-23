@@ -12,4 +12,9 @@ export const juegos: Juego[] = [
     name: "Última trinchera",
     description: "Coloca torretas, corta el paso y aguanta las oleadas.",
   },
+  {
+    slug: "imperio-de-barrio",
+    name: "Imperio de barrio",
+    description: "De la granja familiar a tu propio imperio de negocios.",
+  },
 ];
