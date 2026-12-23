@@ -60,6 +60,8 @@ const UPTOP = 20, upUsed = b => b.up.cap+b.up.cal+b.up.alm+b.up.amb;
 const sizeK = (S,b) => size(b).k*(1+.35*big(S,b));
 const store = (S,b) => Math.round(TYPES[b.type].store*sizeK(S,b)*(1+.35*b.up.alm));
 const held = b => Object.values(b.stock).reduce((a,n) => a+n, 0) + b.orders.reduce((a,o) => a+o.q, 0);
+// Estás limpiando, reparando o con una tarea de la finca: mientras, no atiendes
+const tied = S => !!S.task||farm.mine(S);
 const crew = (b,role) => b.staff.filter(e => e.role===role && !e.away);
 const force = (e,h) => (.62+.14*e.spd)*(.72+.004*e.mood)*(e.trait==='rapido'?1.15:1)*(e.trait==='dormilon'&&h<11?.75:1);
 const care = b => { const a = b.staff.filter(e => !e.away && (e.role==='atender'||e.role==='cocina')); return a.length ? a.reduce((s,e) => s+e.care+(e.trait==='amable'?.8:0), 0)/a.length : 2.6; };
@@ -103,7 +105,7 @@ function noiseStep(S,b,off) {
   if (b.noise>=1) { const c = noiseFine(b); pay(S,b,'other',c,'misc'); b.noise = .4; b.shut = S.t+DAYH; b.rating = Math.max(1,b.rating-.15); say(`Demasiado ruido: ${name(b)} cierra hoy y paga ${eur(c)} de multa`,'bad'); } else if (b.noise>.7&&!off&&b.mode) say(`Los vecinos de ${name(b)} están hartos del ruido. Baja la música unos días`,'bad');
 }
 // ---------- Hotel: solo se vende una habitación limpia ----------
-const rooms = (S,b) => Math.round(TYPES.hotel.rooms*sizeK(S,b)*(1+.16*b.up.cap)), made = (S,b) => Math.round(3+(b.mgr?5:0)+(S.me===b.id?5:0)+crew(b,'limpiar').reduce((s,e) => s+force(e,12)*10,0)), ready = (S,b) => Math.min(rooms(S,b),made(S,b));
+const rooms = (S,b) => Math.round(TYPES.hotel.rooms*sizeK(S,b)*(1+.16*b.up.cap)), made = (S,b) => Math.round(3+(b.mgr?5:0)+(S.me===b.id&&!tied(S)?5:0)+crew(b,'limpiar').reduce((s,e) => s+force(e,12)*10,0)), ready = (S,b) => Math.min(rooms(S,b),made(S,b));
 // ---------- Gimnasio: vive de los socios ----------
 // Cada socio va unas tres veces por semana. Si en la hora punta no caben, o el sitio no convence, se dan de baja
 const VISIT = .42, hoursSum = T => T.hours.reduce((s,v) => s+v,0), openHrs = T => T.hours.filter(v => v).length;
@@ -154,7 +156,7 @@ const workPer = b => { let k = 0; for (const [,p] of menu(b)) k += p.w*p.k*(p.ne
 function limits(S,b,h,who) {
   const T = TYPES[b.type], fast = 1+.17*b.up.cap, w = workPer(b), tp = who ? 0 : temps(S,b), hands = r => who ? who[r]||0 : crew(b,r).reduce((s,e) => s+force(e,h),0)+tp*TEMP; let c, k = 'gente';
   if (T.machine) c = Math.max(0, machines(S,b)-b.broken)*T.machine*(1+.25*tp), k = 'maquinas';
-  else { c = hands('atender') + (!who && S.me===b.id && !S.task ? .95*(1+.2*perk(S,'manos')) : 0); if (b.type==='peluqueria') { const m = Math.round(3*sizeK(S,b)+b.up.cap); if (c>m) { c = m; k = 'sitio'; } } if (T.lift) { const m = lifts(S,b); if (c>m) { c = m; k = 'sitio'; } } c *= T.rate*fast/w; }
+  else { c = hands('atender') + (!who && S.me===b.id && !tied(S) ? .95*(1+.2*perk(S,'manos')) : 0); if (b.type==='peluqueria') { const m = Math.round(3*sizeK(S,b)+b.up.cap); if (c>m) { c = m; k = 'sitio'; } } if (T.lift) { const m = lifts(S,b); if (c>m) { c = m; k = 'sitio'; } } c *= T.rate*fast/w; }
   if (T.cookRate) { const m = hands('cocina')*T.cookRate*fast/w; if (c>m) { c = m; k = 'cocina'; } }
   if (T.seat) { const m = seats(S,b)*(b.type==='restaurante' ? .75 : b.type==='gimnasio' ? 1.2 : T.seatK||1.6)*(b.type==='cafeteria'&&b.mode===0 ? 1.4 : 1); if (c>m) { c = m; k = 'sitio'; } }
   if (T.rooms) { const r = who ? rooms(S,b) : ready(S,b), m = r*T.hours[Math.floor(clamp(h-H0,0,17))]/hoursSum(T); if (c>m) { c = m; k = r<rooms(S,b) ? 'camas' : 'sitio'; } }
@@ -199,7 +201,7 @@ function runBiz(S,b,h,dt,off) {
   if (h-H0>=OPENH || stopped(S,b) || b.move>S.t) return;   // de noche solo llegan pedidos
   helpers(S,b,h,dt);
   if (!openAt(b,h)) return;
-  if (T.products && b.type!=='lavanderia' && !crew(b,'atender').length && !temps(S,b) && (S.me!==b.id || S.task)) { n.want = demand(S,b,h); b.lost += n.want*dt; b.today.lost += n.want*dt; b.today.busy += n.want*dt; rate(S,b,dt,0,1,1); return; }
+  if (T.products && b.type!=='lavanderia' && !crew(b,'atender').length && !temps(S,b) && (S.me!==b.id || tied(S))) { n.want = demand(S,b,h); b.lost += n.want*dt; b.today.lost += n.want*dt; b.today.busy += n.want*dt; rate(S,b,dt,0,1,1); return; }
   const want = demand(S,b,h); let cap = capacity(S,b,h); if (S.jobs.on.length) cap = Math.max(0,cap-jobWork(S,b,dt,want,cap));
   let c = Math.min(want,cap)*dt, sale = 0, full = 0, sold = 0, workers = crew(b,'atender').length+temps(S,b);
   const M = menu(b), main = M.filter(([,p]) => p.main);
@@ -624,7 +626,7 @@ const worth = S => S.cash+portfolio(S)-debt(S)+LOTS.reduce((s,l) => s+(S.lots[l.
 // ---------- Bandeja: problemas y oportunidades, siempre con opciones ----------
 // Ninguna opción es siempre la buena: depende de cómo esté el negocio, y el texto da las pistas.
 // o: [texto, consecuencia, qué pasa]; best: lo más sensato según la situación; bad: lo que sale si nadie decide
-const has$ = (S,k,n) => S.farm&&S.farm.stock[k]>=n, take$ = (S,k,n,v) => { S.farm.stock[k] -= n; S.stats.earned += v; S.farm.today.sales += v; money(S,v,'f:'+k,S.farm,n); S.week.profit += v; }, cost$ = (S,v) => { money(S,-v,'seed',S.farm); S.week.profit -= v; }, time$ = (S,h) => { S.farm.used += h; };
+const has$ = (S,k,n) => S.farm&&S.farm.stock[k]>=n, take$ = (S,k,n,v) => { S.farm.stock[k] -= n; S.stats.earned += v; S.farm.today.sales += v; money(S,v,'f:'+k,S.farm,n); S.week.profit += v; }, cost$ = (S,v) => { money(S,-v,'seed',S.farm); S.week.profit -= v; };
 const pickOf = (v,S,b,e) => typeof v==='function' ? v(S,b,e) : v, who = (b,e) => b.staff.find(x => x.id===e.who), odds = p => `${Math.round(clamp(p,.02,.98)*100)} % de que salga bien`;
 const PART = {calidad:'la calidad', espera:'la espera', limpieza:'la limpieza', precio:'los precios', surtido:'que falta género'};
 const jokeP = b => b.rating>=4 ? .68 : b.rating>=3.4 ? .45 : .2, quitP = (S,b,w) => { const f = wage(w.spd,w.care,TYPES[b.type],w.role); return clamp((f/w.pay-1)*2.2+(58-w.mood)/90+.08-(w.trait==='fiel'?.4:0),.02,.9); };
@@ -660,11 +662,11 @@ const EV = {
     t:e => 'Un encargo para hoy', x:(e,b,S) => `${e.w} quiere ${e.n} ${GOODS[e.k].u} de ${GOODS[e.k].n.toLowerCase()} y paga ${eur(e.v)}, bastante más que el mayorista.`,
     o:[[() => 'Vendérselo',(e,b,S) => has$(S,e.k,e.n)?'Lo tienes en el granero':`Te faltan ${Math.ceil(e.n-S.farm.stock[e.k])}: le darías lo que tengas y pagaría menos`,(S,b,e) => { const n = Math.min(e.n,S.farm.stock[e.k]), all = n>=e.n; if (n<1) return 'No tenías nada que darle y se ha ido'; take$(S,e.k,n,e.v*n/e.n*(all?1:.8)); if (all) S.farm.stand.fame = Math.min(1,S.farm.stand.fame+.05); return all?'Se va encantado y hablará bien de tu finca':'Se lo lleva, algo decepcionado'; }],[() => 'Decirle que no','Lo tuyo se queda para el puesto',() => 'Se busca otro proveedor']], best:0, bad:1},
   fzorro:{f:1, make:S => ({n:Math.max(3,Math.round(S.farm.hens*(.12+R()*.12)))}), when:S => S.farm.hens>8, t:() => 'Un zorro ronda el gallinero', x:e => `Has visto huellas junto a la valla. Si entra, se llevaría unas ${e.n} gallinas.`,
-    o:[[() => 'Arreglar la valla por 60 €','No entrará',(S) => { cost$(S,60); return 'La valla queda como nueva'; }],[() => 'Vigilar esta tarde','Gastas 2 horas y casi siempre basta',(S,b,e) => { time$(S,2); if (R()<.15) { S.farm.hens -= Math.ceil(e.n/2); return `Se te escapa y se lleva ${Math.ceil(e.n/2)} gallinas`; } return 'Lo espantas y no vuelve'; }],[() => 'Dejarlo estar','La mitad de las veces entra',(S,b,e) => { if (R()<.5) { S.farm.hens = Math.max(0,S.farm.hens-e.n); return `El zorro se ha llevado ${e.n} gallinas`; } return 'Esta vez no ha entrado'; }]], best:1, bad:2},
+    o:[[() => 'Arreglar la valla por 60 €','No entrará',(S) => { cost$(S,60); return 'La valla queda como nueva'; }],[() => 'Vigilar esta tarde','Gastas 2 horas y casi siempre basta',(S,b,e) => { if (R()<.15) { S.farm.hens -= Math.ceil(e.n/2); return `Se te escapa y se lleva ${Math.ceil(e.n/2)} gallinas`; } return 'Has espantado al zorro y no vuelve'; },[2,'Vigilar el gallinero']],[() => 'Dejarlo estar','La mitad de las veces entra',(S,b,e) => { if (R()<.5) { S.farm.hens = Math.max(0,S.farm.hens-e.n); return `El zorro se ha llevado ${e.n} gallinas`; } return 'Esta vez no ha entrado'; }]], best:1, bad:2},
   fferia:{f:1, make:S => ({k:1.7+R()*.5}), when:S => Object.keys(BASKET).reduce((s,k) => s+S.farm.stock[k]*GOODS[k].p,0)>40, t:() => 'Hoy hay mercadillo en el pueblo', x:e => `Pagan casi el doble que el mayorista, pero hay que ir a vender. Cabe en la furgoneta de un vecino la mitad de lo que tengas.`,
-    o:[[() => 'Ir a vender','Gastas 3 horas y 20 € del puesto',(S,b,e) => { time$(S,3); cost$(S,20); let v = 0; for (const k in BASKET) { const n = Math.min(S.farm.stock[k]*.5,GOODS[k].deep*.12); if (n<.5) continue; const m = n*GOODS[k].p*S.farm.price[k]*e.k; take$(S,k,n,m); v += m; } return `Has vendido ${eur(v)} en el mercadillo`; }],[() => 'Quedarte en la finca','Aprovechas las horas aquí',() => 'Otra vez será']], best:0, bad:1},
+    o:[[() => 'Ir a vender','Gastas 3 horas y 20 € del puesto',(S,b,e) => { cost$(S,20); let v = 0; for (const k in BASKET) { const n = Math.min(S.farm.stock[k]*.5,GOODS[k].deep*.12); if (n<.5) continue; const m = n*GOODS[k].p*S.farm.price[k]*e.k; take$(S,k,n,m); v += m; } return `Has vendido ${eur(v)} en el mercadillo`; },[3,'Vender en el mercadillo']],[() => 'Quedarte en la finca','Aprovechas las horas aquí',() => 'Otra vez será']], best:0, bad:1},
   fcole:{f:1, make:S => ({v:60+Math.round(R()*5)*10}), t:() => 'Un colegio quiere visitar la finca', x:e => `Son 25 niños que nunca han visto una gallina. Pagan ${eur(e.v)}.`,
-    o:[[e => `Enseñarles la finca por ${eur(e.v)}`,'Gastas 2 horas, y las familias volverán al puesto',(S,b,e) => { time$(S,2); money(S,e.v,'own',S.farm); S.week.profit += e.v; S.farm.stand.fame = Math.min(1,S.farm.stand.fame+.12); return 'Se van con la cara manchada de tierra. Tu puesto será más conocido'; }],[() => 'Hoy no puede ser','No pierdes tiempo',() => 'Lo entienden']], best:0, bad:1},
+    o:[[e => `Enseñarles la finca por ${eur(e.v)}`,'Gastas 2 horas, y las familias volverán al puesto',(S,b,e) => { money(S,e.v,'own',S.farm); S.week.profit += e.v; S.farm.stand.fame = Math.min(1,S.farm.stand.fame+.12); return 'Los niños se van con la cara manchada de tierra. Tu puesto será más conocido'; },[2,'Enseñar la finca']],[() => 'Hoy no puede ser','No pierdes tiempo',() => 'Lo entienden']], best:0, bad:1},
   fabono:{f:1, make:() => ({c:45}), when:S => Object.values(S.farm.plots).some(P => P.rep>0||P.last), t:() => 'Un vecino te ofrece estiércol', x:() => 'Le sobra un remolque. Dejaría la tierra de tus parcelas como si no hubieras repetido cultivo.',
     o:[[e => `Comprarlo por ${eur(e.c)}`,'La tierra vuelve a estar descansada',(S,b,e) => { cost$(S,e.c); for (const P of Object.values(S.farm.plots)) { P.rep = 0; if (!P.crop) P.last = null; } return 'La tierra lo agradece'; }],[() => 'No, gracias','Con rotar los cultivos basta',() => 'Se lo ofrecerá a otro']], best:1, bad:1},
   impago:{lot:1, t:e => `${e.n} no paga`, x:e => `Tu inquilino de ${LOT[e.lot].n} se retrasa otra vez.`,
@@ -881,7 +883,7 @@ function push(S,id,b,d) { S.inbox.push({k:'m'+S.seq++, id, biz:b?b.id:null, ...d
   if (b&&b.mgr) { e.rec = pickOf(EV[id].best,S,b,e); if (R()>.42+b.mgr.skill*.115) e.rec = Math.floor(R()*n); }
   if (!b||!b.mgr) say(EV[id].t(S.inbox[S.inbox.length-1],b),'mail'); }
 function view(S,e) { const D = EV[e.id], b = biz(S,e.biz), f = v => typeof v==='function' ? v(e,b) : v; return {who:D.p, face:TALE_FACE[D.p], riv:e.riv, brand:D.brand&&S.brand, title:D.t(e,b), text:D.x(e,b,S), opts:D.o.map(o => ({t:f(o[0]), s:typeof o[1]==='function' ? o[1](e,b,S) : o[1]})), rec:e.rec, best:pickOf(D.best,S,b,e), mgr:b&&b.mgr, left:e.end-S.t, biz:b}; }
-function answer(S,k,i) { const e = S.inbox.find(x => x.k===k); if (!e) return {ok:false,msg:''}; const b = biz(S,e.biz); S.inbox = S.inbox.filter(x => x!==e); if ((e.biz && !b)||(EV[e.id].f&&!S.farm)) return {ok:false,msg:''}; S.flags.mail = 1; const msg = EV[e.id].o[i][2](S,b,e); if (b) b.rating = clamp(b.rating,1,5); return {ok:true,msg}; }
+function answer(S,k,i) { const e = S.inbox.find(x => x.k===k); if (!e) return {ok:false,msg:''}; const b = biz(S,e.biz); S.inbox = S.inbox.filter(x => x!==e); if ((e.biz && !b)||(EV[e.id].f&&!S.farm)) return {ok:false,msg:''}; S.flags.mail = 1; const O = EV[e.id].o[i]; if (O[3]) return {ok:true,msg:farm.errand(S,O[3][1],O[3][0],{...e,i})}; const msg = O[2](S,b,e); if (b) b.rating = clamp(b.rating,1,5); return {ok:true,msg}; }
 
 // ---------- Parte del día ----------
 function makeReport(S,net,sal,xp) {
@@ -925,7 +927,7 @@ function preview(S,type,id) {
 }
 const checks = new WeakMap();
 function check(S,b) {
-  const key = [Math.floor(S.t*2),b.tier,b.mode,b.sup,b.style,b.brand&&S.brand?S.brand.fame|0:-1,b.rating.toFixed(1),b.broken,Object.values(b.up),b.plan,b.ads.length,temps(S,b),S.me===b.id&&!S.task,b.mgr&&b.mgr.id,Math.round((b.members||0)/8),b.staff.map(e => e.id+e.role+e.pay+(e.away||''))].join(), was = checks.get(b); if (was&&was.key===key) return was.v;
+  const key = [Math.floor(S.t*2),b.tier,b.mode,b.sup,b.style,b.brand&&S.brand?S.brand.fame|0:-1,b.rating.toFixed(1),b.broken,Object.values(b.up),b.plan,b.ads.length,temps(S,b),S.me===b.id&&!tied(S),b.mgr&&b.mgr.id,Math.round((b.members||0)/8),b.staff.map(e => e.id+e.role+e.pay+(e.away||''))].join(), was = checks.get(b); if (was&&was.key===key) return was.v;
   const v = examine(S,b); checks.set(b,{key,v}); return v;
 }
 const LOAD_OK = .15, LOAD_BAD = .35;                               // parte de la clientela que se pierde: naranja y rojo
@@ -1099,7 +1101,7 @@ function advance(S,hours,off) {
     const next = Math.floor(S.t+1e-9)+1, dt = Math.min(hours, next-S.t, off?.5:.25), h = hour(S); hours -= dt;
     if (S.task && S.task.end<=S.t) { const b = biz(S,S.task.biz); if (b) { if (S.task.kind==='limpiar') { b.clean = Math.min(100,b.clean+42/Math.sqrt(sizeK(S,b))); S.flags.clean = 1; } else { b.broken = Math.max(0,b.broken-1); } } S.task = null; }
     for (const b of S.biz) { runBiz(S,b,h,dt,off); for (const e of b.staff) if (e.course && e.course<=S.t) { e.course = 0; if (e.spd<=e.care && e.spd<e.pot) e.spd = Math.min(e.pot,e.spd+.5); else if (e.care<e.pot) e.care = Math.min(e.pot,e.care+.5); else e.spd = Math.min(e.pot,e.spd+.5); if (!off) say(`${e.n} ha terminado su curso`,'good'); } }
-    S.t += dt; if (Math.abs(S.t-Math.round(S.t))<1e-6) { S.t = Math.round(S.t); farm.tick(S,off); if (!isNight(S)) { market(S); jobTick(S); } if (S.t%DAYH===0) { closeDay(S,off); dawn(S); } eventTick(S,off); }
+    farm.labor(S,dt,h,off); S.t += dt; if (Math.abs(S.t-Math.round(S.t))<1e-6) { S.t = Math.round(S.t); farm.tick(S,off); if (!isNight(S)) { market(S); jobTick(S); } if (S.t%DAYH===0) { closeDay(S,off); dawn(S); } eventTick(S,off); }
   }
 }
 // Con el juego abierto: secs reales, speed 0, 1, 2 o 5. Las obras van siempre con el reloj real.
@@ -1134,7 +1136,7 @@ const valid = d => !!d && d.v===1 && d.dayh===DAYH && d.era===ERA && Array.isArr
 // Todo cerrado: se puede pasar deprisa hasta que abra el primero
 const resting = S => { const h = hour(S); if (S.farm&&(S.me==='farm'||!S.biz.length)&&!isNight(S)) return false; return !S.biz.some(b => !stopped(S,b) && openAt(b,h)); };
 const opensAt = S => { if (S.farm&&(S.me==='farm'||!S.biz.length)) return H0; for (let i=1;i<=DAYH;i++) { const h = H0+Math.floor(S.t%DAYH+i)%DAYH; if (S.biz.some(b => stopped(S,b)!=='obra' && openAt(b,h))) return h; } return H0; };
-const farm = makeFarm({trip:(S,n,c) => { for (let i=0;i<n;i++) trip(S,0,c/n); }, shipFee:S => own$(S)?FLEET.fuel:SHIP.c, top:(S,b) => { if (S.farm.next[b.id]) restock(S,b); }, home:(S,b) => b.type==='perritos'&&S.start==='granja', money,say,eur,clamp,day,season,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped});
+const farm = makeFarm({trip:(S,n,c) => { for (let i=0;i<n;i++) trip(S,0,c/n); }, shipFee:S => own$(S)?FLEET.fuel:SHIP.c, top:(S,b) => { if (S.farm.next[b.id]) restock(S,b); }, home:(S,b) => b.type==='perritos'&&S.start==='granja', money,say,eur,clamp,day,season,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped,event:(S,e) => EV[e.id].o[e.i][2](S,null,e)});
 return {weekend,when$,noiseDay,noiseFine,rooms,made,ready,lifts,theft,modeCost,storeOff,ownShop,goalsNow,goalList,goalHint,preview,TEAM,vanTrips,buyFleet,moreVan,fleetVal,fixVans,serviceVans,sellFleet,haulView,extMax,own$,feeOf,goalNow,buyTruck,dressed,farm,season,seasonDay,seasonLeft,feeDay,crowdK,leaveK,joinDay,visits,FR_BASE,brandOn,brandEff,brandK,brandParts,brandGoal,brandPts,brandGain,BRAND_MID,signOf,check,alertLevel,dayModel,need,adLvl,openCost,fixedDay,rename,cleanName,suggest,goalHint,limits,potential,temps,tempCost,callTemp,TEMPMAX,ledger,sums,taxNow,BILLS,resting,opensAt,isNight,partyOk,brandDay,frStarsGoal,areaOn,lotOn,spots,areaCost,areaLvl,areaSecs,openArea,jobMax,jobBiz,jobRoom,jobOffer,signJob,dropJob,starsOf,BRAND_COST,makeBrand,brandBiz,signCost,wearBrand,model,FR_FEE,FR_CARE,brandAdCost,brandAd,frMax,frSales,frPay,frIncome,frFee,frCands,grant,endFr,newGame,revive,valid,live,away,advance,works,out,eur,day,hour,perk,room,spec,biz,at,lotOf,place,size,slots,UPTOP,upUsed,sizeK,store,held,crew,refills,quality,unlocked,menu,machines,seats,oven,itemCost,price,street,synergy,typeAt,demand,capacity,openAt,stopped,dayNeed,restock,order,bakeUse,FEE,pool,hire,fire,train,courseCost,raise,mgrOptions,hireMgr,upCost,upSecs,upgrade,rushCost,rush,adCost,advertise,doTask,repairAll,fixPower,rentOf,value,bizValue,buyCost,deposit,minLvl,rentLot,buyLot,haggle,sellLot,reformCost,reformSecs,reform,closeBiz,expCost,expSecs,expand,tenants,letTo,evict,roomCost,roomSecs,OFFICE,OFFICE_S,buildOffice,buildRoom,specOptions,hireSpec,fireSpec,firmsOpen,commission,invested,portfolio,buyStock,sellStock,tierK,FILL,fillTo,fillList,listCost,fillAll,restockAll,LUX,luxCost,luxSecs,luxe,TERMS,grade,debt,creditMax,loanMax,loanRate,borrow,early,repay,BUST,bust,overdraft,quickOffers,quickSell,finance,risk,salePrice,branches,facing,rivalOf,rivals,styleOf,styleCost,styleNeed,setStyle,styleView,story,TALES,TALE_FACE,EV,push,worth,view,answer,diagnose,name,claim,perkOffer,choosePerk,capHours,idleK,wage,clamp,big};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
