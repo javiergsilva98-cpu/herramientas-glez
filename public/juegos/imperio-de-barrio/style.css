@@ -128,3 +128,14 @@ kbd { font:700 13px/1 Figtree,sans-serif; } #nav kbd { display:none; } .keys kbd
 @media(min-width:1100px) { #panel,#panel.tall { width:min(540px,44vw); } #panel.xl { width:min(820px,68vw); } }
 .noi,.tal,.ele,.log,.hot{margin-top:16px}
 .fhrs h3{margin-top:0}.fhrs small+.btn{margin-top:10px}
+
+/* Solo en la web, abierta desde la pantalla de inicio del iPhone (iOS 26 o posterior) */
+#reloj{display:none}
+@media (display-mode:standalone){
+ /* iOS arranca con una página más baja que la pantalla, justo lo que mide la barra del reloj, y dejaba un hueco abajo */
+ html{height:min(100lvh,calc(100% + var(--st)))}
+ /* iOS difumina lo que hay junto al reloj, salvo que arriba del todo haya un elemento fijo, ancho y opaco */
+ #reloj{display:block;position:fixed;inset:0 0 auto;height:var(--st);background-color:#0f3d44;z-index:99}
+ #hud{position:sticky;top:0}
+ #nav{padding-bottom:calc(4px + var(--sb)*.55)}
+}
