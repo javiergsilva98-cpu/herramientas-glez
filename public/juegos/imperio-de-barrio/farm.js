@@ -49,7 +49,7 @@ if (typeof module !== 'undefined') module.exports = {CROP_LV,BARN_LV,JARS,BOSS,S
 
 // X: lo que necesita de sim.js
 const makeFarm = X => {
-const {trip,shipFee,home,top,money,say,eur,clamp,day,season,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped} = X, R = Math.random, nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'.');
+const {trip,shipFee,home,top,money,say,eur,clamp,day,season,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped,event} = X, R = Math.random, nf = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,'.');
 const trips = [];                                  // furgonetas que salen, para la maqueta
 const on = S => S.lvl>=need(S,'granja');
 const plot = () => ({crop:null, g:0, w:.7, q:0, n:0, last:null, rep:0, pest:0, ripe:0, plan:null});
@@ -64,7 +64,7 @@ function buy(S,label) {
 }
 const stand = () => ({on:1, tier:1, fame:.4, all:0, n:0, v:0, out:0, last:null});
 function fresh(S,label,paid) {
-  const F = S.farm = {id:'farm', type:'finca', lot:null, label, since:day(S), paid, keep:{}, stand:stand(), mk:null, plots:{A:plot(),B:plot()}, up:{gallinero:0,pocilga:0,obrador:0,conservera:0,granero:0,riego:0,tractor:0}, work:null, hens:0, nest:0, pigs:[], feedOk:1, make:1, jars:1, boss:null, deal:{sell:0,first:null}, flow:{}, flows:[], pigAuto:0, stock:{}, used:0, bank:0, staff:[], price:{}, press:{}, auto:{}, today:zero(), hist:[], wk:0, out:{}, next:{}};
+  const F = S.farm = {id:'farm', type:'finca', lot:null, label, since:day(S), paid, keep:{}, stand:stand(), mk:null, plots:{A:plot(),B:plot()}, up:{gallinero:0,pocilga:0,obrador:0,conservera:0,granero:0,riego:0,tractor:0}, work:null, hens:0, nest:0, pigs:[], jobs:[], feedOk:1, make:1, jars:1, boss:null, deal:{sell:0,first:null}, flow:{}, flows:[], pigAuto:0, stock:{}, used:0, staff:[], price:{}, press:{}, auto:{}, today:zero(), hist:[], wk:0, out:{}, next:{}};
   for (const k in GOODS) { F.stock[k] = 0; F.price[k] = .92+R()*.16; F.press[k] = 0; } S.dirty = 1; return F;
 }
 // La finca con la que se empieza: tres huertos pequeños, un corral con 20 gallinas y una cosecha a punto
@@ -77,8 +77,46 @@ function widen(S,id) { const F = S.farm, P = F.plots[id], c = wideCost(S); if (!
 // ---------- Horas de trabajo: las tuyas y las de los jornaleros ----------
 const myHours = S => S.me==='farm' ? 10 : 4, left = S => Math.max(0,myHours(S)-S.farm.used);
 const hoursFor = (S,k,id,c) => { const P = id&&S.farm.plots[id], x = c||(P&&P.crop); return HOURS[k]*((k==='siembra'||k==='cosecha')&&barn(S,'tractor')?.5:1)*(P&&P.k?.5:1)*(x&&(k==='siembra'||k==='cosecha')?CROPS[x].hr||1:1); };
-// who: 1 = un jornalero, que ya ha puesto sus horas. Si no, salen de las tuyas
-function spend(S,k,who,id,c) { if (who) return null; const h = hoursFor(S,k,id,c); if (left(S)+1e-9<h) return {ok:false,msg:S.me==='farm'?'Hoy ya no te quedan horas. Un jornalero te ayudaría':'No te quedan horas hoy. Trabaja un día en la finca o contrata a alguien'}; S.farm.used += h; return null; }
+// ---------- Tareas ----------
+// Cada persona hace una sola cosa a la vez y está ocupada hasta que la acaba. El resultado llega al terminar, no al pedirlo.
+// F.jobs: k tarea, p parcela, c cultivo, h horas que lleva, d horas hechas, w quién (0 = tú), pay lo ya pagado, re volver a sembrar, e aviso al que responde.
+// Lo que pidas de más espera en tu cola. De noche (de 0 a 6) nadie trabaja: se sigue por la mañana
+const mineOf = F => F.jobs.filter(j => !j.w), nowOf = (F,w) => F.jobs.find(j => j.w===w), active = (F,j) => nowOf(F,j.w)===j;
+const PAIR = {riego:'cura', cura:'riego'}, taken = (F,p,k) => F.jobs.some(j => j.p===p&&!(k&&PAIR[k]===j.k)), doing = (S,k) => !!S.farm&&S.farm.jobs.some(j => j.k===k);
+const waitOf = F => mineOf(F).reduce((s,j) => s+j.h-j.d,0), awake = S => S.t%DAYH+H0<24;
+// Estás con algo de la finca ahora mismo, así que no puedes atender en otro sitio
+const mine = S => !!S.farm&&awake(S)&&!!nowOf(S.farm,0);
+const DO = {siembra:['Sembrar','Sembrando'], riego:['Regar','Regando'], cosecha:['Cosechar','Cosechando'], cura:['Tratar la plaga','Tratando la plaga'], huevos:['Recoger huevos','Recogiendo huevos'], cerdos:['Sacar los cerdos','Sacando los cerdos']};
+const jobName = (j,now) => (j.n||DO[j.k][now?1:0]+(j.c?` ${CROPS[j.c].n.toLowerCase()}`:''))+(j.p?` en ${PLOTS[j.p].n}`:'');
+const span = h => { const m = Math.max(5,Math.round(h*12)*5), a = Math.floor(m/60), r = m%60; return a ? `${a} h${r?` ${r} min`:''}` : `${r} min`; };
+// who: quién la hace, si no eres tú. Tus tareas salen de tus horas del día
+function begin(S,k,who,p,c,pay,x) {
+  const F = S.farm, h = hoursFor(S,k,p,c); if (!who) { if (left(S)+1e-9<h) return {ok:false,msg:S.me==='farm'?'Hoy ya no te quedan horas. Un jornalero te ayudaría':'No te quedan horas hoy. Trabaja un día en la finca o contrata a alguien'}; F.used += h; }
+  if (pay) book(S,-pay,'seed'); const ahead = who ? 0 : waitOf(F), j = {id:'t'+S.seq++, k, p:p||null, c:c||null, h, d:0, w:who||0, pay:pay||0, ...x}; F.jobs.push(j); S.dirty = 1;
+  return {ok:true, j, msg:ahead ? `En cola: ${jobName(j).replace(/^./,l => l.toLowerCase())}. Empiezas en ${span(ahead)}` : `${jobName(j,1)}: ${awake(S)?span(h):'empiezas a las 6'}`};
+}
+// Un aviso que te ocupa unas horas: se hace en cuanto acabes lo que tengas entre manos
+function errand(S,n,h,e) { const F = S.farm, i = F.jobs.findIndex(j => !j.w), j = {id:'t'+S.seq++, k:'aviso', p:null, c:null, h, d:0, w:0, pay:0, n, e}; F.used += h; F.jobs.splice(i<0?F.jobs.length:i+1,0,j); S.dirty = 1; return `${n}: ${i<0?`te lleva ${span(h)}`:'te pones en cuanto acabes lo de ahora'}`; }
+function cancel(S,id) { const F = S.farm, j = F.jobs.find(x => x.id===id); if (!j||j.k==='aviso') return {ok:false,msg:''}; F.jobs = F.jobs.filter(x => x!==j); if (!j.w) F.used = Math.max(0,F.used-(j.h-j.d)); if (j.pay) book(S,j.pay,'seed'); S.dirty = 1; return {ok:true,msg:'Tarea quitada'}; }
+const FINISH = {
+  siembra(S,j,P) { if (!P||P.crop) return null; const rep = P.last===j.c ? P.rep+1 : 0; Object.assign(P,{crop:j.c, g:0, w:Math.max(P.w,.55), q:0, n:0, pest:0, ripe:0, rep}); S.flags.sow = 1; return `${PLOTS[j.p].n}: ${CROPS[j.c].n.toLowerCase()} en la tierra, listo en ${daysTxt(CROPS[j.c].d)}`; },
+  riego(S,j,P) { if (!P) return null; P.w = 1; return `${PLOTS[j.p].n}: regado`; },
+  cura(S,j,P) { if (!P) return null; P.pest = 0; return `${PLOTS[j.p].n}: plaga controlada`; },
+  cosecha(S,j,P) { if (!P||!P.crop||P.g<1) return null; const c = P.crop, k = goodOf(c), n = yieldOf(P); put(S,k,n); P.last = c; P.crop = null; P.g = P.ripe = 0; P.pest = 0; S.flags.crop = 1; gainXp(S,5);
+    if (j.re&&CROPS[c].s[season(S)]) { const r = sow(S,j.p,c); if (r.ok) { const F = S.farm; F.jobs = [r.j,...F.jobs.filter(x => x!==r.j)]; } else say(`${PLOTS[j.p].n} se queda sin sembrar. ${r.msg}`,'bad'); }
+    return `${PLOTS[j.p].n}: ${nf(n)} ${GOODS[k].u} de ${GOODS[k].n.toLowerCase()}`; },
+  huevos(S) { const F = S.farm, n = F.nest; F.nest = 0; put(S,'huevos',n); S.flags.eggs = 1; return `${nf(n)} docenas de huevos`; },
+  cerdos(S) { const F = S.farm, n = fat(F); if (!n) return null; F.pigs = F.pigs.filter(p => p.g<1); put(S,'carne',n*PIGKG); if (F.pigAuto) buyPigs(S,n); return `${nf(n*PIGKG)} kg de carne`; },
+  aviso(S,j) { return event(S,j.e); },
+};
+function finish(S,j,off) { const F = S.farm; F.jobs = F.jobs.filter(x => x!==j); S.dirty = 1; const m = FINISH[j.k](S,j,j.p&&F.plots[j.p]); if (m===null&&j.pay) book(S,j.pay,'seed'); if (m&&!j.w&&!off) say(m,'good'); }
+// El trabajo de un rato: dt horas desde las h. Quien trabaja para ti empieza tareas de 8 a 16 y acaba la que tenga a medias
+function labor(S,dt,h,off) {
+  const F = S.farm; if (!F||h>=24) return;
+  for (const w of [0,...F.staff.map(e => e.id),...(F.boss?[F.boss.id]:[])]) { if (!w&&S.task) continue; let t = dt;
+    for (let i=0;i<20&&t>1e-9;i++) { let j = nowOf(F,w); if (!j) { if (!w||h<8||h>=16) break; const e = w===(F.boss&&F.boss.id) ? F.boss : F.staff.find(x => x.id===w); if ((e.chk||0)>S.t&&(e.chk||0)<S.t+1) break; const n = todo(S); if (n) n(w); j = nowOf(F,w); if (!j) { e.chk = S.t+.25; break; } }
+      const u = Math.min(t,j.h-j.d); j.d += u; t -= u; if (j.d>=j.h-1e-9) finish(S,j,off); } }
+}
 
 // ---------- Parcelas ----------
 const soil = P => [1,.85,.72,.6][Math.min(3,P.rep)], soilFor = (P,c) => [1,.85,.72,.6][Math.min(3,P.last===c?P.rep+1:0)];
@@ -87,17 +125,15 @@ const seedOf = (P,c) => Math.round(CROPS[c].seed*(P.k||1)), daysTxt = d => d<1 ?
 const grows = (S,c) => !CROP_LV[c]||S.lvl>=need(S,CROP_LV[c]);
 const goodOf = c => CROPS[c].good||c;
 function sow(S,id,c,who) {
-  const F = S.farm, P = F.plots[id], C = CROPS[c]; if (!grows(S,c)) return {ok:false,msg:`Llega con el nivel ${need(S,CROP_LV[c])}`}; if (!P||P.crop) return {ok:false,msg:'Ahí ya hay algo sembrado'}; if (!C.s[season(S)]) return {ok:false,msg:`En ${SEASONS[season(S)]} no crece`}; if (S.cash<seedOf(P,c)) return {ok:false,msg:'No te llega para la semilla'};
-  const no = spend(S,'siembra',who,id,c); if (no) return no; book(S,-seedOf(P,c),'seed'); const rep = P.last===c ? P.rep+1 : 0; Object.assign(P,{crop:c, g:0, w:Math.max(P.w,.55), q:0, n:0, pest:0, ripe:0, rep}); S.flags.sow = 1; S.dirty = 1; return {ok:true,msg:`${C.n}: listo en ${daysTxt(C.d)} si no le falta agua`};
+  const F = S.farm, P = F.plots[id], C = CROPS[c]; if (!grows(S,c)) return {ok:false,msg:`Llega con el nivel ${need(S,CROP_LV[c])}`}; if (!P||P.crop) return {ok:false,msg:'Ahí ya hay algo sembrado'}; if (taken(F,id)) return BUSY; if (!C.s[season(S)]) return {ok:false,msg:`En ${SEASONS[season(S)]} no crece`}; if (S.cash<seedOf(P,c)) return {ok:false,msg:'No te llega para la semilla'};
+  return begin(S,'siembra',who,id,c,seedOf(P,c));
 }
-function water(S,id,who) { const P = S.farm.plots[id]; if (!P) return {ok:false,msg:''}; if (P.w>.9) return {ok:false,msg:'La tierra ya está húmeda'}; const no = spend(S,'riego',who,id); if (no) return no; P.w = 1; S.dirty = 1; return {ok:true,msg:'Regado'}; }
-function cure(S,id,who) { const P = S.farm.plots[id]; if (!P||!P.pest) return {ok:false,msg:''}; if (S.cash<45) return {ok:false,msg:'No te llega el dinero'}; const no = spend(S,'cura',who,id); if (no) return no; book(S,-(P.k?15:45),'seed'); P.pest = 0; S.dirty = 1; return {ok:true,msg:'Plaga controlada'}; }
+const BUSY = {ok:false,msg:'Ya hay una tarea pedida ahí'};
+function water(S,id,who) { const F = S.farm, P = F.plots[id]; if (!P) return {ok:false,msg:''}; if (P.w>.9) return {ok:false,msg:'La tierra ya está húmeda'}; return taken(F,id,'riego') ? BUSY : begin(S,'riego',who,id); }
+function cure(S,id,who) { const F = S.farm, P = F.plots[id], c = P&&P.k?15:45; if (!P||!P.pest) return {ok:false,msg:''}; if (taken(F,id,'cura')) return BUSY; if (S.cash<c) return {ok:false,msg:'No te llega el dinero'}; return begin(S,'cura',who,id,null,c); }
 function put(S,k,n) { const F = S.farm, kg = GOODS[k].kg, fit = Math.min(n,roomLeft(S)/kg), rest = n-fit; F.stock[k] += fit; if (rest>.5) { const v = rest*priceOf(S,k)*.85; book(S,v,'f:'+k,0,rest); say(`No cabía todo en el granero: ${nf(rest)} ${GOODS[k].u} de ${GOODS[k].n.toLowerCase()} vendidos en el campo por ${eur(v)}`); } }
-function harvest(S,id,who) {
-  const F = S.farm, P = F.plots[id]; if (!P||!P.crop||P.g<1) return {ok:false,msg:'Todavía no está listo'}; const no = spend(S,'cosecha',who,id); if (no) return no;
-  const c = P.crop, k = goodOf(c), n = yieldOf(P); put(S,k,n); P.last = c; P.crop = null; P.g = P.ripe = 0; P.pest = 0; S.flags.crop = 1; S.dirty = 1; gainXp(S,5); return {ok:true,msg:`${PLOTS[id].n}: ${nf(n)} ${GOODS[k].u} de ${GOODS[k].n.toLowerCase()}`};
-}
-function clear(S,id) { const P = S.farm.plots[id]; if (!P||!P.crop) return {ok:false,msg:''}; P.last = P.crop; P.crop = null; P.g = P.ripe = P.pest = 0; S.dirty = 1; return {ok:true,msg:'Parcela limpia'}; }
+function harvest(S,id,who,re) { const F = S.farm, P = F.plots[id]; if (!P||!P.crop||P.g<1) return {ok:false,msg:'Todavía no está listo'}; return taken(F,id) ? BUSY : begin(S,'cosecha',who,id,null,0,re?{re:1}:null); }
+function clear(S,id) { const P = S.farm.plots[id]; if (!P||!P.crop) return {ok:false,msg:''}; if (taken(S.farm,id)) return BUSY; P.last = P.crop; P.crop = null; P.g = P.ripe = P.pest = 0; S.dirty = 1; return {ok:true,msg:'Parcela limpia'}; }
 function buyPlot(S,id) { const F = S.farm, c = PLOTS[id].c; if (S.lvl<need(S,'gente')) return {ok:false,msg:`Llega con el nivel ${need(S,'gente')}`}; if (F.plots[id]) return {ok:false,msg:''}; if (S.cash<c) return {ok:false,msg:'No te llega el dinero'}; book(S,-c,'prop'); F.paid += c; F.plots[id] = plot(); S.dirty = 1; return {ok:true,msg:`${PLOTS[id].n} ya es tuya`}; }
 // Lo que se puede esperar de sembrar algo hoy: cuenta las estaciones por las que pasa y lo cansada que está la tierra
 function forecast(S,id,c) { const C = CROPS[c], P = S.farm.plots[id]; let q = 0, d = 0, g = 0; while (g<C.d-1e-9&&d<24) { const s = C.s[Math.floor((day(S)+d)/SEASON_D)%4], x = Math.min(1,C.d-g); if (s) { g += x; q += s*x; d += x; } else d++; } const seed = seedOf(P,c), n = C.y*(P.k||1)*q/g*soilFor(P,c), k = goodOf(c), v = n*GOODS[k].p*S.farm.price[k]; return {days:d, n, k, v, seed, net:v-seed, soil:soilFor(P,c), day:(v-seed)/Math.max(.7,d)}; }
@@ -105,9 +141,9 @@ function forecast(S,id,c) { const C = CROPS[c], P = S.farm.plots[id]; let q = 0,
 // ---------- Animales ----------
 function buyHens(S,n) { const F = S.farm; n = Math.min(n,cap(S,'gallinero')-F.hens); if (n<1) return {ok:false,msg:'No caben más gallinas'}; if (S.cash<n*HEN) return {ok:false,msg:'No te llega el dinero'}; book(S,-n*HEN,'works'); F.hens += n; S.flags.hens = 1; S.dirty = 1; return {ok:true,msg:`${n} gallinas nuevas`}; }
 function buyPigs(S,n) { const F = S.farm; n = Math.min(n,cap(S,'pocilga')-pigs(F)); if (n<1) return {ok:false,msg:'No caben más cerdos'}; if (S.cash<n*PIG) return {ok:false,msg:'No te llega el dinero'}; book(S,-n*PIG,'animal'); F.pigs.push({n,g:0}); S.dirty = 1; return {ok:true,msg:`${n} lechones nuevos`}; }
-function eggs(S,who) { const F = S.farm; if (F.nest<1) return {ok:false,msg:'Aún no hay huevos'}; const no = spend(S,'huevos',who); if (no) return no; const n = F.nest; F.nest = 0; put(S,'huevos',n); S.flags.eggs = 1; S.dirty = 1; return {ok:true,msg:`${nf(n)} docenas de huevos`}; }
+function eggs(S,who) { const F = S.farm; if (F.nest<1) return {ok:false,msg:'Aún no hay huevos'}; return doing(S,'huevos') ? BUSY : begin(S,'huevos',who); }
 const fat = F => F.pigs.filter(p => p.g>=1).reduce((s,p) => s+p.n,0);
-function slaughter(S,who) { const F = S.farm, n = fat(F); if (!n) return {ok:false,msg:'Aún no han crecido'}; const no = spend(S,'cerdos',who); if (no) return no; F.pigs = F.pigs.filter(p => p.g<1); put(S,'carne',n*PIGKG); S.dirty = 1; if (F.pigAuto&&!who) buyPigs(S,n); return {ok:true,msg:`${nf(n*PIGKG)} kg de carne`}; }
+function slaughter(S,who) { if (!fat(S.farm)) return {ok:false,msg:'Aún no han crecido'}; return doing(S,'cerdos') ? BUSY : begin(S,'cerdos',who); }
 function buyFeed(S,kg) { const F = S.farm; kg = Math.min(kg,roomLeft(S)); if (kg<1) return {ok:false,msg:'No cabe más en el granero'}; const c = kg*FEEDP; if (S.cash<c) return {ok:false,msg:'No te llega el dinero'}; book(S,-c,'feed'); F.stock.pienso += kg; return {ok:true,msg:`${nf(kg)} kg de pienso`}; }
 
 // ---------- Obras ----------
@@ -180,21 +216,23 @@ function surplus(S) {
 // ---------- Capataz ----------
 // Lleva la finca con las órdenes que le dejas: siembra, riega, cuida, repone animales y vende lo que sobra. Trabaja como uno más
 function hireBoss(S) { const F = S.farm; if (F.boss) return {ok:false,msg:''}; if (S.lvl<need(S,'capataz')) return {ok:false,msg:`Llega con el nivel ${need(S,'capataz')}`}; F.boss = {id:'cap', n:'Tomasa', look:412, pay:BOSS.pay}; F.deal.sell = 1; F.feedOk = 1; F.pigAuto = 1; S.flags.boss = 1; S.flags.hand = 1; S.dirty = 1; return {ok:true,msg:'Tomasa lleva la finca desde hoy'}; }
-function fireBoss(S) { S.farm.boss = null; return {ok:true,msg:'Vuelves a llevar tú la finca'}; }
+function fireBoss(S) { quit(S,S.farm.boss&&S.farm.boss.id); S.farm.boss = null; return {ok:true,msg:'Vuelves a llevar tú la finca'}; }
 // Qué sembrar: lo que más deja, sin repetir demasiado, o antes lo que gastan tus negocios
 function choose(S,id) {
   const F = S.farm, s = season(S), used = {}, want = {}; for (const P of Object.values(F.plots)) if (P.crop) used[P.crop] = (used[P.crop]||0)+(P.k||1);
   for (const b of takers(S)) for (const it in USES[b.type]) for (const [g] of USES[b.type][it]) { want[g] = 1; for (const c in JARS) if (JARS[c][0]===g&&barn(S,'conservera')) want[c] = 1; } if (F.hens>60||pigs(F)>4) want.pienso = 1;
   let best = null, bv = -1e9; for (const c in CROPS) { if (!CROPS[c].s[s]||!grows(S,c)) continue; const f = forecast(S,id,c), g = goodOf(c), P = F.plots[id]; let v = f.day*(1-.28*(used[c]||0))*(want[g]&&F.stock[g]<f.n*1.2?1.7:1)*(JARS[g]&&barn(S,'conservera')?1.25:1)*(1-F.press[g]); if (CROPS[c].d<1) v *= P.k?.8:.35; if (F.stock[g]>GOODS[g].deep*.8) v *= .6; if (v>bv) { bv = v; best = c; } } return best;
 }
-// Hace de una vez lo pendiente, hasta donde lleguen tus horas. Donde no hay nada vuelve a sembrar lo mismo
+// Pone en tu cola todo lo pendiente, hasta donde lleguen tus horas. Lo que se cosecha se vuelve a sembrar igual
+const thirsty = P => P.crop&&P.g<1&&P.w<.35, again = (S,P) => !P.crop&&P.last&&CROPS[P.last].s[season(S)];
 function doAll(S) {
-  const F = S.farm; let n = 0; for (let i=0;i<40;i++) { const L = Object.entries(F.plots), f = q => { const x = L.find(([,P]) => q(P)); return x&&x[0]; }; let id, r;
-    if ((id = f(P => P.crop&&P.g>=1))) r = harvest(S,id); else if (F.nest>=3) r = eggs(S); else if (fat(F)) r = slaughter(S); else if ((id = f(P => P.pest))) r = cure(S,id); else if ((id = f(P => P.crop&&P.g<1&&P.w<.35))) r = water(S,id); else if ((id = f(P => !P.crop&&P.last&&CROPS[P.last].s[season(S)]))) r = sow(S,id,F.plots[id].last); else break;
-    if (!r.ok) return n ? {ok:true,msg:`${n} ${n>1?'tareas hechas':'tarea hecha'}. ${r.msg}`} : r; n++; }
-  return n ? {ok:true,msg:`${n} ${n>1?'tareas hechas':'tarea hecha'}`} : {ok:false,msg:'No hay nada pendiente'};
+  const F = S.farm, L = Object.entries(F.plots), T = [], add = (f,q) => { for (const [id,P] of L) if (q(P)&&!taken(F,id)) T.push(() => f(id,P)); };
+  add(id => harvest(S,id,0,1),P => P.crop&&P.g>=1); if (F.nest>=3&&!doing(S,'huevos')) T.push(() => eggs(S)); if (fat(F)&&!doing(S,'cerdos')) T.push(() => slaughter(S));
+  add(id => cure(S,id),P => P.pest&&P.g<1); add(id => water(S,id),thirsty); add((id,P) => sow(S,id,P.last),P => again(S,P));
+  let n = 0; for (const f of T) { const r = f(); if (!r.ok) { if (r===BUSY) continue; return n ? {ok:true,msg:`${n} ${n>1?'tareas':'tarea'} en marcha. ${r.msg}`} : r; } n++; }
+  return n ? {ok:true,msg:n>1?`${n} tareas en cola: ${span(waitOf(F))} de trabajo`:'Tarea en marcha'} : {ok:false,msg:'No hay nada pendiente'};
 }
-const pending = S => { const F = S.farm, L = Object.values(F.plots); return L.filter(P => (P.crop&&P.g>=1)||P.pest||(P.crop&&P.g<1&&P.w<.35)||(!P.crop&&P.last&&CROPS[P.last].s[season(S)])).length+(F.nest>=3?1:0)+(fat(F)?1:0); };
+const pending = S => { const F = S.farm; return Object.entries(F.plots).filter(([id,P]) => !taken(F,id)&&((P.crop&&P.g>=1)||P.pest||thirsty(P)||again(S,P))).length+(F.nest>=3&&!doing(S,'huevos')?1:0)+(fat(F)&&!doing(S,'cerdos')?1:0); };
 const team = F => F.staff.length+(F.boss?1:0);
 // Horas que pide la finca cada día y las que ponen quienes trabajan en ella
 const workDay = S => { const F = S.farm; let h = (F.hens?.5:0)+(pigs(F)?.3:0); for (const id in F.plots) h += (barn(S,'riego')?0:hoursFor(S,'riego',id)*.6)+(hoursFor(S,'siembra',id,'verdura')+hoursFor(S,'cosecha',id,'verdura'))/2.3; return h; };
@@ -203,14 +241,16 @@ function bossDay(S) { const F = S.farm; if (!F.boss) return; const H = cap(S,'ga
 // ---------- Jornaleros ----------
 const HANDS = F => 2+(F.up.granero||0), NAMES_ = ['Eusebio','Remedios','Casimiro','Pilar','Anselmo','Vicenta','Fermín','Rosario'];
 function hire(S) { const F = S.farm; if (S.lvl<need(S,'gente')) return {ok:false,msg:`Llega con el nivel ${need(S,'gente')}`}; if (F.staff.length>=HANDS(F)) return {ok:false,msg:'No hay sitio para más. Amplía el granero'}; const n = NAMES_.find(x => !F.staff.some(e => e.n===x)); F.staff.push({id:'j'+S.seq++, n, look:Math.floor(R()*999), pay:HAND+Math.floor(R()*7), role:'campo', mood:70, spd:3, care:3}); S.flags.hand = 1; F.deal.sell = 1; return {ok:true,msg:`${n} empieza hoy en la finca`}; }
-function fire(S,id) { const F = S.farm; F.staff = F.staff.filter(e => e.id!==id); return {ok:true,msg:'Ya no trabaja en la finca'}; }
-// Lo siguiente que haría un jornalero
+function fire(S,id) { const F = S.farm; quit(S,id); F.staff = F.staff.filter(e => e.id!==id); return {ok:true,msg:'Ya no trabaja en la finca'}; }
+// Lo siguiente que haría quien trabaja para ti: devuelve cómo se empieza
 function todo(S) {
-  const F = S.farm, L = Object.entries(F.plots), plan = (id,P) => P.plan||(F.boss?choose(S,id):null), find = f => { const x = L.find(([,P]) => f(P)); return x&&x[0]; }; let i;
-  if (fat(F)) return ['cerdos',() => { const n = fat(F), r = slaughter(S,1); if (F.pigAuto) buyPigs(S,n); return r; }]; if ((i = find(P => P.crop&&P.g>=1))) return ['cosecha',() => harvest(S,i,1),i]; if (F.nest>=Math.max(6,F.hens*.25)) return ['huevos',() => eggs(S,1)];
-  if ((i = find(P => P.pest))&&S.cash>60) return ['cura',() => cure(S,i,1)]; if ((i = find(P => P.crop&&P.g<1&&P.w<.35))) return ['riego',() => water(S,i,1),i];
-  for (const [id,P] of L) { if (P.crop) continue; const c = plan(id,P); if (c&&CROPS[c].s[season(S)]&&S.cash>seedOf(P,c)*1.5) return ['siembra',() => sow(S,id,c,1),id,c]; } return null;
+  const F = S.farm, L = Object.entries(F.plots).filter(([id]) => !taken(F,id)), plan = (id,P) => P.plan||(F.boss?choose(S,id):null), find = f => { const x = L.find(([,P]) => f(P)); return x&&x[0]; }; let i;
+  if (fat(F)&&!doing(S,'cerdos')) return w => slaughter(S,w); if ((i = find(P => P.crop&&P.g>=1))) return w => harvest(S,i,w); if (F.nest>=Math.max(6,F.hens*.25)&&!doing(S,'huevos')) return w => eggs(S,w);
+  if ((i = find(P => P.pest))&&S.cash>60) return w => cure(S,i,w); if ((i = find(thirsty))) return w => water(S,i,w);
+  for (const [id,P] of L) { if (P.crop) continue; const c = plan(id,P); if (c&&CROPS[c].s[season(S)]&&S.cash>seedOf(P,c)*1.5) return w => sow(S,id,c,w); } return null;
 }
+// Quien se va deja su tarea sin hacer
+const quit = (S,w) => { for (const j of S.farm.jobs.filter(x => x.w===w)) cancel(S,j.id); };
 
 // ---------- El paso del tiempo ----------
 // Cada hora en punto
@@ -224,8 +264,6 @@ function tick(S,off) {
     for (const p of F.pigs) { const g0 = p.g; p.g = Math.min(1,p.g+k/(PIGD*24)); if (g0<1&&p.g>=1&&!off&&!team(F)) say(`${F.label}: ${p.n} cerdos listos`,'good'); } F.nest = Math.min(F.hens*1.1,F.nest+F.hens*.5/24*k); }
   if (barn(S,'obrador')&&F.make&&h>=8&&h<18&&F.stock.carne>0) { const n = Math.min(F.stock.carne,cap(S,'obrador')/10); F.stock.carne -= n; F.stock.salchicha += n*8; book(S,-n*.4,'seed'); }
   if (barn(S,'conservera')&&F.jars&&h>=8&&h<18) { let left = cap(S,'conservera')/10; for (const k in JARS) { const [g,r] = JARS[k], n = Math.min(F.stock[k],left); if (n<.01) continue; left -= n; F.stock[k] -= n; F.stock[g] += n*r; book(S,-n*r*.35,'seed'); } }
-  // Cada jornalero pone 8 horas al día, de 8 a 16
-  if (team(F)&&h>=8&&h<16) { F.bank = Math.min(8,F.bank+team(F)); for (let i=0;i<8;i++) { const j = todo(S); if (!j) break; const c = hoursFor(S,j[0],j[2],j[3]); if (F.bank<c) break; F.bank -= c; if (!j[1]().ok) break; } }
 }
 // Lo que se ha descuidado hoy, para la nota del día
 function watch(S,h) {
@@ -236,7 +274,7 @@ function mark(S) { const m = S.farm.mk; if (!m||!m.n) return null; const k = (n,
 function close(S) {
   const F = S.farm; if (!F) return; const w = wages(F); if (w) book(S,-w,'staff'); book(S,-bills(F),'bills');
   for (const k in GOODS) { F.stock[k] *= 1-GOODS[k].rot; if (F.stock[k]<.05) F.stock[k] = 0; F.price[k] = clamp(F.price[k]+(1-F.price[k])*.12+(R()+R()-1)*.13,.7,1.4); F.press[k] = Math.max(0,F.press[k]-.13); }
-  const e = S.books.cur.b.farm; F.hist.push(Math.round(e?sums(e.m).net:0)); if (F.hist.length>14) F.hist.shift(); F.today = zero(); F.flows.push(F.flow); if (F.flows.length>7) F.flows.shift(); F.flow = {}; F.used = 0; F.bank = 0; F.mk = null; { const s = F.stand; s.last = {n:Math.round(s.n), v:Math.round(s.v), out:Math.round(s.out)}; s.n = s.v = s.out = 0; }
+  const e = S.books.cur.b.farm; F.hist.push(Math.round(e?sums(e.m).net:0)); if (F.hist.length>14) F.hist.shift(); F.today = zero(); F.flows.push(F.flow); if (F.flows.length>7) F.flows.shift(); F.flow = {}; F.used = waitOf(F); F.mk = null; { const s = F.stand; s.last = {n:Math.round(s.n), v:Math.round(s.v), out:Math.round(s.out)}; s.n = s.v = s.out = 0; }
   for (const id in F.plots) { const P = F.plots[id]; if (P.crop&&!P.pest&&P.g>.1&&P.g<.9&&R()<CROPS[P.crop].pest) { P.pest = 1; say(`${PLOTS[id].n}: hay una plaga en ${CROPS[P.crop].n.toLowerCase()}`,'bad'); } }
 }
 const wages = F => F.staff.reduce((s,e) => s+e.pay,0)+(F.boss?F.boss.pay:0), bills = F => 8+Object.keys(F.plots).length*2+Math.round(F.paid*.0006);
@@ -246,11 +284,11 @@ function dawn(S,off) { const F = S.farm; if (!F) return; bossDay(S); deliver(S);
 // ---------- Avisos, valor y venta ----------
 const hourOf = S => S.t%DAYH+H0;
 function alert(S) {
-  const F = S.farm; if (!F) return {v:0}; const L = Object.entries(F.plots), hand = team(F), any = f => L.find(([,P]) => f(P)), N = i => PLOTS[i[0]].n; let x;
+  const F = S.farm; if (!F) return {v:0}; const L = Object.entries(F.plots).filter(([id]) => !taken(F,id)), hand = team(F), any = f => L.find(([,P]) => f(P)), N = i => PLOTS[i[0]].n; let x;
   // Con capataz solo se avisa de lo que no puede arreglar
   if (F.boss) { if (F.hungry&&feedDay(F)) return {v:2,t:'No hay dinero para el pienso',go:'animales'}; if (workDay(S)>team(F)*8*1.05) return {v:1,t:'Tomasa no da abasto: falta un jornalero',go:'gente'}; if (stored(F)>cap(S,'granero')*.97) return {v:1,t:'El granero está lleno',go:'almacen'}; return {v:0,t:'Tomasa lo lleva todo',go:'inicio'}; }
   if (F.hungry&&feedDay(F)) return {v:2,t:'Los animales no tienen pienso',go:'animales'}; if ((x = any(P => P.crop&&P.g<1&&P.w<=.02&&CROPS[P.crop].s[season(S)]))) return {v:2,t:`${N(x)} se ha quedado sin agua`,go:'campos'}; if ((x = any(P => P.crop&&P.ripe>30))) return {v:2,t:`La cosecha de ${N(x)} se está pasando`,go:'campos'};
-  if ((x = any(P => P.pest))) return {v:1,t:`Hay una plaga en ${N(x)}`,go:'campos'}; if (!hand) { if ((x = any(P => P.crop&&P.g>=1))) return {v:1,t:`${N(x)} está para cosechar`,go:'campos'}; if (fat(F)) return {v:1,t:'Hay cerdos listos',go:'animales'}; if ((x = any(P => P.crop&&P.g<1&&P.w<.25))) return {v:1,t:`${N(x)} pide agua`,go:'campos'}; if (F.hens&&F.nest>=F.hens*.9) return {v:1,t:'Los nidos están llenos de huevos',go:'animales'}; }
+  if ((x = any(P => P.pest))) return {v:1,t:`Hay una plaga en ${N(x)}`,go:'campos'}; if (!hand) { if ((x = any(P => P.crop&&P.g>=1))) return {v:1,t:`${N(x)} está para cosechar`,go:'campos'}; if (fat(F)&&!doing(S,'cerdos')) return {v:1,t:'Hay cerdos listos',go:'animales'}; if ((x = any(P => P.crop&&P.g<1&&P.w<.25))) return {v:1,t:`${N(x)} pide agua`,go:'campos'}; if (F.hens&&F.nest>=F.hens*.9&&!doing(S,'huevos')) return {v:1,t:'Los nidos están llenos de huevos',go:'animales'}; }
   if ((x = any(P => !P.crop&&!(hand&&P.plan&&CROPS[P.plan].s[season(S)])))) return {v:1,t:`${N(x)} está sin sembrar`,go:'campos'}; if (F.stand.on&&!onShow(F).length&&hourOf(S)>=STAND.h0&&hourOf(S)<STAND.h1) return {v:1,t:'El puesto de la entrada está vacío',go:'puesto'}; if (stored(F)>cap(S,'granero')*.94) return {v:1,t:'El granero está casi lleno',go:'almacen'}; return {v:0,t:'Todo en marcha',go:'inicio'};
 }
 const value = S => S.farm ? Math.round((S.farm.paid*.8+S.farm.hens*HEN*.5+pigs(S.farm)*PIG*.8)/50)*50 : 0;
@@ -258,7 +296,7 @@ function drop(S) { S.farm = null; S.flags.sold = 1; if (S.me==='farm') S.me = nu
 function sellAll(S) { if (!S.biz.length) return {ok:false,msg:'Es lo único que tienes. Antes, monta otro negocio'}; const v = value(S), n = S.farm.label; money(S,v,'propin',S.farm); drop(S); return {ok:true,msg:`${n} vendida por ${eur(v)}`}; }
 const due = F => { const m = {bills:-bills(F)}, w = wages(F); if (w) m.staff = -w; return m; };
 const avg = S => { const h = S.farm ? S.farm.hist.slice(-3) : []; return h.length ? h.reduce((a,b) => a+b,0)/h.length : 0; };
-function revive(S) { const F = S.farm; if (!F) return; if (!F.stand) F.stand = stand(); if (!F.keep) F.keep = {};  if (F.boss===undefined) F.boss = null; if (F.jars===undefined) F.jars = 1; for (const k in GOODS) { if (!(k in F.stock)) F.stock[k] = 0; if (!(k in F.price)) F.price[k] = 1; if (!(k in F.press)) F.press[k] = 0; } for (const k in BARNS) if (!(k in F.up)) F.up[k] = 0; }
-return {doAll,pending,workDay,wages,grows,hireBoss,fireBoss,choose,team,surplus,heir,widen,wideCost,wideSecs,smallOnes,workName,seedOf,daysTxt,onShow,standFlow,standPrice,mark,home,trips,on,buy,barn,cap,stored,roomLeft,pigs,feedDay,myHours,left,hoursFor,soil,soilFor,yieldOf,goodOf,sow,water,cure,harvest,clear,buyPlot,forecast,buyHens,buyPigs,eggs,fat,slaughter,buyFeed,buildCost,buildSecs,build,works,fair,priceOf,saleOf,spareOf,sell,takers,load,ship,flows,deliver,HANDS,hire,fire,todo,tick,close,bills,dawn,alert,value,drop,sellAll,due,avg,revive};
+function revive(S) { const F = S.farm; if (!F) return; if (!F.stand) F.stand = stand(); if (!F.keep) F.keep = {}; if (!F.jobs) F.jobs = []; delete F.bank;  if (F.boss===undefined) F.boss = null; if (F.jars===undefined) F.jars = 1; for (const k in GOODS) { if (!(k in F.stock)) F.stock[k] = 0; if (!(k in F.price)) F.price[k] = 1; if (!(k in F.press)) F.press[k] = 0; } for (const k in BARNS) if (!(k in F.up)) F.up[k] = 0; }
+return {labor,cancel,errand,mine,mineOf,nowOf,active,taken,doing,jobName,waitOf,span,doAll,pending,workDay,wages,grows,hireBoss,fireBoss,choose,team,surplus,heir,widen,wideCost,wideSecs,smallOnes,workName,seedOf,daysTxt,onShow,standFlow,standPrice,mark,home,trips,on,buy,barn,cap,stored,roomLeft,pigs,feedDay,myHours,left,hoursFor,soil,soilFor,yieldOf,goodOf,sow,water,cure,harvest,clear,buyPlot,forecast,buyHens,buyPigs,eggs,fat,slaughter,buyFeed,buildCost,buildSecs,build,works,fair,priceOf,saleOf,spareOf,sell,takers,load,ship,flows,deliver,HANDS,hire,fire,todo,tick,close,bills,dawn,alert,value,drop,sellAll,due,avg,revive};
 };
 if (typeof module !== 'undefined') module.exports.makeFarm = makeFarm;

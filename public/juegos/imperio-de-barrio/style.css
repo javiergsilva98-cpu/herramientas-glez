@@ -129,6 +129,8 @@ kbd { font:700 13px/1 Figtree,sans-serif; } #nav kbd { display:none; } .keys kbd
 .noi,.tal,.ele,.log,.hot{margin-top:16px}
 .fhrs h3{margin-top:0}.fhrs small+.btn{margin-top:10px}
 
+.tsks h3 { margin:0 0 8px; } .tsk { margin:8px 0; } .tsk>div:first-child { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:5px; font-size:15px; line-height:1.2; } .tsk small,.nx small { color:var(--soft); font-size:14px; white-space:nowrap; } .nx { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; border-top:1px solid var(--line); font-size:15px; line-height:1.2; } .nx small { margin-left:8px; } .nx button { min-height:44px; padding:0 4px 0 12px; color:var(--teal); font-weight:700; }
+
 /* Solo en la web, abierta desde la pantalla de inicio del iPhone (iOS 26 o posterior) */
 #reloj{display:none}
 @media (display-mode:standalone){

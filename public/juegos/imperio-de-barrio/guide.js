@@ -55,18 +55,19 @@ const Guide = (S, ui, open) => {
   const $ = q => document.querySelector(q), up = (q, p) => () => $(q)?.closest(p), tab = (from, to, title, text) => ({at:`[data-a="sub|${to}"]`, title, text, keep:() => open(from), done:() => ui.sub === to});
   const type = t => () => { const b = ui.sel && Sim.at(S(), ui.sel); return !!b && b.type === t && !b.work && ui.sub === 'resumen'; };
   const mode = '[data-a="mode|1"]', ftab = (from, to, title, text) => ({at:`[data-a="ftab|${to}"]`, title, text, keep:() => open('f:'+from), done:() => ui.fs === to});
+  const busy = k => Sim.farm.doing(S(),k);
   return {
     // El recorrido de quien empieza en la finca
     granja: [
       {at:'#cash', title:'Tu dinero', text:'Lo que tienes y lo que has vendido hoy. Con esto pagas semillas, sueldos y obras.'},
       {at:'#pins .pin[data-a="sel|farm"]', title:'La finca de la abuela', text:'Aquí empieza todo. Tócala para entrar.', done:() => ui.sel === 'farm'},
       ftab('inicio','campos','Tus huertos','Hay lechugas listas para recoger. Toca Campo.'),
-      {at:'[data-a^="fharv|"]', title:'Recoge la cosecha', text:'Lo que recoges va al granero.', keep:() => open('f:campos'), done:() => S().flags.crop},
-      {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Tienes 10 horas al día para la finca. Sembrar, regar o cosechar las gasta, y cada botón dice cuánto. Más adelante tendrás jornaleros, tractor y una capataz.', keep:() => open('f:campos')},
-      {at:'[data-a^="fplot|"]', title:'Ahora, a sembrar', text:'Un huerto vacío no da nada. Toca Sembrar.', keep:() => open('f:campos'), done:() => ui.sow || S().flags.sow},
-      {at:'#body .crp', title:'Elige qué sembrar', text:'Los brotes están listos hoy mismo. Lo que tarda más suele dejar más. Elige uno.', done:() => S().flags.sow},
+      {at:'[data-a^="fharv|"]', title:'Recoge la cosecha', text:'Recoger lleva su tiempo. Verás el avance y, al terminar, todo irá al granero.', keep:() => open('f:campos'), done:() => S().flags.crop || busy('cosecha')},
+      {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Tienes 10 horas al día y haces una cosa cada vez. Lo que pidas mientras tanto espera su turno. Con jornaleros haréis varias a la vez.', keep:() => open('f:campos')},
+      {at:'[data-a^="fplot|"]', title:'Ahora, a sembrar', text:'Un huerto vacío no da nada. Toca Sembrar.', keep:() => open('f:campos'), done:() => ui.sow || S().flags.sow || busy('siembra')},
+      {at:'#body .crp', title:'Elige qué sembrar', text:'Los brotes están listos hoy mismo. Lo que tarda más suele dejar más. Elige uno.', done:() => S().flags.sow || busy('siembra')},
       ftab('campos','animales','Tus gallinas','Ponen huevos todos los días. Toca Animales.'),
-      {at:'[data-a="feggs"]', title:'Recoge los huevos', text:'Si los nidos se llenan, dejan de poner.', keep:() => open('f:animales'), done:() => S().flags.eggs},
+      {at:'[data-a="feggs"]', title:'Recoge los huevos', text:'Si los nidos se llenan, dejan de poner.', keep:() => open('f:animales'), done:() => S().flags.eggs || busy('huevos')},
       ftab('animales','puesto','Tu primer negocio','Tienes un puesto en la entrada de la finca. Toca Ventas.'),
       {at:'#body .stand', title:'Se atiende solo', text:'La gente coge lo que quiere y deja el dinero en la caja. Con más cosas distintas, paran más.', keep:() => open('f:puesto')},
       {at:up('[data-a="ftier|0"]','.seg'), title:'El precio', text:'Más caro deja más por persona, pero para menos gente.', keep:() => open('f:puesto')},
@@ -75,7 +76,7 @@ const Guide = (S, ui, open) => {
       {at:'#head [data-a="back"]', title:'De vuelta al mapa', text:'Todo sigue creciendo solo. Cierra la ficha.', done:() => !ui.sel && !ui.tab},
       {at:'#speed', title:'El tiempo es tuyo', text:'En pausa puedes hacer todo con calma, y si sales del juego en pausa, todo te espera parado. A velocidad normal, una hora dura un minuto. El x5 se abre cuando tengas capataz.'},
       {at:'#nav', title:'Tu futuro imperio', text:'En Negocios puedes ver ya todo lo que llegarás a montar, cómo funciona y cuánto deja.'},
-      {at:'#goal', title:'Tu siguiente objetivo', text:'Aquí sabrás siempre qué hacer. Este ya lo has cumplido: tócalo y cobra.', done:() => S().goal > 0},
+      {at:'#goal', title:'Tu siguiente objetivo', text:'Aquí sabrás siempre qué hacer. Cuando acabes de recoger la cosecha, tócalo y cobra.'},
       {title:'Ya puedes empezar', text:'Encima de cada huerto verás un icono cuando haya algo que hacer. Lo demás te lo explico cuando lo desbloquees.'},
     ],
     // El recorrido inicial de antes, con el puesto: se aprende haciéndolo
@@ -207,7 +208,7 @@ const Guide = (S, ui, open) => {
 };
 // Fichas que salen al desbloquear algo
 const CARDS = {
-  jornaleros:['equipo','Ya puedes tener jornaleros','Un par de manos más para la finca, y sitio para crecer.',['Recogen, riegan, curan plagas y siembran lo que digas en cada parcela','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
+  jornaleros:['equipo','Ya puedes tener jornaleros','Un par de manos más para la finca, y sitio para crecer.',['Cada uno hace una tarea a la vez: recoger, regar, curar plagas o sembrar lo que digas','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
   maquinas:['tractor','Ya puedes tener maquinaria','Menos horas de trabajo por el mismo campo.',['El tractor deja la siembra y la cosecha en la mitad de horas','Con el riego por goteo no hace falta regar','También puedes sembrar fresas: valen mucho y son delicadas']],
   obradores:['tarro','Ya puedes tener cerdos y obradores','Lo mismo que produces, transformado, vale más.',['El de embutidos convierte la carne en salchichas','El de conservas hace botes de tomate y mermelada','No se estropean, así que esperas al mejor precio']],
   capataz:['equipo','Ya puedes tener una capataz','Tomasa puede llevar la finca entera, y tú te dedicas a lo siguiente.',['Decide qué sembrar, repone animales y vende lo que sobra','Solo te avisa si algo no puede arreglarlo','Con ella se abre la velocidad x5']],
