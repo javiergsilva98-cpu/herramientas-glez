@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
 import { PasswordLoginForm } from "./password-login-form";
+import { SignUpLink } from "./sign-up-link";
 
 export default function LoginPage() {
   return (
@@ -16,6 +17,9 @@ export default function LoginPage() {
       </div>
       <Suspense>
         <PasswordLoginForm />
+      </Suspense>
+      <Suspense>
+        <SignUpLink />
       </Suspense>
     </main>
   );

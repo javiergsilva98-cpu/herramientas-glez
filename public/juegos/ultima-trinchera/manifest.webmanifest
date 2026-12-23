@@ -1,0 +1,13 @@
+{
+  "name": "Última trinchera",
+  "short_name": "Trinchera",
+  "start_url": "/juegos/ultima-trinchera",
+  "scope": "/juegos/ultima-trinchera",
+  "display": "standalone",
+  "background_color": "#262a19",
+  "theme_color": "#262a19",
+  "icons": [
+    { "src": "/icons/ultima-trinchera/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/ultima-trinchera/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

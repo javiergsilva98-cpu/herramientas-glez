@@ -14,6 +14,7 @@ iPhone como si fuera una app independiente.
 | 🧳 Maleta | `/maleta` | 🚧 próximamente |
 | 🌱 Tareas del huerto | `/huerto` | 🚧 próximamente |
 | 💶 Divisor de gastos | `/gastos` | 🚧 próximamente |
+| 🎮 Minijuegos | `/juegos` | ✅ funcional |
 
 ## Puesta en marcha
 
@@ -25,11 +26,15 @@ iPhone como si fuera una app independiente.
    [`migraciones/ESTADO.md`](./migraciones/ESTADO.md).
 2. Ve a **Authentication → Providers → Email** y asegúrate de que el login
    por enlace mágico (magic link / OTP) está activado.
-3. Ve a **Authentication → Settings** y desactiva **"Allow new users to
-   sign up"** (o similar) para que solo puedan entrar las personas que tú
-   invites manualmente desde **Authentication → Users → Invite user**
-   (tú, y quien quieras que use estas herramientas contigo).
-4. Ve a **Project Settings → API** y copia:
+3. Ejecuta la migración 014 y revisa la lista de correos que devuelve: son
+   la **familia**, los únicos que ven la lista de la compra, Garaje y Jara.
+   El propio script explica cómo añadir o quitar a alguien.
+4. **Después de la 014**, y no antes, activa **"Allow new users to sign up"**
+   en la configuración de **Authentication** para que cualquiera pueda crear
+   una cuenta y guardar su progreso en los minijuegos. Desactiva **"Confirm
+   email"** si no tienes un servidor de correo (SMTP) propio: el que trae
+   Supabase no sirve para enviar a desconocidos.
+5. Ve a **Project Settings → API** y copia:
    - `Project URL`
    - `anon public` key
 
@@ -71,7 +76,9 @@ que quieras usar (mantén los tamaños 180×180, 192×192 y 512×512).
 ## Añadir una herramienta nueva al proyecto
 
 1. Añade su entrada en [`lib/tools.ts`](./lib/tools.ts) (nombre, emoji,
-   color, ruta, `ready: false` hasta que esté lista).
+   color, ruta, `ready: false` hasta que esté lista). Con `family: true`
+   solo la ve la familia; en ese caso, sus tablas necesitan también una
+   política con `es_familia()`, como las de la migración 014.
 2. Crea `app/<slug>/layout.tsx` (metadata + manifest propio, copia uno
    existente como plantilla) y `app/<slug>/page.tsx`.
 3. Genera su manifest en `public/manifests/<slug>.webmanifest` y sus
@@ -79,3 +86,23 @@ que quieras usar (mantén los tamaños 180×180, 192×192 y 512×512).
 4. Si necesita datos propios, añade una nueva migración numerada en
    `migraciones/` (ver [convención de migraciones](./migraciones/ESTADO.md))
    y ejecútala en el SQL Editor de Supabase cuando toque.
+
+## Minijuegos
+
+La sección `/juegos` y sus juegos se abren sin cuenta. Con la sesión
+iniciada, el progreso se guarda en la tabla `juegos_partidas`, donde cada
+persona solo puede ver y cambiar lo suyo.
+
+Cada juego es una página estática (HTML, CSS y JS sin compilar) en
+`public/juegos/<slug>/`, para que ocupe toda la pantalla sin los menús de la
+web. Para añadir otro:
+
+1. Añade su entrada en [`lib/juegos.ts`](./lib/juegos.ts). Con eso ya tiene
+   su dirección `/juegos/<slug>` y sale en la lista.
+2. Pon sus archivos en `public/juegos/<slug>/`, con `index.html` y
+   `manifest.webmanifest`. Enlázalos con rutas completas
+   (`/juegos/<slug>/main.js`), porque la dirección no termina en barra.
+3. Pon sus iconos en `public/icons/<slug>/` (180, 192 y 512).
+4. Para guardar el progreso usa `GET` y `PUT` en
+   `/api/juegos/<slug>/partida`; no hace falta otra tabla. `save.js` de
+   Última trinchera sirve de ejemplo.
