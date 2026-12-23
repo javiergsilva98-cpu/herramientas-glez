@@ -18,16 +18,19 @@ alter table public.juegos_partidas enable row level security;
 -- A diferencia de la lista de la compra o Jara, aquí cada persona solo
 -- puede ver y cambiar su propio progreso.
 
+drop policy if exists "juegos_partidas_select_own" on public.juegos_partidas;
 create policy "juegos_partidas_select_own"
   on public.juegos_partidas for select
   to authenticated
   using (user_id = (select auth.uid()));
 
+drop policy if exists "juegos_partidas_insert_own" on public.juegos_partidas;
 create policy "juegos_partidas_insert_own"
   on public.juegos_partidas for insert
   to authenticated
   with check (user_id = (select auth.uid()));
 
+drop policy if exists "juegos_partidas_update_own" on public.juegos_partidas;
 create policy "juegos_partidas_update_own"
   on public.juegos_partidas for update
   to authenticated
