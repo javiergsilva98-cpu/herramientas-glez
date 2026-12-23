@@ -35,7 +35,7 @@ const Coach = (() => {
     go.textContent = i === steps.length-1 ? 'Entendido' : 'Siguiente'; say.querySelector('.skip').hidden = steps.length < 2;
   }
   function draw(r) {
-    root.hidden = false; shown = true; const w = innerWidth, h = innerHeight; ring.hidden = !r;
+    root.hidden = false; shown = true; const w = innerWidth, h = document.body.clientHeight; ring.hidden = !r;
     if (r) {
       const p = 5, a = Math.max(0,r.left-p), b = Math.max(0,r.top-p), c = Math.min(w,r.left+r.width+p), d = Math.min(h,r.top+r.height+p);
       // El hueco del recorte también deja pasar los toques
@@ -73,7 +73,7 @@ const Guide = (S, ui, open) => {
       ftab('puesto','almacen','El granero','Aquí está todo lo que has recogido. Toca Almacén.'),
       {at:'#body .good', title:'Vender al mayorista', text:'Paga menos que el puesto, pero se lo lleva todo de una vez. Lo que se estropea pronto, no lo guardes mucho.', keep:() => open('f:almacen')},
       {at:'#head [data-a="back"]', title:'De vuelta al mapa', text:'Todo sigue creciendo solo. Cierra la ficha.', done:() => !ui.sel && !ui.tab},
-      {at:'#speed', title:'El tiempo es tuyo', text:'En pausa puedes hacer todo con calma. A velocidad normal, una hora dura un minuto. El x5 se abre cuando tengas capataz.'},
+      {at:'#speed', title:'El tiempo es tuyo', text:'En pausa puedes hacer todo con calma, y si sales del juego en pausa, todo te espera parado. A velocidad normal, una hora dura un minuto. El x5 se abre cuando tengas capataz.'},
       {at:'#nav', title:'Tu futuro imperio', text:'En Negocios puedes ver ya todo lo que llegarás a montar, cómo funciona y cuánto deja.'},
       {at:'#goal', title:'Tu siguiente objetivo', text:'Aquí sabrás siempre qué hacer. Este ya lo has cumplido: tócalo y cobra.', done:() => S().goal > 0},
       {title:'Ya puedes empezar', text:'Encima de cada huerto verás un icono cuando haya algo que hacer. Lo demás te lo explico cuando lo desbloquees.'},
@@ -96,7 +96,7 @@ const Guide = (S, ui, open) => {
       tab('resumen','mejoras','Las mejoras','Toca Mejoras.'),
       {at:'[data-a="up|cap"]', title:'Tu primera mejora', text:'Cada una encarece las siguientes, así que empieza por lo que te frene. Con la plancha atiendes más rápido, y lo verás en el puesto.', keep:() => open('mejoras'), done:() => S().flags.up},
       {at:'#head [data-a="back"]', title:'De vuelta a la ciudad', text:'La obra avanza sola. Cierra la ficha.', done:() => !ui.sel && !ui.tab},
-      {at:'#speed', title:'El tiempo es tuyo', text:'En pausa puedes hacer todas las gestiones con calma. A velocidad normal, una hora dura un minuto. Con x2 vendes antes, pero las obras tardan lo mismo. El x5 se abre con tu primer gerente. Cuando todo esté cerrado, podrás pasar la noche de golpe.'},
+      {at:'#speed', title:'El tiempo es tuyo', text:'En pausa puedes hacer todas las gestiones con calma, y si sales del juego así, todo te espera parado. A velocidad normal, una hora dura un minuto. Con x2 vendes antes, pero las obras tardan lo mismo. El x5 se abre con tu primer gerente. Cuando todo esté cerrado, podrás pasar la noche de golpe.'},
       {at:'#nav', title:'Todo tu imperio', text:'Tus negocios, los locales que puedes conseguir, la oficina, los avisos que piden una decisión y tus cuentas.'},
       {at:'#goal', title:'Tu siguiente objetivo', text:'Aquí sabrás siempre qué hacer. Este ya lo has cumplido: tócalo y cobra.', done:() => S().goal > 0},
       {title:'Ya puedes empezar', text:'Lo demás te lo explico cuando lo desbloquees. Puedes repetir este recorrido en Cuentas, en el apartado Ayuda.'},

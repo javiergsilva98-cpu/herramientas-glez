@@ -1104,9 +1104,9 @@ function advance(S,hours,off) {
 }
 // Con el juego abierto: secs reales, speed 0, 1, 2 o 5. Las obras van siempre con el reloj real.
 function live(S,now,speed) { const secs = clamp((now-S.now)/1000,0,2); S.now = Math.max(S.now,now); works(S); if (speed) advance(S,secs/HOUR*speed,false); }
-// Al volver: nunca más rápido que en directo. Sin ti rinden a idleK, hasta el tope de horas. Un negocio sin género cierra y no gasta
+// Si se salió en pausa, no pasa el tiempo: solo se terminan las obras. Al volver: nunca más rápido que en directo. Sin ti rinden a idleK, hasta el tope de horas. Un negocio sin género cierra y no gasta
 function away(S,now) {
-  const gone = Math.max(0,(now-S.now)/1000), cap = capHours(S)*3600, run = Math.min(gone,cap), t0 = S.t; if (gone<20) { S.now = Math.max(S.now,now); works(S); return null; }
+  const gone = Math.max(0,(now-S.now)/1000), cap = capHours(S)*3600, run = Math.min(gone,cap), t0 = S.t; if (gone<20||S.pause) { S.now = Math.max(S.now,now); works(S); return null; }
   const w0 = S.cash, ex = S.stats.earned, lv = S.lvl, by = {}; for (const b of S.biz) by[b.id] = 0; out.length = 0; let left = run; const me = S.me;
   while (left>0) { const s = Math.min(20,left); left -= s; S.now += s*1000; works(S);
     const idle = []; S.biz = S.biz.filter(b => { const dry = !b.orders.length && !menu(b).some(([k,p]) => p.bake ? b.stock.harina>20||(b.baked[k]||0)>1 : has(b,p,1)); if (dry && !b.mgr && !refills(b)) { idle.push(b); return false; } return true; });
