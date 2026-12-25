@@ -87,7 +87,7 @@ const Guide = (S, ui, open) => {
       tab('resumen','stock','El género','Sin salchichas no hay perritos. Toca Género.'),
       {at:'[data-a="fillnow"]', title:'Haz un pedido', text:'Calcula solo lo que vas a vender. Debajo puedes elegir para cuántos días rellena siempre.', keep:() => open('stock'), done:() => S().flags.order},
       tab('stock','equipo','Tu equipo','El pedido ya viene de camino. Ahora toca Equipo.'),
-      {at:'#body .card', title:'Cada persona es distinta', text:'Fíjate en su rapidez, su trato y su ánimo. Cuando sean dos en el puesto, ellos mismos pedirán el género.', keep:() => open('equipo')},
+      {at:'#body .card', title:'Cada persona es distinta', text:'Fíjate en su rapidez, su trato y su ánimo. Un cocinero cocina, cobra, repone y limpia.', keep:() => open('equipo')},
       tab('equipo','resumen','Volvemos al resumen','Queda ver qué piensan tus clientes. Toca Resumen.'),
       {at:'[data-a="task|limpiar"]', title:'Limpia el puesto', text:'La suciedad baja la valoración y atrae a sanidad. Mientras limpias, dejas de atender un momento.', keep:() => open('resumen'), done:() => S().task || S().flags.clean},
       {at:'#body .bars:not(.known)', title:'Tus estrellas', text:'Salen de estas cinco cosas. Con más estrellas entra más gente.', keep:() => open('resumen')},
@@ -166,6 +166,7 @@ const Guide = (S, ui, open) => {
       {id:'plan', when:() => !!$('#body .chips'), steps:[{at:'#body .chips', title:'Cuánto cuesta abrir', text:'Elige un negocio y verás todos los gastos de abrirlo aquí y lo que te quedaría en caja.'}]},
       {id:'reforma', when:() => !!$('#body [data-a^="openbiz|"]'), steps:[{at:up('#body [data-a^="openbiz|"]','.lst'), title:'Elige qué abrir', text:'Antes de pagar verás el desglose y podrás ponerle nombre. Mientras lo preparan, contrata al equipo y pide género.'}]},
       {id:'nota', when:() => ui.tab === 'parte' && !ui.sel && !!$('#body .xp'), steps:[{at:'#body .xp', title:'Tu nota del día', text:'Subes de nivel por llevar bien tus negocios: buenas estrellas, poca cola, limpieza y género. Vender mucho cuenta poco.'}]},
+      {id:'funciones', when:() => ui.sub === 'equipo' && !!$('#body .job1') && S().flags.tour, steps:[{at:'#body .job1', title:'Cada uno, a su puesto', text:'Cada puesto tiene su función y aquí ves cuántos hay cubiertos. Toca a alguien para formarle o cambiarle de puesto.'}]},
       {id:'gerente', when:() => ui.sub === 'equipo' && !!$('#body [data-a^="mhire|"]'), steps:[{at:up('#body [data-a^="mhire|"]','.lst'), title:'Un gerente', text:'Limpia, pide género y resuelve problemas por ti. Con más estrellas cobra más, pero acierta más.'}]},
       {id:'orden', when:() => ui.sub === 'equipo' && !!$('#body [data-a="mgoal|0"]'), steps:[{at:up('#body [data-a="mgoal|0"]','.card'), title:'Dale una orden', text:'Elige si debe ganar más, cuidar la valoración o crecer, y cuánto puede gastar al día sin preguntarte.'}]},
       {id:'aviso', when:() => S().inbox.length > 0 && !ui.sel && !ui.tab, steps:[
@@ -185,7 +186,7 @@ const Guide = (S, ui, open) => {
         {at:up(mode,'.seg'), title:'El escaparate', text:'En rebajas ganas menos por prenda, pero es la única forma de vender los restos.'}]},
       {id:'supermercado', when:type('supermercado'), steps:[
         {at:'#body .mrg', title:'Poco margen, mucha gente', text:'Ganas unos céntimos por euro. Aquí se crece vendiendo muchísimo, así que evita quedarte sin género.'},
-        {at:'[data-a="sub|equipo"]', title:'Alguien que reponga', text:'Sin una persona en Reponer, o un gerente, atiendes a un 35 % menos de gente.'}]},
+        {at:'[data-a="sub|equipo"]', title:'Contrata a un reponedor', text:'Sin un reponedor, o un gerente, atiendes a un 35 % menos de gente.'}]},
       {id:'gimnasio', when:type('gimnasio'), steps:[
         {at:'#body .soc', title:'Vives de los socios', text:'Pagan cada día, vengan o no. Si en la hora punta no caben, se dan de baja.'},
         {at:up(mode,'.seg'), title:'La cuota', text:'Barata llena antes. Más cara trae menos socios, pero más contentos y con más sitio.'}]},
@@ -193,7 +194,7 @@ const Guide = (S, ui, open) => {
       {id:'mecanico', when:type('mecanico'), steps:[{at:'#body .tal', title:'Los elevadores', text:'Cada mecánico necesita uno. Con más gente que elevadores, alguien se queda mirando.'}]},
       {id:'electronica', when:type('electronica'), steps:[{at:'#body .ele', title:'El género vale mucho', text:'Aquí ves lo que tienes parado en la tienda, lo que pierde de valor cada día y lo que se llevan.'}]},
       {id:'logistica', when:type('logistica'), steps:[{at:'#body .log', title:'También trabaja para ti', text:'Esto es lo que ahorras en el género de todos tus negocios.'},{at:up(mode,'.seg'), title:'Reparte el espacio', text:'Con pocos negocios, alquílalo. Con muchos, guárdate más para ti.'}]},
-      {id:'hotel', when:type('hotel'), steps:[{at:'#body .hot', title:'Habitaciones listas', text:'Solo se venden las que da tiempo a limpiar. Pon a gente en Limpieza hasta llegar a todas.'},{at:up(mode,'.seg'), title:'La tarifa', text:'Más alta en verano, y más baja cuando no se llene.'}]},
+      {id:'hotel', when:type('hotel'), steps:[{at:'#body .hot', title:'Habitaciones listas', text:'Solo se venden las que da tiempo a limpiar. Contrata gente de limpieza hasta llegar a todas.'},{at:up(mode,'.seg'), title:'La tarifa', text:'Más alta en verano, y más baja cuando no se llene.'}]},
       {id:'discoteca', when:type('discoteca'), steps:[{at:'#body .noi', title:'Días fuertes y vecinos', text:'Aquí ves cuánto falta para los días buenos y cómo llevan el ruido los vecinos.'}]},
       {id:'restaurante', when:type('restaurante'), steps:[
         {at:up(mode,'.seg'), title:'Los turnos de mesa', text:'Ajustados caben más clientes. Relajados, cenan mejor y te valoran más.'},
@@ -215,7 +216,7 @@ const CARDS = {
   maquinas:['tractor','Ya puedes tener maquinaria','Más cosecha con menos horas de trabajo.',['El tractor da un 20 % más en cada cosecha y tarda la mitad','Con el riego por goteo no hace falta regar','También puedes sembrar fresas: valen mucho y son delicadas']],
   obradores:['tarro','Ya puedes tener cerdos y obradores','Lo mismo que produces, transformado, vale más.',['El de embutidos convierte la carne en salchichas','El de conservas hace botes de tomate y mermelada','No se estropean, así que esperas al mejor precio']],
   capataz:['equipo','Ya puedes tener una capataz','Tomasa organiza a tu gente, y tú te dedicas a lo siguiente.',['Elige qué sembrar, repone animales y saca un 8 % más al mayorista','Solo te avisa si algo no puede arreglarlo','Con ella se abre la velocidad x5']],
-  foodtruck:['perritos','Ya puedes tener un foodtruck','Vendes en la ciudad, ya cocinado, lo que da tu finca.',['Sale cada mañana cargado de tu granero','Lo que falte lo compra solo','Muévelo donde haya gente a cada hora']],
+  foodtruck:['perritos','Ya puedes tener un foodtruck','Vendes en la ciudad, ya cocinado, lo que da tu finca.',['Viene con dos cocineros, que también cobran, reponen y limpian','Sale cargado de tu granero, y lo que falte lo compra solo','Muévelo donde haya gente a cada hora']],
   transporte:['transporte','Ya puedes tener tu empresa de furgonetas','Hasta ahora pagas cada pedido y cada envío. Con las tuyas, solo conductores y gasóleo.',['Recoger tú el género lo abarata un poco','Lo que te sobre se vende como portes a otros','Con pocos viajes no compensa: mira la comparación en Negocios']],
   locales:['llave','Ya puedes tener locales','Alquila o compra sitios por la ciudad y abre lo que quieras dentro.',['Un negocio nuevo empieza con pocos clientes, y crece al darse a conocer','Los que están en marcha traen clientela y equipo, y a veces un problema oculto','Abrir siempre cuesta algo: equipar el local y la licencia','Los viejos o en ruina son más baratos, pero necesitan una reforma']],
   banco:['grafica','Ya puedes tener préstamos del banco','Están en Cuentas, en el apartado Banco.',['Devolver a tiempo mejora tu historial: más dinero y menos intereses','Si te quedas en números rojos tienes unos días para salir','Antes de quebrar podrás vender algo a mal precio y salvarte']],

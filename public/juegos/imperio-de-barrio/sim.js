@@ -35,17 +35,19 @@ function newGame(now,start='granja') {
   S.me = b.id; return S;
 }
 const dressed = S => { dress(S); for (const k in styled) if (k.startsWith('perritos')) delete styled[k]; return S; };
+// Los dos cocineros que vienen con el foodtruck. Son los mismos cada vez que miras la compra
+const truckCrew = S => S.crew0 = S.crew0||[0,0].map(() => Object.assign(candidate(S,'perritos'),{role:'atender'}));
 // El foodtruck: sale de la finca cargado con lo que haya
 function buyTruck(S,label,part) {
   const c = TRUCK.c+TRUCK.lic, first = part?TRUCK.down:c; if (cart(S)) return {ok:false,msg:''}; if (S.lvl<need(S,'perritos')) return {ok:false,msg:`Llega con el nivel ${need(S,'perritos')}`}; if (S.cash<first) return {ok:false,msg:'No te llega el dinero'};
   if (part) { const n = c-first, total = TRUCK.pay*TRUCK.days; money(S,n,'loan'); S.bank.loans.push({n, total, left:total, day:TRUCK.pay, days:TRUCK.days, size:.2}); }
-  const b = open(S,'perritos',{spot:TRUCK.spot}); b.known = .35; b.rating = 3; if (label) rename(S,b,label); pay(S,b,'inv',c,'setup'); S.flags.t_perritos = 1; S.dirty = 1; if (S.farm) { farm.ship(S,b,1); S.farm.next[b.id] = day(S)+1; S.farm.deal.sell = 1; restock(S,b); } return {ok:true,msg:`${name(b)} ya es tuyo`,b};
+  const b = open(S,'perritos',{spot:TRUCK.spot}); b.known = .35; b.rating = 3; if (label) rename(S,b,label); pay(S,b,'inv',c,'setup'); S.flags.t_perritos = 1; S.dirty = 1; b.staff.push(...truckCrew(S)); S.crew0 = null; if (S.farm) { farm.ship(S,b,1); S.farm.next[b.id] = day(S)+1; S.farm.deal.sell = 1; restock(S,b); } return {ok:true,msg:`${name(b)} ya es tuyo`,b};
 }
 const rollWeather = () => { const r = R(); return r<.55 ? 'sol' : r<.72 ? 'nubes' : r<.87 ? 'lluvia' : 'calor'; };
 
 function open(S, type, where) {
   const T = TYPES[type], b = {id:'n'+S.seq++, type, lot:where.lot||null, spot:where.spot||null, plan:where.spot ? [where.spot,where.spot,where.spot] : null, move:0, stock:{}, off:{}, tier:1, sup:1, mode:1, up:{cap:0,cal:0,alm:0,amb:0}, work:null, staff:[], mgr:null, rating:3, clean:100, orders:[], ads:[], tired:0, wear:0, broken:0, shut:0,
-    baked:{}, bakePlan:{pan:120,bollo:70,tarta:10}, wasteY:0, today:zero(), hist:[], now:{want:0,cap:0,served:0,rev:0}, parts:null, fans:0, notes:[], since:day(S), auto:null, lost:0, acc:0, fill:{d:0, q:null}, patch:0, idea:0, echo:0, spoil:null, pool:null, poolDay:-9, style:null, brand:0, label:null, known:.14, members:0, sale:0};
+    baked:{}, bakePlan:{pan:120,bollo:70,tarta:10}, wasteY:0, today:zero(), hist:[], now:{want:0,cap:0,served:0,rev:0}, parts:null, fans:0, notes:[], since:day(S), auto:null, lost:0, acc:0, fill:{d:0, q:null}, patch:0, idea:0, echo:0, spoil:null, pool:null, poolDay:-9, style:null, brand:0, label:null, known:.14, members:0, sale:0, jobs:1};
   if (T.items) for (const k in T.items) b.stock[k] = 0;
   S.biz.push(b); return b;
 }
@@ -54,7 +56,13 @@ const zero = () => ({sales:0, stock:0, wages:0, rent:0, other:0, inv:0, n:0, los
 // ---------- Tamaño, equipo y calidad ----------
 const size = b => b.lot ? SIZES[lotOf(b).size] : SIZES.X;
 const big = (S,b) => b.lot && S.lots[b.lot].exp ? 1 : 0;
-const slots = (S,b) => size(b).slots + big(S,b)*2 + Math.floor(b.up.cap/2);   // cada dos niveles de la mejora de rapidez cabe una persona más
+// Puestos del negocio: los que da el tamaño, dos más al ampliar y uno más cada dos niveles de la mejora de rapidez. En el foodtruck, dos cocineros y un tercero con la mejora
+const slotsAt = (S,b,cap,ext) => Math.min(CREW[b.type].length, b.type==='lavanderia' ? (size(b).slots>4||ext?3:2) : size(b).slots + ext*2 + (b.lot?Math.floor(cap/2):cap>1?1:0));
+const slots = (S,b) => slotsAt(S,b,b.up.cap,big(S,b));
+const rolesOf = b => Object.keys(JOBS[b.type]), posts = (S,b,n=slots(S,b)) => { const o = {}; for (const r of rolesOf(b)) o[r] = 0; for (const c of CREW[b.type].slice(0,n)) o[LETTER[c]]++; return o; };
+const jobN = (b,r,many) => { const J = JOBS[b.type][r]; return J ? many?J.s:J.n : ''; }, freeOf = (S,b,r) => (posts(S,b)[r]||0)-b.staff.filter(e => e.role===r).length;
+// Qué función abre la siguiente ampliación del local o de la mejora de rapidez
+const opens = (S,b,cap,ext) => { const n = slots(S,b), m = slotsAt(S,b,cap,ext); return [...CREW[b.type].slice(n,m)].map(c => LETTER[c]); };
 // Se pueden completar todas. Lo que cuenta es el orden: cada una hace más caras y largas las siguientes
 const UPTOP = 20, upUsed = b => b.up.cap+b.up.cal+b.up.alm+b.up.amb;
 const sizeK = (S,b) => size(b).k*(1+.35*big(S,b));
@@ -65,8 +73,8 @@ const tied = S => !!S.task||farm.mine(S);
 const crew = (b,role) => b.staff.filter(e => e.role===role && !e.away);
 const force = (e,h) => (.62+.14*e.spd)*(.72+.004*e.mood)*(e.trait==='rapido'?1.15:1)*(e.trait==='dormilon'&&h<11?.75:1);
 const care = b => { const a = b.staff.filter(e => !e.away && (e.role==='atender'||e.role==='cocina')); return a.length ? a.reduce((s,e) => s+e.care+(e.trait==='amable'?.8:0), 0)/a.length : 2.6; };
-// Quién pide el género sin que se lo digas: alguien en «Reponer» o, en el puesto, el propio equipo cuando son dos
-const refills = b => b.type==='perritos' ? b.staff.filter(e => !e.away).length>1 : crew(b,'almacen').length>0;
+// Quién pide el género sin que se lo digas: cualquiera que lo tenga entre sus funciones
+const refills = b => b.staff.some(e => !e.away && (JOBS[b.type][e.role]||{}).rep);
 const cooks = b => crew(b,'cocina');
 function quality(S,b) {
   const T = TYPES[b.type]; let q = 20 + (b.idea||0) + SUPPLY[b.sup].q + b.up.cal*9 + care(b)*4.2 + b.up.amb*1.5 + ((styleOf(b)||{}).q||0);
@@ -154,7 +162,7 @@ function demand(S,b,h,w) {
 const workPer = b => { let k = 0; for (const [,p] of menu(b)) k += p.w*p.k*(p.need?.3:1); const T = TYPES[b.type]; let base = 0; for (const p of Object.values(T.products)) if (!p.need) base += p.w*p.k; return Math.max(.5, k/base); };
 // Clientes por hora que se pueden atender y qué lo frena. Con `who`, en vez del equipo real, se calcula con esa gente en sala y en cocina
 function limits(S,b,h,who) {
-  const T = TYPES[b.type], fast = 1+.17*b.up.cap, w = workPer(b), tp = who ? 0 : temps(S,b), hands = r => who ? who[r]||0 : crew(b,r).reduce((s,e) => s+force(e,h),0)+tp*TEMP; let c, k = 'gente';
+  const T = TYPES[b.type], fast = 1+(b.lot?.17:.08)*b.up.cap, w = workPer(b), tp = who ? 0 : temps(S,b), hands = r => who ? who[r]||0 : crew(b,r).reduce((s,e) => s+force(e,h),0)+tp*TEMP; let c, k = 'gente';
   if (T.machine) c = Math.max(0, machines(S,b)-b.broken)*T.machine*(1+.25*tp), k = 'maquinas';
   else { c = hands('atender') + (!who && S.me===b.id && !tied(S) ? .95*(1+.2*perk(S,'manos')) : 0); if (b.type==='peluqueria') { const m = Math.round(3*sizeK(S,b)+b.up.cap); if (c>m) { c = m; k = 'sitio'; } } if (T.lift) { const m = lifts(S,b); if (c>m) { c = m; k = 'sitio'; } } c *= T.rate*fast/w; }
   if (T.cookRate) { const m = hands('cocina')*T.cookRate*fast/w; if (c>m) { c = m; k = 'cocina'; } }
@@ -162,7 +170,7 @@ function limits(S,b,h,who) {
   if (T.rooms) { const r = who ? rooms(S,b) : ready(S,b), m = r*T.hours[Math.floor(clamp(h-H0,0,17))]/hoursSum(T); if (c>m) { c = m; k = r<rooms(S,b) ? 'camas' : 'sitio'; } }
   if (T.mc) c *= T.mc[b.mode];
   // Por una ventanilla no sale más: un camión o un puesto nunca rinde como un local
-  if (!b.lot) { const m = S.start==='granja'?6.7+.15*b.up.cap:9+.4*b.up.cap; if (c>m) { c = m; k = 'sitio'; } }
+  if (!b.lot) { const m = (S.start==='granja'?6.9:9.2)+.35*b.up.cap+(b.up.cap>1?2.8:0); if (c>m) { c = m; k = 'sitio'; } }
   // Sin quien reponga, las estanterías se vacían a media mañana
   if (b.type==='supermercado' && !who && !b.mgr && !crew(b,'almacen').length) c *= .65;
   if (b.type==='cafeteria') c *= [1.25,1,.8][b.mode]; if (b.type==='peluqueria') c *= [1.25,1,.8][b.mode]; if (b.type==='restaurante') c *= [1.3,1,.75][b.mode];
@@ -170,10 +178,11 @@ function limits(S,b,h,who) {
 }
 const lifts = (S,b) => Math.round(TYPES.mecanico.lift*sizeK(S,b)+.8*b.up.cap);
 const capacity = (S,b,h) => limits(S,b,h)[0];
-// Lo que daría de sí este local, con sus mejoras de ahora y el equipo completo. Se reservan un puesto (dos en un local) para limpiar y reponer
+// Lo que daría de sí este local, con sus mejoras de ahora y el equipo completo. Se reservan dos puestos para limpiar y reponer
 function potential(S,b,h) {
   const T = TYPES[b.type]; if (T.machine) return machines(S,b)*T.machine*((styleOf(b)||{}).cap||1);
-  const n = Math.max(T.cook?2:1,slots(S,b)-(b.lot?2:1)), a = T.cookRate ? clamp(Math.round(n*T.cookRate/(T.rate+T.cookRate)),1,n-1) : T.cook ? n-1 : n, who = {atender:a*.95, cocina:(n-a)*.95};
+  if (!b.lot) return limits(S,b,h,{atender:slots(S,b)*.95})[0];
+  const n = Math.max(T.cook?2:1,slots(S,b)-2), a = T.cookRate ? clamp(Math.round(n*T.cookRate/(T.rate+T.cookRate)),1,n-1) : T.cook ? n-1 : n, who = {atender:a*.95, cocina:(n-a)*.95};
   return limits(S,b,h,who)[0];
 }
 // Quien ve el sitio a rebosar pasa de largo sin entrar ni quejarse: nunca se junta mucha más gente de la que el local podría atender
@@ -239,11 +248,12 @@ function rate(S,b,dt,wait,avail) {
 // Lo que hace el equipo sin que nadie se lo pida
 function helpers(S,b,h,dt) {
   const T = TYPES[b.type], cl = crew(b,'limpiar'), m = b.mgr;
-  if (cl.length || m) b.clean = Math.min(100, b.clean + dt*(cl.reduce((s,e) => s+force(e,h)*(2+e.care), 0)/Math.sqrt(sizeK(S,b)) + (m ? 1.6+m.skill*.7 : 0)*(b.clean<80?1:0)));
+  const sweep = JOBS[b.type].atender&&JOBS[b.type].atender.clean; if (sweep) cl.push(...crew(b,'atender'));
+  if (cl.length || m) b.clean = Math.min(100, b.clean + dt*((sweep||1)*cl.reduce((s,e) => s+force(e,h)*(2+e.care), 0)/Math.sqrt(sizeK(S,b)) + (m ? 1.6+m.skill*.7 : 0)*(b.clean<80?1:0)));
   if ((refills(b) || m) && S.t>(b.nextOrder||0)) { b.nextOrder = S.t+3; restock(S,b,b.fill&&!b.fill.q ? Math.max(m?1.35:1.25,FILL[b.fill.d]) : undefined,true); }
   // El gerente llama a un refuerzo si lo que se va vale más de lo que cuesta
   if (m && b.now.cap>0 && b.now.want>b.now.cap*1.3 && !temps(S,b)) { const c = tempCost(S,b), left = OPENH-(h-H0); if (c<=m.limit*1.5 && S.cash>c*4 && Math.min(left,6)*Math.min(b.now.want-b.now.cap,TYPES[b.type].rate||2)*ticket(b)*.4>c) callTemp(S,b); }
-  if (T.machine && b.broken && (m || crew(b,'almacen').length) && R()<dt*.25) { if (S.cash>45) { pay(S,b,'other',45,'fix'); b.broken--; } }
+  if (T.machine && b.broken && (m || crew(b,'limpiar').length) && R()<dt*.25) { if (S.cash>45) { pay(S,b,'other',45,'fix'); b.broken--; } }
 }
 // Lo que se gasta de cada artículo en un día, según la demanda y la capacidad reales
 function dayNeed(S,b,w) {
@@ -415,12 +425,12 @@ function manage(S,b) {
   const t = b.prev, over = t.lost/Math.max(1,t.n+t.lost), q = quality(S,b);
   if (m.goal==='ganar') { let bt = b.tier, bv = -1; for (let i=0;i<4;i++) { const c = {...b,tier:i}; const v = dayNeed(S,c).c*(TIERS[i].k-.3)*(q<TIERS[i].q-8?.6:1)*(1+gauss()*.05*(5-m.skill)); if (v>bv) { bv = v; bt = i; } } b.tier = bt; }
   if (m.goal==='cuidar') { b.tier = q>=TIERS[3].q+8 ? 3 : q>=TIERS[2].q+8 ? 2 : 1; if (b.sup===0) b.sup = 1; }
-  if (over>.22 && b.staff.length<slots(S,b) && R()<.5) { const c = candidate(S,b.type,m.skill); if (c.pay<=left) { c.role = T.cookRate && cooks(b).length<crew(b,'atender').length ? 'cocina' : 'atender'; b.staff.push(c); left -= c.pay; say(`El gerente de ${name(b)} contrata a ${c.n}`); } }
+  const open_ = rolesOf(b).filter(r => (r==='atender'||r==='cocina')&&freeOf(S,b,r)>0); if (over>.22 && open_.length && b.staff.length<slots(S,b) && R()<.5) { const c = candidate(S,b.type,m.skill), r = open_.length>1 ? T.cookRate&&cooks(b).length<crew(b,'atender').length?'cocina':'atender' : open_[0]; c.pay = Math.round(c.pay*PAYK[r]); if (c.pay<=left) { c.role = r; b.staff.push(c); left -= c.pay; say(`El gerente de ${name(b)} contrata a ${c.n}`); } }
   if (m.goal==='crecer') { if (!b.work && upUsed(b)<UPTOP) { const k = over>.15 ? 'cap' : pick(['cal','amb','cal','alm']); const c = upCost(S,b,k); if (b.up[k]<5 && c<=m.limit*4 && c<S.cash*.25) upgrade(S,b,k); } if (over<.08 && !b.tired && ADS.octavillas.c<=left && S.cash>500) advertise(S,b,'octavillas'); }
 }
 
 // ---------- Personal ----------
-const wage = (spd,cr,T,role) => Math.round((26+(spd+cr)*6.2)*T.pay*(role==='cocina'?1.2:role==='limpiar'||role==='almacen'?.88:1));
+const wage = (spd,cr,T,role) => Math.round((26+(spd+cr)*6.2)*T.pay*(PAYK[role]||1));
 function candidate(S,type,bonus=0) {
   const T = TYPES[type], lift = (room(S,'escuela')*.12+spec(S,'personal')*.22+perk(S,'olfato')*.15+Math.min(.8,S.lvl*.07)+bonus*.05), v = () => clamp(Math.round((1.3+R()*2.4+lift)*2)/2,1,5), spd = v(), cr = v();
   return {id:'e'+S.seq++, n:pick(NAMES), look:Math.floor(R()*1e6), spd, care:cr, pot:clamp(Math.ceil(Math.max(spd,cr)+R()*2),2,5), pay:Math.round(wage(spd,cr,T)*(.93+R()*.16)), mood:72, trait:R()<.55?'normal':pick(['rapido','amable','ambicioso','fiel','manitas','dormilon']), role:'atender', xp:0};
@@ -429,7 +439,13 @@ function candidate(S,type,bonus=0) {
 function pool(S,b,fresh) { if (fresh || !b.pool || day(S)>=b.poolDay+2) { b.pool = [0,0,0].map(() => candidate(S,b.type)); b.poolDay = day(S); } return b.pool; }
 function hire(S,b,id,role) {
   if (b.staff.length>=slots(S,b)) return {ok:false, msg:'No cabe más gente en este local'}; const i = pool(S,b).findIndex(c => c.id===id); if (i<0) return {ok:false, msg:'Ya no está disponible'};
-  const e = b.pool.splice(i,1)[0]; e.role = role||'atender'; b.staff.push(e); S.flags.hire = 1; return {ok:true, msg:`${e.n} empieza ahora mismo`};
+  if (!role||freeOf(S,b,role)<1) role = rolesOf(b).find(r => freeOf(S,b,r)>0); if (!role) return {ok:false, msg:'Todos los puestos están cubiertos'};
+  const e = b.pool.splice(i,1)[0]; e.role = role; e.pay = Math.round(e.pay*PAYK[role]); b.staff.push(e); S.flags.hire = 1; return {ok:true, msg:`${e.n} empieza ahora mismo: ${jobN(b,role).toLowerCase()}`};
+}
+// Cambiar de función. Si la otra está cubierta, se intercambian. Cada función tiene su sueldo
+function assign(S,b,id,role) {
+  const e = b.staff.find(x => x.id===id); if (!e||e.role===role||!JOBS[b.type][role]) return {ok:false,msg:''}; const o = freeOf(S,b,role)>0 ? null : b.staff.find(x => x.role===role), put = (x,r) => { x.pay = Math.round(x.pay*PAYK[r]/PAYK[x.role]); x.role = r; }, was = e.role; if (!o&&freeOf(S,b,role)<1) return {ok:false,msg:'Ese puesto no existe todavía en este local'};
+  put(e,role); if (o) put(o,was); S.dirty = 1; return {ok:true,msg:o?`${e.n} y ${o.n} se cambian el puesto`:`${e.n} pasa a ${jobN(b,role).toLowerCase()} y cobra ${eur(e.pay)} al día`};
 }
 function fire(S,b,id,self) { const e = b.staff.find(x => x.id===id); if (!e) return {ok:false,msg:''}; b.staff = b.staff.filter(x => x!==e); if (!self) { const c = e.pay*2; pay(S,b,'other',c,'hr'); return {ok:true, msg:`Has despedido a ${e.n}. Finiquito: ${eur(c)}`}; } return {ok:true,msg:''}; }
 const courseCost = (S,b,e) => Math.round(e.pay*(1.6+Math.min(e.spd,e.care)*.5)*(1-.06*room(S,'escuela')));
@@ -637,7 +653,7 @@ const EV = {
     o:[[e => `Reparar por ${eur(e.c)}`,e => odds(e.p),(S,b,e) => { pay(S,b,'other',e.c,'fix'); if (R()>e.p) { b.shut = S.t+4; return 'La reparación no aguanta: cuatro horas cerrado'; } b.patch = (b.patch||0)+1; return 'Reparado y funcionando'; }],[e => `Comprar una nueva por ${eur(e.c*2.8)}`,'Como nueva: no fallará en mucho tiempo y gusta a los clientes',(S,b,e) => { pay(S,b,'inv',e.c*2.8); b.patch = 0; b.rating = Math.min(5,b.rating+.12); return 'Equipo nuevo'; }],[e => e.m?'Que la arregle tu manitas':'Cerrar y arreglarla tú',e => e.m?'Dos horas cerrado, gratis':'Medio día cerrado, gratis',(S,b,e) => { b.shut = S.t+(e.m?2:9); return e.m?'Arreglada en dos horas':'Cerrado medio día'; }]], best:(S,b,e) => e.m?2:e.p<.6?1:0, bad:2},
   aumento:{when:(S,b) => b.staff.some(e => e.spd+e.care>=5), w:2, make:(S,b) => { const e = pick(b.staff.filter(e => e.spd+e.care>=5)); return {who:e.id, n:e.n, p:Math.round(e.pay*1.12)}; }, t:e => `${e.n} pide un aumento`, x:(e,b) => { const w = who(b,e); if (!w) return 'Ya no trabaja aquí.'; const f = wage(w.spd,w.care,TYPES[b.type],w.role); return `Cobra ${eur(w.pay)} al día, y alguien con su nivel suele cobrar ${eur(f)}. Su ánimo está al ${Math.round(w.mood)} %.`; },
     o:[[e => `Subirle a ${eur(e.p)} al día`,'Para siempre, y se queda contento',(S,b,e) => { const w = who(b,e); if (w) { w.pay = e.p; w.mood = Math.min(100,w.mood+25); } return 'Lo agradece y trabaja con más ganas'; }],[e => `Darle una prima de ${eur(e.p*2)}`,'Una sola vez. Anima, pero volverá a pedirlo',(S,b,e) => { pay(S,b,'other',e.p*2,'hr'); const w = who(b,e); if (w) w.mood = Math.min(100,w.mood+12); return 'Se calma por un tiempo'; }],[() => 'Decirle que no','Si está mal pagado o quemado, puede irse',(S,b,e) => { const w = who(b,e); if (w) { if (R()<quitP(S,b,w)) { fire(S,b,w.id,true); return `${e.n} se marcha`+(w.fans>5?' y se lleva a sus clientes':''); } w.mood -= 14; } return 'Lo acepta, algo desanimado'; }]], best:(S,b,e) => { const w = who(b,e); return !w ? 2 : quitP(S,b,w)<.25 ? 2 : wage(w.spd,w.care,TYPES[b.type],w.role)>w.pay ? 0 : 1; }, bad:2},
-  enfermo:{when:(S,b) => b.staff.length>0, w:1.7, make:(S,b) => { const e = pick(b.staff); return {who:e.id,n:e.n,c:Math.round(e.pay*1.6)}; }, t:e => `${e.n} está enfermo`, x:(e,b) => `Se encarga de ${(b.type==='restaurante'||b.type==='panaderia')&&(who(b,e)||{}).role==='cocina'?TYPES[b.type].cook.toLowerCase():ROLES[(who(b,e)||{role:'atender'}).role].toLowerCase()}. Ahora mismo el local va ${b.now.want>b.now.cap*.8?'muy lleno':'tranquilo'}.`,
+  enfermo:{when:(S,b) => b.staff.length>0, w:1.7, make:(S,b) => { const e = pick(b.staff); return {who:e.id,n:e.n,c:Math.round(e.pay*1.6)}; }, t:e => `${e.n} está enfermo`, x:(e,b) => `Su puesto: ${jobN(b,(who(b,e)||{role:'atender'}).role).toLowerCase()}. Ahora mismo el local va ${b.now.want>b.now.cap*.8?'muy lleno':'tranquilo'}.`,
     o:[[e => `Contratar un sustituto por ${eur(e.c)}`,'Todo sigue igual',(S,b,e) => { pay(S,b,'other',e.c,'hr'); return 'Sustituto en su puesto'; }],[() => 'Pasar el día sin él','Una persona menos hasta mañana, y te lo agradece',(S,b,e) => { const w = who(b,e); if (w) { w.away = 1; w.mood = Math.min(100,w.mood+8); } return 'Se recupera en casa'; }],[() => 'Pedirle que venga igual','Gratis, pero puede contagiar a otro',(S,b,e) => { const w = who(b,e); if (w) w.mood -= 18; const o = b.staff.filter(x => x!==w); if (o.length && R()<.45) { pick(o).away = 1; if (w) w.away = 1; return 'Ha contagiado a un compañero: hoy faltan los dos'; } return 'Cumple, pero lo recordará'; }]], best:(S,b,e) => spare(S,b)>.75||crew(b,'atender').length<2 ? 0 : 1, bad:1},
   critica:{when:(S,b) => b.rating>2 && b.parts, w:1.7, make:(S,b) => { const p = Object.entries(b.parts).sort((a,c) => a[1]-c[1])[0]; return {k:p[0]}; }, t:() => 'Una mala crítica se comparte mucho', x:(e,b) => `Un cliente de ${name(b)} se queja de ${PART[e.k]}. ${b.parts&&b.parts[e.k]>.6?'La verdad es que ahora eso va bien.':'Y razón no le falta.'}`,
     o:[[() => 'Pedir perdón e invitarle a volver','60 €. Funciona si ya va mejor lo que critica',(S,b,e) => { pay(S,b,'other',60); if (R()<(b.parts[e.k]>.6?.85:.25)) { b.rating += .15; return 'Vuelve, le gusta y cambia la crítica'; } b.rating -= .15; return 'Vuelve, se encuentra lo mismo y lo cuenta otra vez'; }],[() => 'Contestar con gracia',(e,b) => `${odds(jokeP(b))}. Depende de tu fama`,(S,b) => { if (R()<jokeP(b)) { b.ads.push({id:'viral',k:.35,end:S.t+DAYH}); return 'La respuesta gusta mucho: +35 % de gente un día'; } b.rating -= .35; return 'Ha sentado fatal'; }],[() => 'No hacer nada','Si tienes buena fama, casi no se nota',(S,b) => { b.rating -= b.rating>3.9 ? .06 : .22; return b.rating>3.9 ? 'Nadie le hace mucho caso' : 'La crítica cala entre la gente'; }]], best:(S,b,e) => b.parts[e.k]>.6 ? 0 : jokeP(b)>.6 ? 1 : 2, bad:2},
@@ -937,9 +953,9 @@ function examine(S,b) {
   const add = (id,loss,t,s,go) => { if (loss>8) P.push({id,loss,t,s,go}); };
   // 1. Cola
   const lim = Object.entries(d.lim).sort((x,y) => y[1]-x[1])[0], hot = d.hrs.map((x,i) => x&&x[0]>x[1]*1.12?H0+i:0).filter(Boolean);
-  if (full>.04) add('cola',(d.want-d.serv)*k,Math.round(d.want-d.serv)<2?'Se va 1 cliente al día por la cola':`Se van ${Math.round(d.want-d.serv)} clientes al día por la cola`,`Pasa sobre todo ${span(hot)}. ${{gente:'Falta gente atendiendo.',cocina:'La cocina va más lenta que la sala.',sitio:'No falta gente: falta sitio.',maquinas:'Las máquinas van llenas.',camas:'No da tiempo a preparar todas las habitaciones: hace falta más gente en Limpieza.'}[lim?lim[0]:'gente']}`,lim&&(lim[0]==='sitio'||lim[0]==='maquinas')?'mejoras':'equipo');
+  if (full>.04) add('cola',(d.want-d.serv)*k,Math.round(d.want-d.serv)<2?'Se va 1 cliente al día por la cola':`Se van ${Math.round(d.want-d.serv)} clientes al día por la cola`,`Pasa sobre todo ${span(hot)}. ${{gente:'Falta gente atendiendo.',cocina:'La cocina va más lenta que la sala.',sitio:'No falta gente: falta sitio.',maquinas:'Las máquinas van llenas.',camas:'No da tiempo a preparar todas las habitaciones: hace falta más gente limpiando.'}[lim?lim[0]:'gente']}`,lim&&(lim[0]==='sitio'||lim[0]==='maquinas')?'mejoras':'equipo');
   // 2. Género: lo que pasó ayer
-  if (pr&&pr.dry>1) { const ov = b.type==='panaderia'&&bakeUse(b)>oven(S,b)*1.04; add('genero',pr.dry*k,ov?`El pan se acabó antes de tiempo: ${Math.round(pr.dry)} se fueron sin él`:`Ayer se fueron ${Math.round(pr.dry)} por falta de género`,ov?`El horno da para el ${Math.round(oven(S,b)/bakeUse(b)*100)} % de la hornada. Hace falta más gente en el obrador o mejorar el horno.`:b.type==='panaderia'&&!b.mgr&&!b.auto?'Sube la hornada, y comprueba que quede harina.':'Rellena para más días o pon a alguien que reponga.',ov?'equipo':'stock'); }
+  if (pr&&pr.dry>1) { const ov = b.type==='panaderia'&&bakeUse(b)>oven(S,b)*1.04; add('genero',pr.dry*k,ov?`El pan se acabó antes de tiempo: ${Math.round(pr.dry)} se fueron sin él`:`Ayer se fueron ${Math.round(pr.dry)} por falta de género`,ov?`El horno da para el ${Math.round(oven(S,b)/bakeUse(b)*100)} % de la hornada. Hace falta más gente en el obrador o mejorar el horno.`:b.type==='panaderia'&&!b.mgr&&!b.auto?'Sube la hornada, y comprueba que quede harina.':`Rellena para más días${refills(b)?'':', o cubre el puesto de quien repone'}.`,ov?'equipo':'stock'); }
   // 3. Lo que frena la entrada, comparado con un negocio bien llevado
   const alt = f => Math.max(0,dayModel(S,{...b,...f}).serv-d.serv)*k, ent = {conocida:b.known, estrellas:(.1+.3*b.rating)/1.45};
   if (b.known<.7) P.push({id:'conocida', loss:alt({known:.9}), soft:1, t:`Solo te conoce el ${Math.round(b.known*100)} % del barrio`, s:isNew?'Es normal al empezar: crece cada día si atiendes bien.':'Crece con buenas estrellas, y antes con publicidad.', go:'publi'});
@@ -955,7 +971,7 @@ function examine(S,b) {
   // 4. Lo que sobra
   const att = crew(b,'atender'), ck = cooks(b), aux = b.staff.filter(e => e.role==='limpiar'||e.role==='almacen'), use = {}; let idle = 0;
   use.serv = d.cap>0 ? d.serv/d.cap : 0;
-  if (!T.machine&&!T.wk&&att.length>1) { const e = [...att].sort((x,y) => y.pay-x.pay)[0], c = {...b,staff:b.staff.filter(x => x!==e)}, x = dayModel(S,c), g = x.net-d.net; if (g>12) { idle = g; add('sobra',g,'Te sobra alguien atendiendo',`El equipo está ocupado el ${Math.round(use.serv*100)} % del día. Con uno menos ganarías más.`,'equipo'); } }
+  if (!T.machine&&!T.wk&&att.length>(b.lot?1:2)) { const e = [...att].sort((x,y) => y.pay-x.pay)[0], c = {...b,staff:b.staff.filter(x => x!==e)}, x = dayModel(S,c), g = x.net-d.net; if (g>12) { idle = g; add('sobra',g,'Te sobra alguien atendiendo',`El equipo está ocupado el ${Math.round(use.serv*100)} % del día. Con uno menos ganarías más.`,'equipo'); } }
   if (T.machine&&att.length) { const x = dayModel(S,{...b,staff:b.staff.filter(e => e.role!=='atender')}), g = x.net-d.net; if (g>12) { idle = g; add('sobra',g,'Quien atiende no se paga solo','Los encargos que saca dejan menos que su sueldo.','equipo'); } }
   if (aux.length&&!T.rooms) {
     const cl = crew(b,'limpiar'), dirt = (d.serv*T.dirt*.2/sizeK(S,b)+.25*d.hrs.filter(Boolean).length)*(1-.07*b.up.amb), m = b.mgr ? (1.6+b.mgr.skill*.7)*OPENH : 0, can = cl.reduce((s,e) => s+force(e,14)*(2+e.care),0)/Math.sqrt(sizeK(S,b))*OPENH; use.aux = cl.length ? Math.min(1,Math.max(0,dirt)/Math.max(1,can)) : null;
@@ -996,9 +1012,9 @@ function diagnose(S,b) {
   if (n.want>n.cap*1.12 && openAt(b,h)) {
     const ck = check(S,b), bad = ck ? ck.full>LOAD_BAD ? 2 : ck.full>LOAD_OK ? 1 : 0 : 1, why = limits(S,b,h)[1], free = slots(S,b)-b.staff.length, up = T.up.cap[0].toLowerCase(), idle = b.staff.length-crew(b,'atender').length-cooks(b).length, x = `Vienen ${Math.round(n.want)} por hora y atendéis a ${Math.round(n.cap)}. `;
     if (why==='maquinas') return {k:'cap', t:'Faltan máquinas', s:x+'Pon más lavadoras, o llama a un refuerzo para hoy.', bad, go:'mejoras', b:'Mejorar'};
-    if (why==='camas') return {k:'cap', t:'Faltan habitaciones limpias', s:x+`Hoy da tiempo a preparar ${ready(S,b)} de ${rooms(S,b)}. Pon a más gente en Limpieza.`, bad, go:'equipo', b:'Equipo'};
+    if (why==='camas') return {k:'cap', t:'Faltan habitaciones limpias', s:x+`Hoy da tiempo a preparar ${ready(S,b)} de ${rooms(S,b)}. Hace falta más gente en limpieza de habitaciones.`, bad, go:'equipo', b:'Equipo'};
     if (why==='sitio') return {k:'cap', full:1, t:!b.lot?'La ventanilla no da para más':b.type==='peluqueria'?'No quedan sillones libres':T.lift?'No quedan elevadores libres':T.rooms?'Hotel completo':T.noise?'El local está lleno':b.type==='logistica'?'El almacén está lleno':T.seat?'No quedan mesas libres':'No cabe más gente', s:x+`Mejora ${up}${b.tier<3?', o sube el precio y vendrán menos y dejarán más':''}.`, bad, go:'mejoras', b:'Mejorar'};
-    return {k:'cap', t:why==='cocina'?'La cocina no da abasto':'Hay más clientes de los que podéis atender', s:x+(free>0?`${free>1?`Caben ${free} personas más`:'Cabe una persona más'} en el equipo.`:idle>1?`El equipo está completo, pero ${idle} no atienden: cambia su tarea.`:`El equipo está completo. Un refuerzo os saca del apuro hoy, y con ${up} de nivel ${2*Math.floor(b.up.cap/2)+2} cabe otra persona.`), bad, go:free>0||idle>1||b.up.cap>=5?'equipo':'mejoras', b:free>0?'Contratar':idle>1||b.up.cap>=5?'Equipo':'Mejorar'};
+    return {k:'cap', t:why==='cocina'?'La cocina no da abasto':'Hay más clientes de los que podéis atender', s:x+(free>0?`${free>1?`Quedan ${free} puestos sin cubrir`:'Queda un puesto sin cubrir'}.`:idle>1?`El equipo está completo, pero ${idle} no atienden: cámbiales de puesto.`:`El equipo está completo. Un refuerzo os saca del apuro hoy${(x_ => x_[0]?`, y con ${up} de nivel ${2*Math.floor(b.up.cap/2)+2} se abre un puesto más`:'')(opens(S,b,2*Math.floor(b.up.cap/2)+2,big(S,b)))}.`), bad, go:free>0||idle>1||b.up.cap>=5?'equipo':'mejoras', b:free>0?'Contratar':idle>1||b.up.cap>=5?'Equipo':'Mejorar'};
   }
   if (openAt(b,h) && n.want<n.cap*.55 && b.known<.6) return {k:'low', t:'Aún te conoce poca gente', s:'Irán viniendo más cada día si atiendes bien. La publicidad lo acelera.', go:'publi', b:'Publicidad'};
   if (openAt(b,h) && n.want<n.cap*.55) return {k:'low', t:'Sobra capacidad: faltan clientes', s:'Prueba con publicidad, mejor valoración'+(b.lot?'.':' u otro sitio.'), go:'publi', b:'Publicidad'};
@@ -1195,7 +1211,11 @@ function oldBooks(S) {
 // Partidas guardadas con una versión anterior: se completan los campos que falten
 // Los niveles de la finca hasta el 23 de diciembre de 2026: al acercarse el foodtruck, cada partida conserva su nivel y lo que llevaba avanzado hacia el siguiente
 const XP1 = [0,0,110,260,430,610,790,1250,1850,2600,3400,4300,5350,6550,7900,9400,11100];
-function revive(S) { if (!S.start) S.start = 'puesto'; farm.revive(S); if (S.ms&&S.ms.rotar) { S.ms.cosechas = S.ms.rotar; delete S.ms.rotar; } if (S.farm&&!S.flags.msr) { S.flags.msr = 1; if (S.flags.crop&&S.stats.days>=2) S.flags.water = 1; } if (!S.books) oldBooks(S); for (const b of S.biz) if (b.known===undefined) b.known = b.work&&b.work.kind==='reforma' ? .14 : 1; for (const b of S.biz) if (b.type==='perritos') for (const e of b.staff) if (e.role==='almacen') e.role = 'atender'; const N = newGame(S.now,S.start); dressed(S); if (S.start==='granja'&&!S.flags.xp2) { S.flags.xp2 = 1; const l = S.lvl, a = XP1[l], b = XP1[l+1]; if (b) S.xp = Math.floor(xpFor(l)+Math.max(0,Math.min(.95,(S.xp-a)/(b-a)))*(xpFor(l+1)-xpFor(l))); } S.xp = Math.max(S.xp,xpFor(S.lvl)); out.length = 0; for (const z in N.zone) if (!(z in S.zone)) S.zone[z] = 1; for (const k in N) if (!(k in S)) S[k] = N[k]; for (const l of LOTS) if (!S.lots[l.id]) S.lots[l.id] = N.lots[l.id]; const B = open({...N,biz:[]},'perritos',{spot:'plaza'}); for (const b of S.biz) { for (const k in B) if (!(k in b)) b[k] = B[k] && typeof B[k]==='object' ? JSON.parse(JSON.stringify(k==='today'?zero():B[k])) : B[k]; for (const t of [b.today,b.prev]) if (t) for (const k in zero()) if (!(k in t)) t[k] = 0; for (const k in TYPES[b.type].items) if (!(k in b.stock)) b.stock[k] = 0; }
+function revive(S) { if (!S.start) S.start = 'puesto'; farm.revive(S); if (S.ms&&S.ms.rotar) { S.ms.cosechas = S.ms.rotar; delete S.ms.rotar; } if (S.farm&&!S.flags.msr) { S.flags.msr = 1; if (S.flags.crop&&S.stats.days>=2) S.flags.water = 1; } if (!S.books) oldBooks(S); for (const b of S.biz) if (b.known===undefined) b.known = b.work&&b.work.kind==='reforma' ? .14 : 1; for (const b of S.biz) if (b.type==='perritos') for (const e of b.staff) if (e.role==='almacen') e.role = 'atender'; const N = newGame(S.now,S.start); dressed(S);
+  // Partidas de antes de los puestos por función: cada uno pasa a la que más se parece a lo que hacía, y nadie se queda fuera
+  for (const b of S.biz) if (!b.jobs) { b.jobs = 1; for (const e of b.staff) if (!JOBS[b.type][e.role]) { const r = b.type==='perritos'||!JOBS[b.type].limpiar ? 'atender' : 'limpiar'; e.pay = Math.round(e.pay*PAYK[r]/(PAYK[e.role]||1)); e.role = r; }
+    if (b.type==='perritos') while (b.staff.length<2) { const c = Object.assign(candidate(S,'perritos'),{role:'atender'}); b.staff.push(c); b.fresh2 = 1; } }
+   if (S.start==='granja'&&!S.flags.xp2) { S.flags.xp2 = 1; const l = S.lvl, a = XP1[l], b = XP1[l+1]; if (b) S.xp = Math.floor(xpFor(l)+Math.max(0,Math.min(.95,(S.xp-a)/(b-a)))*(xpFor(l+1)-xpFor(l))); } S.xp = Math.max(S.xp,xpFor(S.lvl)); out.length = 0; for (const z in N.zone) if (!(z in S.zone)) S.zone[z] = 1; for (const k in N) if (!(k in S)) S[k] = N[k]; for (const l of LOTS) if (!S.lots[l.id]) S.lots[l.id] = N.lots[l.id]; const B = open({...N,biz:[]},'perritos',{spot:'plaza'}); for (const b of S.biz) { for (const k in B) if (!(k in b)) b[k] = B[k] && typeof B[k]==='object' ? JSON.parse(JSON.stringify(k==='today'?zero():B[k])) : B[k]; for (const t of [b.today,b.prev]) if (t) for (const k in zero()) if (!(k in t)) t[k] = 0; for (const k in TYPES[b.type].items) if (!(k in b.stock)) b.stock[k] = 0; }
   if (S.loan) { S.bank.loans.push({n:Math.round(S.loan.total/1.1), total:S.loan.total, left:S.loan.left, day:S.loan.day, days:12, size:.5}); } delete S.loan; for (const l of LOTS) { const o = S.lots[l.id]; if (o.own==='buy' && o.since===undefined) { o.since = day(S); o.plus = Math.max(0,value(S,l.id)-(o.paid||0)); } }   // lo comprado antes conserva su valor
   if (S.times.end<day(S)-20) S.times = {k:'normal', end:day(S)+3}; for (const f of N.firms) if (!S.firms.some(x => x.id===f.id)) S.firms.push(f); return S; }
 // ERA cambia solo cuando la persona pide empezar de cero: las partidas de otra era se descartan en todos sus dispositivos
@@ -1205,6 +1225,6 @@ const valid = d => !!d && d.v===1 && d.dayh===DAYH && d.era===ERA && Array.isArr
 const resting = S => { const h = hour(S); if (S.farm&&(S.me==='farm'||!S.biz.length)&&!isNight(S)) return false; return !S.biz.some(b => !stopped(S,b) && openAt(b,h)); };
 const opensAt = S => { if (S.farm&&(S.me==='farm'||!S.biz.length)) return H0; for (let i=1;i<=DAYH;i++) { const h = H0+Math.floor(S.t%DAYH+i)%DAYH; if (S.biz.some(b => stopped(S,b)!=='obra' && openAt(b,h))) return h; } return H0; };
 const farm = makeFarm({trip:(S,n,c) => { for (let i=0;i<n;i++) trip(S,0,c/n); }, shipFee:S => own$(S)?FLEET.fuel:SHIP.c, top:(S,b) => { if (S.farm.next[b.id]) restock(S,b); }, home:(S,b) => b.type==='perritos'&&S.start==='granja', money,say,eur,clamp,day,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped,event:(S,e) => e.m ? didMission(S,e.m) : EV[e.id].o[e.i][2](S,null,e)});
-return {catchVio,missions,autoMissions,startMission,claimMission,weekend,when$,noiseDay,noiseFine,rooms,made,ready,lifts,theft,modeCost,storeOff,ownShop,goalsNow,goalList,goalHint,preview,TEAM,vanTrips,buyFleet,moreVan,fleetVal,fixVans,serviceVans,sellFleet,haulView,extMax,own$,feeOf,goalNow,buyTruck,dressed,farm,season,seasonDay,seasonLeft,feeDay,crowdK,leaveK,joinDay,visits,FR_BASE,brandOn,brandEff,brandK,brandParts,brandGoal,brandPts,brandGain,BRAND_MID,signOf,check,alertLevel,dayModel,need,adLvl,openCost,fixedDay,rename,cleanName,suggest,goalHint,limits,potential,temps,tempCost,callTemp,TEMPMAX,ledger,sums,taxNow,BILLS,resting,opensAt,isNight,partyOk,brandDay,frStarsGoal,areaOn,lotOn,spots,areaCost,areaLvl,areaSecs,openArea,jobMax,jobBiz,jobRoom,jobOffer,signJob,dropJob,starsOf,BRAND_COST,makeBrand,brandBiz,signCost,wearBrand,model,FR_FEE,FR_CARE,brandAdCost,brandAd,frMax,frSales,frPay,frIncome,frFee,frCands,grant,endFr,newGame,revive,valid,live,away,advance,works,out,eur,day,hour,perk,room,spec,biz,at,lotOf,place,size,slots,UPTOP,upUsed,sizeK,store,held,crew,refills,quality,unlocked,menu,machines,seats,oven,itemCost,price,street,synergy,typeAt,demand,capacity,openAt,stopped,dayNeed,restock,order,bakeUse,FEE,pool,hire,fire,train,courseCost,raise,mgrOptions,hireMgr,upCost,upSecs,upgrade,rushCost,rush,adCost,advertise,doTask,repairAll,fixPower,rentOf,value,bizValue,buyCost,deposit,minLvl,rentLot,buyLot,haggle,sellLot,reformCost,reformSecs,reform,closeBiz,expCost,expSecs,expand,tenants,letTo,evict,roomCost,roomSecs,OFFICE,OFFICE_S,buildOffice,buildRoom,specOptions,hireSpec,fireSpec,firmsOpen,commission,invested,portfolio,buyStock,sellStock,tierK,FILL,fillTo,fillList,listCost,fillAll,restockAll,LUX,luxCost,luxSecs,luxe,TERMS,grade,debt,creditMax,loanMax,loanRate,borrow,early,repay,BUST,bust,overdraft,quickOffers,quickSell,finance,risk,salePrice,branches,facing,rivalOf,rivals,styleOf,styleCost,styleNeed,setStyle,styleView,story,TALES,TALE_FACE,EV,push,worth,view,answer,diagnose,name,claim,perkOffer,choosePerk,capHours,idleK,wage,clamp,big};
+return {posts,jobN,freeOf,opens,assign,truckCrew,rolesOf,big,catchVio,missions,autoMissions,startMission,claimMission,weekend,when$,noiseDay,noiseFine,rooms,made,ready,lifts,theft,modeCost,storeOff,ownShop,goalsNow,goalList,goalHint,preview,TEAM,vanTrips,buyFleet,moreVan,fleetVal,fixVans,serviceVans,sellFleet,haulView,extMax,own$,feeOf,goalNow,buyTruck,dressed,farm,season,seasonDay,seasonLeft,feeDay,crowdK,leaveK,joinDay,visits,FR_BASE,brandOn,brandEff,brandK,brandParts,brandGoal,brandPts,brandGain,BRAND_MID,signOf,check,alertLevel,dayModel,need,adLvl,openCost,fixedDay,rename,cleanName,suggest,goalHint,limits,potential,temps,tempCost,callTemp,TEMPMAX,ledger,sums,taxNow,BILLS,resting,opensAt,isNight,partyOk,brandDay,frStarsGoal,areaOn,lotOn,spots,areaCost,areaLvl,areaSecs,openArea,jobMax,jobBiz,jobRoom,jobOffer,signJob,dropJob,starsOf,BRAND_COST,makeBrand,brandBiz,signCost,wearBrand,model,FR_FEE,FR_CARE,brandAdCost,brandAd,frMax,frSales,frPay,frIncome,frFee,frCands,grant,endFr,newGame,revive,valid,live,away,advance,works,out,eur,day,hour,perk,room,spec,biz,at,lotOf,place,size,slots,UPTOP,upUsed,sizeK,store,held,crew,refills,quality,unlocked,menu,machines,seats,oven,itemCost,price,street,synergy,typeAt,demand,capacity,openAt,stopped,dayNeed,restock,order,bakeUse,FEE,pool,hire,fire,train,courseCost,raise,mgrOptions,hireMgr,upCost,upSecs,upgrade,rushCost,rush,adCost,advertise,doTask,repairAll,fixPower,rentOf,value,bizValue,buyCost,deposit,minLvl,rentLot,buyLot,haggle,sellLot,reformCost,reformSecs,reform,closeBiz,expCost,expSecs,expand,tenants,letTo,evict,roomCost,roomSecs,OFFICE,OFFICE_S,buildOffice,buildRoom,specOptions,hireSpec,fireSpec,firmsOpen,commission,invested,portfolio,buyStock,sellStock,tierK,FILL,fillTo,fillList,listCost,fillAll,restockAll,LUX,luxCost,luxSecs,luxe,TERMS,grade,debt,creditMax,loanMax,loanRate,borrow,early,repay,BUST,bust,overdraft,quickOffers,quickSell,finance,risk,salePrice,branches,facing,rivalOf,rivals,styleOf,styleCost,styleNeed,setStyle,styleView,story,TALES,TALE_FACE,EV,push,worth,view,answer,diagnose,name,claim,perkOffer,choosePerk,capHours,idleK,wage,clamp,big};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
