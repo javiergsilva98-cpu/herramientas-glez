@@ -222,12 +222,11 @@ function banco() {
 function specWorth(k,c) {
   const say = (t,v) => `<p class="${v}" style="margin:0 0 8px">${t}</p>`;
   if (Sim.specSave(S,k,1)!==null) {
-    const v = st => Sim.specSave(S,k,st), of = k==='fiscal'?`tributas por unos ${eur(Sim.taxBase(S))} al día`:`gastas unos ${eur(v(1)/.025)} al día en género`;
+    const v = st => Sim.specSave(S,k,st), [of,min] = {fiscal:[`tributas por unos ${eur(Sim.taxBase(S))} al día`,.072], compras:[`gastas unos ${eur(v(1)/.025)} al día en género`,.075], personal:[`pagas unos ${eur(v(1)/.04)} al día en sueldos`,.12]}[k];
     if (c) return say(`${v(c.stars)>=c.pay?'Compensa':'Ahora no compensa'}: te ahorra unos ${eur(v(c.stars))} al día y cobra ${eur(c.pay)}.`,v(c.stars)>=c.pay?'pos':'neg');
-    const ok = [1,2,3,4,5].find(st => v(st)>=35+st*45); return say(ok?`Te compensa${ok>1?` con ${ok} estrellas o más`:''}: ${of}.`:`Todavía no te compensa: ${of}, y hacen falta unos ${eur(k==='fiscal'?170/.072:170/.075)}.`,ok?'pos':'dim');
+    const ok = [1,2,3,4,5].find(st => v(st)>=35+st*45); return say(ok?`Te compensa${ok>1?` con ${ok} estrellas o más`:''}: ${of}.`:`Todavía no te compensa: ${of}, y hacen falta unos ${eur(170/min)}.`,ok?'pos':'dim');
   }
   if (k==='abogado') return say('No ahorra cada día. Compensa si vas a comprar o alquilar locales pronto.','dim');
-  if (k==='personal') { const E = S.biz.flatMap(b => b.staff), m = E.length?E.reduce((s,e) => s+e.mood,0)/E.length:0; return say(`No ahorra cada día. Sirve si vas a contratar a mucha gente o el equipo está descontento${E.length?`: ahora su ánimo es ${num(m)} de 100`:''}.`,'dim'); }
   return say('No ahorra cada día. Sirve si te quedas con negocios de otros o inviertes en bolsa siguiendo los rumores.','dim');
 }
 // Finanzas de todo el grupo, desde la oficina
@@ -330,7 +329,7 @@ function bizBooks(b) {
   const group = (n,l,x=()=>'') => l.length ? `<h3>${n}<b>${eurc(sum(l))}</b></h3><dl class="book">${l.map(k => line(label(k,b.type),all[k],x(k))).join('')}</dl>` : '', un = k => e.u[k] ? `${num(e.u[k])} ${e.u[k]>=1.5||e.u[k]<.5?'unidades':'unidad'}` : '', later = k => d[k] ? 'se paga al cerrar el día' : '';
   h += kpis(z,today?'previsto':'')+(today?'<p class="dim">Los sueldos, el alquiler y la luz se pagan a las 6 de la mañana, pero aquí ya están descontados.</p>':'');
   h += `<h3>Ingresos<b>${eurc(z.inc)}</b></h3>${inc.length?`<dl class="book">${inc.map(k => line(label(k,b.type),all[k],[un(k),z.inc>0&&all[k]/z.inc>=.005?`${num(all[k]/z.inc*100)} %`:''].filter(Boolean).join(', '))).join('')}</dl>`:'<p class="dim">Aún no ha vendido nada.</p>'}`;
-  h += group('Personal',staff,later); if (staff.length&&b.staff.length+(b.mgr?1:0)) h += `<p class="team dim">Cada día cobran: ${[...b.staff.map(p => `${esc(p.n)}, ${eur(p.pay)}`),...(b.mgr?[`gerente, ${eur(b.mgr.pay)}`]:[])].join('; ')}.${S.me===b.id?' Tú no cobras.':''}</p>`;
+  h += group('Personal',staff,later); if (staff.length&&b.staff.length+(b.mgr?1:0)) h += `<p class="team dim">Cada día cobran: ${[...b.staff.map(p => `${esc(p.n)}, ${eur(p.pay)}`),...(b.mgr?[`gerente, ${eur(b.mgr.pay)}`]:[])].join('; ')}.${S.me===b.id?' Tú no cobras.':''}${S.specs.personal?` Tu director de personal consigue que pagues un ${num((1-Sim.payK(S))*100)} % menos.`:''}</p>`;
   h += group('Reponer género',stock,un)+group('Otros gastos',rest,later);
   h += `<dl class="book"><dt class="t">${today?'Beneficio previsto de hoy':'Beneficio'}</dt><dd class="t ${z.net<-.5?'neg':''}">${eurc(z.net)}</dd>${L.days>1?line('Media por día',z.net/L.days):''}</dl>`;
   if (out.length) h += `<h3>Aparte: obras y compras<b>${eurc(sum(out))}</b></h3><dl class="book">${out.map(k => line(cat(k).n,all[k])).join('')}</dl><p class="dim">Se pagan una vez, así que no cuentan en el beneficio.</p>`;

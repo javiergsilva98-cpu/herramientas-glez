@@ -309,7 +309,7 @@ function close(S) {
   const e = S.books.cur.b.farm; F.hist.push(Math.round(e?sums(e.m).net:0)); if (F.hist.length>14) F.hist.shift(); F.today = zero(); F.flows.push(F.flow); if (F.flows.length>7) F.flows.shift(); F.flow = {}; F.used = waitOf(F); F.mk = null; { const s = F.stand; s.last = {n:Math.round(s.n), v:Math.round(s.v), out:Math.round(s.out)}; s.last.gone = Math.round(s.gone||0); s.n = s.v = s.out = s.gone = 0; }
   for (const id in F.plots) { const P = F.plots[id]; if (P.crop&&!P.pest&&P.g>.1&&P.g<.9&&R()<CROPS[P.crop].pest) { P.pest = 1; say(`${PLOTS[id].n}: hay una plaga en ${CROPS[P.crop].n.toLowerCase()}`,'bad'); } }
 }
-const wages = F => F.staff.reduce((s,e) => s+e.pay,0)+(F.boss?F.boss.pay:0), bills = F => 8+Object.keys(F.plots).length*2+Math.round(F.paid*.0006);
+const wages = F => (F.staff.reduce((s,e) => s+e.pay,0)+(F.boss?F.boss.pay:0))*(F.payK||1), bills = F => 8+Object.keys(F.plots).length*2+Math.round(F.paid*.0006);
 // A las 6: salen los envíos y después se vende lo que sobre, si está puesto
 function dawn(S,off) { const F = S.farm; if (!F) return; bossDay(S); deliver(S); for (const k in F.auto) if (F.auto[k]) sell(S,k); if (F.deal.sell) surplus(S); }
 
