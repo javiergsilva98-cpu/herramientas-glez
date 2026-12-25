@@ -1090,7 +1090,7 @@ const hands = S => S.farm&&S.farm.staff.length+(S.farm.boss?1:0), GOALS2 = [
   {t:'Alquila o compra tu primer local', need:'locales', ok:S => S.flags.lot, r:[150,20], go:'locales', h:'Antes de firmar verás qué hace cada negocio y todo lo que cuesta abrirlo.'},
   {t:'Abre una lavandería', need:'lavanderia', ok:S => any(S,'lavanderia'), r:[250,25], go:'locales', h:'Funciona casi sola. Le van bien los estudiantes y las familias.'},
   {t:'Abre una cafetería', need:'cafeteria', ok:S => any(S,'cafeteria'), r:[400,30], go:'locales', h:'Busca oficinas. Al lado de una lavandería entra más gente.'},
-  {t:'Abastece un local desde la finca', ok:S => S.flags.ship2, r:[200,30], go:'finca:inicio', h:'Es automático: sale cada mañana en cuanto un local usa algo de lo tuyo. La cafetería gasta huevos y mermelada.'},
+  {t:'Abastece un negocio desde la finca', ok:S => S.flags.ship, r:[200,30], go:'finca:inicio', h:'Es automático: cada mañana sale lo tuyo que gasta cada negocio. Cuenta el foodtruck, y también cualquier local que use algo de la finca.'},
   ...GOALS.slice(GOALS.findIndex(g => g.t==='Pon un gerente')).filter(g => g.need!=='granja').flatMap(g => g.need==='casas' ? [g,{t:'Compra la empresa de furgonetas', need:'transporte', ok:S => S.flags.fleet, r:[800,60], go:'transporte', h:'Compara antes lo que te cuesta cada envío con lo que costaría tenerla.'}] : [{...g, need:g.need||(g.t==='Pon un gerente'?'gerente':g.go==='oficina'?'oficina':undefined)}]),
 ];
 // Hasta tres objetivos a la vez: los primeros sin cumplir que ya puedes hacer. S.goal es el primero pendiente y S.gd los hechos por delante
