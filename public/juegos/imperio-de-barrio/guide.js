@@ -136,6 +136,8 @@ const Guide = (S, ui, open) => {
       {id:'finca', when:() => S().start !== 'granja' && ui.sel === 'farm' && ui.fs === 'campos' && !ui.sow && !!S().farm && !!$('#body .plot'), steps:[
         {at:'#body .fhrs', title:'Tu tiempo de trabajo', text:'Cada tarea del campo lo gasta, y cada botón dice cuánto. Un rato al día basta para empezar, y si te hace falta más, trabaja aquí o contrata a alguien.'},
         {at:'#body .plot', title:'Tus parcelas', text:'Siembra, riega y cosecha. También puedes tocar los iconos que salen encima de cada parcela en el mapa.'}]},
+      {id:'vacas', when:() => ui.sel === 'farm' && ui.fs === 'animales' && !!S().farm && !S().farm.cows && S().lvl >= Sim.need(S(),'vacas') && !!$('#vacas'), steps:[
+        {at:() => $('#body [data-a="fbuild|establo"]') || $('#body [data-a^="fcows|"]') || $('#vacas'), title:'Vacas para el prado', text:'Construye el establo y compra las que quieras. Se ordeñan a diario, y si tienes a alguien con los animales lo hace solo. La leche se vende o va a tus cafeterías.'}]},
       {id:'flujo', when:() => ui.sel === 'farm' && ui.fs === 'inicio' && !!$('#body .fl .fb.c'), steps:[
         {at:'#body .flow', title:'A dónde va lo que produces', text:'Tu finca sirve primero a tus negocios, sola. La barra verde es la parte de lo suyo que cubres; el resto lo compran. Toca uno para verlo por productos.'}]},
       {id:'capataz', when:() => ui.sel === 'farm' && !!S().farm && !!S().farm.boss && ui.fs === 'inicio', steps:[
@@ -212,7 +214,7 @@ const Guide = (S, ui, open) => {
 };
 // Fichas que salen al desbloquear algo
 const CARDS = {
-  jornaleros:['equipo','Ya puedes contratar a gente','Tres puestos en la finca, y sitio para crecer.',['Venta: cobra en el puesto por ti. Tierras: riega, recoge y siembra. Animales: huevos y cerdos','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
+  jornaleros:['equipo','Ya puedes contratar a gente','Tres puestos en la finca, y sitio para crecer.',['Venta: cobra en el puesto por ti. Tierras: riega, recoge y siembra. Animales: huevos, vacas y cerdos','Compra más tierra en Campos','Un gallinero grande y un granero mejor están en Edificios']],
   maquinas:['tractor','Ya puedes tener maquinaria','Más cosecha con menos horas de trabajo.',['El tractor da un 20 % más en cada cosecha y tarda la mitad','Con el riego por goteo no hace falta regar','También puedes sembrar fresas: valen mucho y son delicadas']],
   obradores:['tarro','Ya puedes tener cerdos y obradores','Lo mismo que produces, transformado, vale más.',['El de embutidos convierte la carne en salchichas','El de conservas hace botes de tomate y mermelada','No se estropean, así que esperas al mejor precio']],
   capataz:['equipo','Ya puedes tener una capataz','Tomasa organiza a tu gente, y tú te dedicas a lo siguiente.',['Elige qué sembrar, repone animales y saca un 8 % más al mayorista','Solo te avisa si algo no puede arreglarlo','Con ella se abre la velocidad x5']],
