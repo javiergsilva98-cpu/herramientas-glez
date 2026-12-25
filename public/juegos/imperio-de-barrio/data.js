@@ -283,6 +283,12 @@ const ADS = {
   radio:{n:'Radio local', lvl:6, days:4, k:.2, c:600, all:1, d:'Cuatro días para todos tus negocios a la vez.'},
   creador:{n:'Creador de contenido', lvl:8, days:3, k:.6, c:480, risk:1, echo:.14, d:'Tres días a lo grande, y después sigue viniendo un 14 % más de gente durante 12 días. Si tu valoración no llega a 3,5, te perjudica.'},
 };
+// Campañas de la marca: llegan a la vez a todos los negocios que la llevan. k: gente de más con fama 40; el precio es base más una parte (rate) de lo que venden esos negocios en un día, por cada día; fame: lo que sube la fama al día
+const BRAND_ADS = {
+  carteles:{n:'Carteles y octavillas', lvl:1, days:3, k:.12, base:45, rate:.012, fame:2.5, d:'Tres días por todas las calles donde tienes negocios.'},
+  autobuses:{n:'Anuncio en los autobuses', lvl:13, days:5, k:.18, base:300, rate:.017, fame:3.5, d:'Cinco días dando vueltas por la ciudad.'},
+  tele:{n:'Anuncio en la tele local', lvl:18, days:4, k:.3, base:1000, rate:.03, fame:5, d:'Cuatro días a lo grande. La ciudad entera te ve.'},
+};
 const PERKS = {
   regateo:['Regateo','Comprar y alquilar locales te cuesta un 4 % menos'], manos:['Manos rápidas','Limpias, reparas y atiendes un 20 % más rápido'], olfato:['Buen ojo','Los candidatos que se presentan son mejores'],
   prov:['Trato con proveedores','El género te cuesta un 3 % menos'], fama:['Buena fama','Entra un 4 % más de gente en todos tus negocios'], obra:['Jefe de obra','Las obras tardan un 8 % menos'],
@@ -363,4 +369,4 @@ function dress(S) {
   put(LV,D.LV); LEVELS.splice(0,LEVELS.length,...D.XP); put(UNLOCKS,D.UNLOCKS); AREA_LVL.splice(0,AREA_LVL.length,...D.AREA); TYPES.perritos = D.type; LOOK.perritos = D.look; SPECIAL.perritos = D.special; SHOPS.perritos = D.shops; USES.perritos = D.uses; for (const k in TYPES) TYPES[k].lvl = LV[k]||1;
   if (typeof CARDS_AT!=='undefined') put(CARDS_AT,D.CARDS); return S;
 }
-if (typeof module !== 'undefined') module.exports = {FLEET,STARTS,TRUCK,dress,SEASONS,SEASON_D,FRESH,LV,WORN,SHOPS,BOOK,LOOK,AREAS,AREA_LVL,AREA_COST,AREA_SECS,JOBS_LVL,CLIENTS,BRAND_COL,CITIES,SPECIAL,RIVALS,RIVAL_LVL,investCap,PRICEY,TIMES,HOUR,DAYH,OPENH,H0,ZONES,PEOPLE,CURVE,SIZES,TIERS,SUPPLY,TYPES,JOBS,CREW,LETTER,PAYK,SYNERGY,EXP,LOTS,LOT,START,SPOTS,SPOT,ADS,PERKS,PERKMAX,ROOMS,SPECS,FIRMS,NEWS,NAMES,TRAITS,xpFor,UNLOCKS};
+if (typeof module !== 'undefined') module.exports = {FLEET,STARTS,TRUCK,dress,SEASONS,SEASON_D,FRESH,LV,WORN,SHOPS,BOOK,LOOK,AREAS,AREA_LVL,AREA_COST,AREA_SECS,JOBS_LVL,CLIENTS,BRAND_COL,CITIES,SPECIAL,RIVALS,RIVAL_LVL,investCap,PRICEY,TIMES,HOUR,DAYH,OPENH,H0,ZONES,PEOPLE,CURVE,SIZES,TIERS,SUPPLY,TYPES,JOBS,CREW,LETTER,PAYK,SYNERGY,EXP,LOTS,LOT,START,SPOTS,SPOT,ADS,BRAND_ADS,PERKS,PERKMAX,ROOMS,SPECS,FIRMS,NEWS,NAMES,TRAITS,xpFor,UNLOCKS};
