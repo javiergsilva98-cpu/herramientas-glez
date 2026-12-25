@@ -24,7 +24,7 @@ const USES = {
   restaurante:{menu:[['salsa',1],['tomate',1.5],['verdura',2]], carne:[['carne',1.45]], dulce:[['fresa',.21],['huevos',.3]]}, supermercado:{despensa:[['salsa',.8],['mermelada',.5]], fresco:[['tomate',1.2],['verdura',1.6],['huevos',.72],['fresa',.5],['patata',2.6]]},
   bar:{tapa:[['salchicha',.35],['tomate',.25]]}, hotel:{desayuno:[['huevos',.5],['mermelada',.25]]},
 };
-const PLOTS = {A:{n:'La Huerta', x:-35.6, z:8, w:8.6, d:9, c:0}, B:{n:'La Vega', x:-25.2, z:22, w:10, d:12, c:0}, C:{n:'El Llano', x:-35.8, z:21.6, w:9, d:11.4, c:3200}, D:{n:'El Molino', x:-35.8, z:37.6, w:9, d:11, c:4200}, E:{n:'La Hoya', x:-50.6, z:21.8, w:14, d:12, c:6200}, F:{n:'Los Pinos', x:-51, z:-9.8, w:14, d:9, c:7800}};
+const PLOTS = {A:{n:'La Huerta', x:-35.6, z:8, w:8.6, d:9, c:0}, B:{n:'La Vega', x:-25.2, z:22, w:10, d:12, c:0}, C:{n:'El Llano', x:-35.8, z:21.6, w:9, d:11.4, c:1800}, D:{n:'El Molino', x:-35.8, z:37.6, w:9, d:11, c:2400}, E:{n:'La Hoya', x:-50.6, z:21.8, w:14, d:12, c:3200}, F:{n:'Los Pinos', x:-51, z:-9.8, w:14, d:9, c:4000}};
 // Puesto en la entrada de la finca. BASKET: lo que se lleva cada persona de cada cosa
 const STAND = {h0:9, h1:20, base:80, k:[1.3,1.55,1.9], pull:[1.22,1,.66], n:['Barato','Normal','Caro']}, BASKET = {brote:.3, verdura:.9, patata:1.6, tomate:1, fresa:.45, huevos:.7, carne:.5, salchicha:4, salsa:.6, mermelada:.35};
 // Un huerto pequeño da SMALL veces lo que una parcela entera, y se trabaja en la mitad de tiempo
