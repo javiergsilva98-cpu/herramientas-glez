@@ -103,13 +103,13 @@ function countryside() {
   for (const [x,z,s] of [[-57,-16,3.4],[-51.5,-18,2.6],[-45.5,-17,3],[-39,-17.6,2.4],[-58,-6,2.2]]) g.cyl(x,.03,z,s,s*.42,'#7fa354',10,s*.35);
   const pine = (x,z,s) => { t.cyl(x,.05,z,.1*s,.5*s,'#6b4a30',5); t.cyl(x,.4*s,z,.62*s,.95*s,'#3f7448',6,.18*s); t.cyl(x,1.05*s,z,.44*s,.95*s,'#4a8552',6,.02); };
   for (let i=0;i<34;i++) { const x = -59+r()*22, z = -19+r()*6; pine(x,z,.9+r()*.8); } for (let i=0;i<16;i++) pine(-59.2+r()*1.6,-3+r()*50,.8+r()*.6);
-  for (const [x,z] of [[-20.4,2],[-20.4,6],[-20.4,10],[-20.4,18],[-20.4,22],[-20.4,26],[-20.4,34],[-20.4,38],[-20.4,42],[-31,2.4],[-40.4,3],[-40.4,18],[-40.4,26],[-40.4,35],[-27.6,41.5],[-23,42.5],[-33,43.4]]) t.tree(x,z,.8+r()*.5,r()<.5?'#5f9a45':'#78a83f');
+  for (const [x,z] of [[-20.4,2],[-20.4,6],[-20.4,10],[-20.4,34],[-20.4,38],[-20.4,42],[-31,2.4],[-40.4,3],[-41.2,15],[-41.2,28.6],[-41.2,31],[-27.6,41.5],[-23,42.5],[-33,43.4]]) t.tree(x,z,.8+r()*.5,r()<.5?'#5f9a45':'#78a83f');
   // Playa salvaje
   g.box(-41,-.28,48.7,42,.3,2.6,'#efd9a2'); for (let i=0;i<9;i++) g.ball(-59+i*4.6+r()*2,-.05,48.4+r(),.35+r()*.4,'#a9a294',.7);
   scene.add(any()?g.tiles():g.mesh(),any()?t.tiles():t.mesh()); const s = new T3.Mesh(new T3.PlaneGeometry(41.7,3.4),mat.sea); s.rotation.x = -Math.PI/2; s.position.set(-40.9,-.12,50.05); scene.add(s);
 }
 // Parcelas de la finca. Las que aún no son tuyas las cultiva un vecino
-const NEIGH = {A:['#8d6b45','#7fa844',.16], B:['#94744a','#5f9a45',.22], C:['#b08d58','#e8cf6a',.34], D:['#94744a','#6fa24a',.2], E:['#a88452','#d9b13f',.3], F:['#8d6b45','#8fb552',.18]};
+const NEIGH = {A:['#8d6b45','verdura'], B:['#94744a','vid'], C:['#b08d58','trigo'], D:['#94744a','girasol'], E:['#a88452','patata'], F:['#8d6b45','maiz']};
 const plotSig = id => { const P = S.farm&&S.farm.plots[id]; return P ? [P.k?1:0,P.crop,P.g>=1?6:Math.floor(P.g*5.99),P.pest,P.w<.12?0:P.w<.45?1:2].join() : 'x'+(S.farm?1:0)+(forSale()?1:0); };
 // Lo tuyo lleva valla blanca, con la entrada abierta hacia el camino; lo ajeno, ninguna: un cartel y colores más apagados
 function fence(g,x0,z0,x1,z1,gate) { railing(g,x0,z0,x1,z0); railing(g,x0,z0,x0,z1); railing(g,x1,z0,x1,z1); const [a,b] = gate; if (a>x0) railing(g,x0,z1,a,z1); if (b<x1) railing(g,b,z1,x1,z1); }
@@ -135,11 +135,9 @@ function makePlot(id) {
   // Un huerto pequeño, con el resto de la tierra sin trabajar
   if (sm) { g.box(0,.04,0,L.w,.04,L.d,'#9fb06a'); for (let i=0;i<26;i++) { const x = (r()-.5)*L.w, z = (r()-.5)*L.d; if (Math.abs(x)<w/2+.3&&Math.abs(z)<d/2+.3) continue; g.box(x,.08,z,.16+r()*.2,.2+r()*.3,.16,r()<.3?'#c9b25a':'#7d9a4a','base',r()*2); } }
   if (P) plotFence(g,L);
-  if (!P) { const [s,c,h] = NEIGH[id].map((v,i) => i<2&&S.farm?faded(v):v); g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.66) g.box(0,.1,-d/2+i,w-.5,h,.33,c); }
-  else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a', C = P.crop&&CROPS[P.crop], dead = P.pest?.35:0, big = Math.min(1,.12+P.g*.95);
-    g.box(0,.05,0,w,.05,d,wet); for (let i=.4;i<d-.2;i+=.8) g.box(0,.1,-d/2+i,w-.5,.05,.42,new T3.Color(wet).offsetHSL(0,0,-.035).getStyle());
-    if (C) { const leaf = new T3.Color(P.crop==='trigo'&&P.g<.55?'#86b04c':C.c).lerp(new T3.Color('#a08a4a'),dead).getStyle(); if (P.crop==='trigo'||P.crop==='maiz') { const h = (P.crop==='maiz'?1.05:.55)*big; for (let i=.4;i<d-.2;i+=.8) for (let j=.5;j<w-.3;j+=1.05) g.box(-w/2+j,.12,-d/2+i,.88,h*(.85+r()*.25),.34,leaf); if (P.crop==='maiz'&&P.g>.6) for (let i=.4;i<d-.2;i+=.8) for (let j=.7;j<w-.3;j+=1.6) g.box(-w/2+j,.12+h*.6,-d/2+i+.2,.12,.3,.12,'#f0cf4e'); }
-      else for (let i=.4;i<d-.2;i+=.8) for (let j=.5;j<w-.3;j+=.95) { const s = (P.crop==='tomate'?.42:P.crop==='brote'?.24:.34)*big*(.85+r()*.3); g.box(-w/2+j,.12,-d/2+i,s*2,s*(P.crop==='tomate'?2.1:1.15),s*1.7,leaf,'base',r()*.8); if (P.g>=.8&&C.fruit&&r()<.75) g.box(-w/2+j+.1,.12+s*.7,-d/2+i+s*.86,.17,.17,.1,C.fruit); if (P.g>=1&&P.crop==='patata'&&r()<.5) g.box(-w/2+j+.3,.1,-d/2+i+.3,.2,.14,.16,'#d9b980'); } }
+  if (!P) { const fd = S.farm?faded:v => v, s = fd(NEIGH[id][0]); g.box(0,.05,0,w,.05,d,s); cropRows(g,NEIGH[id][1],w,d,r,{big:.9,tint:fd,soil:s,k:1.7}); }
+  else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a';
+    g.box(0,.05,0,w,.05,d,wet); if (P.crop) grown(g,P,w,d,r,wet,1.45); else furrows(g,w,d,wet);
     for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) g.box(x*(w/2+.12),.05,z*(d/2+.12),.12,.6,.12,'#a27a4b'); if (Sim.farm.barn(S,'riego')) for (let i=.8;i<d-.2;i+=1.6) g.box(0,.17,-d/2+i,w-.4,.04,.05,'#33434d'); }
   const m = g.mesh(P&&P.g>.3); m.position.set(L.x,0,L.z); return plotHit(m,id,L,P);
 }
@@ -396,7 +394,7 @@ const beamMesh = () => { const g = new T3.PlaneGeometry(3.6,1.9); g.rotateX(-Mat
 
 // ---------- Cielo ----------
 function skyDome() { sky = new T3.Mesh(new T3.PlaneGeometry(2,2),new T3.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{a:{value:new T3.Color()},b:{value:new T3.Color()},...U},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,1.,1.);}',fragmentShader:`uniform vec3 a,b; uniform float uT,uNight; varying vec2 v; ${NOISE} void main(){ float y=v.y*.5+.5; vec3 c=mix(b,a,smoothstep(0.,1.,y)); float n=vn(v*vec2(2.2,3.6)+vec2(uT*.03,0.))*.6+vn(v*vec2(5.,8.)+vec2(uT*.05,3.))*.4; c=mix(c,vec3(1.),smoothstep(.5,.8,n)*.35*(1.-uNight)); float s=step(.9975,h2(floor(v*vec2(190.,260.)))); c+=s*uNight*.7; gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`})); sky.renderOrder = -20; sky.frustumCulled = false; scene.add(sky); }
-const KEYS2 = [[6,'#ffb27a','#ffb877',.95,.5],[8,'#7fd0ea','#ffe2b0',1.45,.05],[13,'#5cc0ea','#fff3dc',1.72,0],[17.5,'#7cc4e0','#ffe6bc',1.5,.04],[19.6,'#ffb795','#ffc79a',1.2,.32],[21.2,'#3a3f86','#8a86e8',.5,1],[24,'#16204e','#6c84e0',.42,1],[28.6,'#16204e','#6c84e0',.42,1],[30,'#ffb27a','#ffb877',.95,.5]];
+const KEYS2 = [[6,'#ffc08a','#ffcf9a',1.25,.34],[8,'#7fd0ea','#ffe2b0',1.45,.05],[13,'#5cc0ea','#fff3dc',1.72,0],[17.5,'#7cc4e0','#ffe6bc',1.5,.04],[19.6,'#ffb795','#ffc79a',1.2,.32],[21.2,'#3a3f86','#9a96f0',.66,1],[24,'#1a2558','#7f96ee',.6,1],[28.6,'#1a2558','#7f96ee',.6,1],[30,'#ffc08a','#ffcf9a',1.25,.34]];
 
 // ---------- Modo maqueta: desenfoque de borde, brillo y viñeta ----------
 let RT = null, rA, rB, qs, qc, qm, mBlur, mBright, mFin;
@@ -405,7 +403,7 @@ function post() { const pr = ren.getPixelRatio(), w = Math.round(W*pr), h = Math
     mBlur = M_('uniform sampler2D t;uniform vec2 d;varying vec2 v;void main(){vec4 c=texture2D(t,v)*.227;c+=(texture2D(t,v+d*1.385)+texture2D(t,v-d*1.385))*.316;c+=(texture2D(t,v+d*3.231)+texture2D(t,v-d*3.231))*.07;gl_FragColor=c;}',{t:{value:null},d:{value:new T3.Vector2()}});
     mFin = M_(`uniform sampler2D t,b;uniform float uNight,am;varying vec2 v;void main(){vec3 c=texture2D(t,v).rgb,g=texture2D(b,v).rgb;float y=abs(v.y-.5)*2.;float f=smoothstep(.62,1.25,y)*am;c=mix(c,g,f);vec3 br=max(vec3(0.),g-mix(.72,.3,uNight));c+=br*mix(.4,.95,uNight);vec2 q=v-.5;c*=1.-dot(q,q)*.42;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,{t:{value:null},b:{value:null},am:{value:1},uNight:U.uNight}); }
   if (!RT||RT.width!==w||RT.height!==h) { for (const r of [RT,rA,rB]) r&&r.dispose(); RT = new T3.WebGLRenderTarget(w,h,{samples:4,type:T3.HalfFloatType}); rA = new T3.WebGLRenderTarget(w>>2,h>>2,{type:T3.HalfFloatType,depthBuffer:false}); rB = rA.clone(); }
-  const pass = (m,to) => { qm.material = m; ren.setRenderTarget(to); ren.render(qs,qc); }; ren.setRenderTarget(RT); ren.render(scene,cam); mBright.uniforms.t.value = RT.texture; pass(mBright,rA); for (let i=0;i<2;i++) { mBlur.uniforms.t.value = rA.texture; mBlur.uniforms.d.value.set((1+i)/rA.width,0); pass(mBlur,rB); mBlur.uniforms.t.value = rB.texture; mBlur.uniforms.d.value.set(0,(1+i)/rA.height); pass(mBlur,rA); } mFin.uniforms.t.value = RT.texture; mFin.uniforms.b.value = rA.texture; mFin.uniforms.am.value = Math.max(0,Math.min(1,(150-view.d)/60)); pass(mFin,null); }
+  const pass = (m,to) => { qm.material = m; ren.setRenderTarget(to); ren.render(qs,qc); }; ren.setRenderTarget(RT); ren.render(scene,cam); mBright.uniforms.t.value = RT.texture; pass(mBright,rA); for (let i=0;i<2;i++) { mBlur.uniforms.t.value = rA.texture; mBlur.uniforms.d.value.set((1+i)/rA.width,0); pass(mBlur,rB); mBlur.uniforms.t.value = rB.texture; mBlur.uniforms.d.value.set(0,(1+i)/rA.height); pass(mBlur,rA); } mFin.uniforms.t.value = RT.texture; mFin.uniforms.b.value = rA.texture; mFin.uniforms.am.value = Math.max(0,Math.min(1,(150-view.d)/60))*(W<H?.4:1); pass(mFin,null); }
 
 // ---------- Cada fotograma ----------
 function fxFrame(dt,run,h,w) {
@@ -449,24 +447,47 @@ function gambrel(g,x,y,z,w,h,d,c,rf='#6b4438') { const a = w/2, P = [[-a,0],[a,0
 function silo(g,x,z,q,h) { g.cyl(x,.05,z,q,h,'#d5dde0',12); for (let i=1;i<h*2;i++) g.cyl(x,.05+i*.5,z,q+.025,.05,'#a9b5ba',12); for (let i=0;i<4;i++) g.cyl(x,h+.05+i*q*.2,z,q*Math.cos(i*.38),q*.2,'#e0442f',12,q*Math.cos((i+1)*.38)); g.box(x+q+.05,.2,z,.05,h-.2,.2,'#7d858a'); }
 const bale = (g,x,y,z,s=1) => g.wheel(x,y+.42*s,z,.42*s,.66*s,'#e2be5a','#c99c3a');
 function railing(g,x0,z0,x1,z1,c='#fbf3e4',y=.06) { const L = Math.hypot(x1-x0,z1-z0), n = Math.max(1,Math.round(L/1.1)); for (let i=0;i<=n;i++) g.box(x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n,.09,.56,.09,c); for (const h of [.22,.42]) g.box((x0+x1)/2,y+h,(z0+z1)/2,Math.abs(x1-x0)||.05,.06,Math.abs(z1-z0)||.05,c); }
-// Cada mata según su cultivo. big: tamaño de 0,12 a 1; ripe: a punto de cosechar
-function sprout(g,c,x,z,k,big,leaf,fruit,ripe) {
-  if (c==='trigo') return g.blade(x,z,(.6+k*.16)*big,leaf,k*9,3,.11);
-  if (c==='maiz') { g.blade(x,z,(1.15+k*.2)*big,leaf,k*9,5,.05+.11*big); if (big>.65&&k>.35) g.box(x+.05,.12+.5*big,z,.08,.24,.08,'#ffd23e'); return; }
-  if (c==='tomate'||c==='girasol') { g.box(x,.08,z,.03,.85*big+.1,.03,'#a27a4b'); g.blob(x,.1+.42*big,z,.24*big+.03,leaf,1.6,k*9,6,4); }
-  else if (c==='patata') { g.blob(x,.1+.16*big,z,.3*big+.03,leaf,.75,k*9,6,4); if (big>.5&&k<.4) g.flower(x,z,'#fff',.36*big,.12); if (ripe&&k>.5) g.ball(x+.3,.14,z+.22,.09,'#d9b980',.8); }
-  else g.blob(x,.1+.13*big,z,.27*big+.03,leaf,.72,k*9,6,4);
-  if (ripe&&fruit&&k<.8) for (let i=0;i<3;i++) { const a = k*9+i*2.1, R = c==='tomate'?.24:.2; g.ball(x+Math.cos(a)*R,(c==='tomate'?.3+i*.17:.16),z+Math.sin(a)*R,.075,fruit); } }
-const CROPD = {trigo:[.33,.46], maiz:[.55,.78], tomate:[.62,.8], patata:[.7,.82], brote:[.42,.55]};
+// Cada cultivo tiene su planta y también su forma de plantarse (caballones, tutores, plástico, bancales), para que se
+// reconozca de lejos y desde el primer día. big: tamaño de 0,12 a 1; g01: lo crecido que está; ripe: a punto de cosechar.
+// Lo usan las dos versiones de la parcela; sin FX.verde, con piezas más simples y menos plantas
+const ROWS = {brote:1.45, verdura:.98, patata:1.12, trigo:.46, maiz:.82, tomate:1.3, fresa:1.3, vid:1.7, girasol:.95};
+function ridge(g,x,z,len,wd,h,c) { const a = len/2, b = wd/2, t = b*.45, q = new T3.Color(c), y = .06; g.k = KIND[c]||0; g.quad('base',[x-a,y,z+b],[x+a,y,z+b],[x+a,y+h,z+t],[x-a,y+h,z+t],[0,.7,.7],q); g.quad('base',[x+a,y,z-b],[x-a,y,z-b],[x-a,y+h,z-t],[x+a,y+h,z-t],[0,.7,-.7],q); g.quad('base',[x-a,y+h,z+t],[x+a,y+h,z+t],[x+a,y+h,z-t],[x-a,y+h,z-t],[0,1,0],q); g.k = 0; }
+function cropRows(g,c,w,d,r,o) {
+  const {big=1, g01=1, ripe=0, soil='#7a5a3a', tint=v => v, k=1} = o, rich = FX.verde, L = w-.5, x0 = -L/2, dark = lum(soil,.8).getStyle(), n = Math.max(1,Math.round((d-.3)/(ROWS[c]||.9))), step = (d-.3)/n;
+  const leafy = (x,y,z,q,sy,cl) => rich ? g.blob(x,y,z,q,cl,sy,x*7+z*3,6,4) : g.box(x,Math.max(.06,y-q*sy),z,q*1.6,q*sy*1.9,q*1.6,cl,'base',x*3), fruit = (x,y,z,q,cl) => rich ? g.ball(x,y,z,q,cl) : g.box(x,y-q*.8,z,q*1.7,q*1.7,q*1.7,cl);
+  const row = (a,f) => { for (let x=x0+a*k*.5,i=0;x<L/2-.05;x+=a*k,i++) f(x+(r()-.5)*a*.22,r(),i); }, blades = (x,z,h,cl,n,sp,y0) => rich ? g.blade(x,z,h,cl,x*5+z*9,n,sp,y0) : g.box(x,y0||.08,z,sp*2.4,h*.85,sp*2.4,cl);
+  const post = (x,z,h,cl='#a27a4b') => g.box(x,.05,z,.075,h,.075,cl);
+  for (let i=0;i<n;i++) { const z = -d/2+.15+(i+.5)*step;
+    if (c==='trigo') {                                                       // Mar de espigas, con las dos rodadas del tractor
+      if (n>9&&(i%9===4)) { g.box(0,.09,z,L,.03,.16,dark); continue; } const cl = tint(g01<.55?'#7fb04a':i%4<2?'#e9b93c':'#dca82f'); row(.33,(x,q) => { const h = (.62+q*.18)*big; blades(x,z+(q-.5)*.12,h,cl,3,.11); if (rich&&g01>.7&&q<.45) g.box(x,.05+h*.86,z,.06,.17,.06,tint('#f7d877'),'base',q*6); });
+    } else if (c==='maiz') {                                                 // Lo más alto: caña, hojas, mazorca y penacho
+      const cl = tint(i%2?'#4f8f35':'#5c9f3c'); row(.5,(x,q) => { const h = (1.75+q*.3)*big; blades(x,z,h,cl,rich?5:1,.06+.13*big); if (big>.62) { g.box(x,.05+h*.84,z,.05,.34,.05,tint('#e8c46a')); if (q>.4) g.box(x+.13,.05+h*.45,z+.08,.1,.3,.1,tint(ripe?'#ffd23e':'#b9cf5a'),'base',q); } });
+    } else if (c==='tomate') {                                               // Espaldera: postes, alambres y matas altas cargadas de rojo
+      ridge(g,0,z,L,.62,.1,dark); const m = Math.max(2,Math.round(L/2)); for (let j=0;j<=m;j++) post(x0+L*j/m,z,1.65,'#d9b27a'); for (const y of [.85,1.6]) g.box(0,y,z,L,.035,.035,'#e9dcc0');
+      row(.56,(x,q) => { const h = 1.5*big; for (let j=0;j<(rich?big>.55?3:big>.3?2:1:1);j++) leafy(x+(j%2?.08:-.06),.16+h*(rich?.17+j*.3:.45),z,(.25-j*.03)*Math.min(1,big+.25),rich?1.05:2.2*big+.3,tint(j%2?'#3f8a3a':'#347a35')); if (g01>.55) for (let j=0;j<(rich&&k<1.2?4:2);j++) fruit(x+(j%2?.17:-.15),.28+h*(.08+j*.2),z+.22+(j%2)*.03,.115,tint(ripe?'#e23a26':j%2?'#e9902f':'#a9c24a')); });
+    } else if (c==='patata') {                                               // Caballones altos, mata oscura con flor blanca y patatas al aire
+      ridge(g,0,z,L,.86,.27,soil); const cl = tint(ripe?'#a39a3f':'#3f7a40'); row(.72,(x,q) => { leafy(x,.3+.13*big,z,.3*big+.04,.72,cl); if (rich&&big>.45&&!ripe) for (let j=0;j<2;j++) g.flower(x+(j?.12:-.1),z+(q-.5)*.3,j?'#fff':'#d9c2f0',.22*big+.1,.34); if (ripe) for (let j=0;j<(rich?3:1);j++) fruit(x+(j-1)*.17+q*.1,.14+(j%2)*.03,z+.42,.115,'#ecca8c'); }); if (ripe&&rich&&i%3===1) for (const e of [-1,1]) g.blob(e*(L/2+.02),.3,z+.3,.24,'#c9a56a',1.15,i,6,4);
+    } else if (c==='fresa') {                                                // Lomos con plástico blanco y paja entre medias
+      g.box(0,.07,z+step/2,L,.04,.36,tint('#dcc27a')); ridge(g,0,z,L,.92,.2,'#eef0ea'); row(.44,(x,q,j) => { const s = j%2?.17:-.17; leafy(x,.27+.07*big,z+s,.2*big+.05,.6,tint('#3d9440')); if (rich&&g01>.35&&!ripe&&q<.6) g.flower(x+.08,z+s*1.4,'#fff',.14,.26); if (ripe) for (let e=0;e<2;e++) fruit(x+(e?.13:-.1),.25,z+(s>0?.38:e?.02:-.02),.105,'#ec2340'); });
+    } else if (c==='verdura') {                                              // Huerta a rayas: lechuga, lombarda, lechuga y puerros
+      const t = i%4; g.box(0,.09,z,L,.05,.5,dark); if (t===3) row(.27,(x,q) => { g.box(x,.1,z,.07,.18*big,.07,'#f3f5e2'); blades(x,z,(.62+q*.15)*big,tint('#3f8f7c'),rich?4:1,.07,.12); });
+      else { const [a,b] = t===1?['#6b3a78','#a565ad']:['#6fb53a','#c9ec7c']; row(.62,(x,q) => { const e = (.31+q*.05)*big+.03; leafy(x,.13+e*.2,z,e,.38,tint(a)); leafy(x,.15+e*.42,z,e*.62,.62,tint(b)); }); }
+    } else if (c==='brote') {                                                // Bancales bajos con alfombra de hoja tierna, cada uno de un color
+      g.box(0,.05,z,w-.4,.17,1.06,'#b98d5c'); g.box(0,.2,z,w-.52,.04,.94,dark); const cl = tint(['#a6dc4e','#9c3350','#5fb858'][i%3]); for (let e=-2;e<=2;e++) row(rich?.2:.5,(x,q) => blades(x,z+e*.19,(.17+q*.09)*(big*.8+.2),cl,3,.075,.22));
+    } else if (c==='vid') { const m = Math.max(2,Math.round(L/2.2)); for (let j=0;j<=m;j++) post(x0+L*j/m,z,1.05,'#8a6038'); row(.7,(x,q) => { g.box(x,.05,z,.07,.5,.07,'#6b4a30'); leafy(x,.75,z,.3,.8,tint('#6f9a3c')); if (rich) fruit(x+.1,.5,z+.2,.1,tint('#6d3a86')); }); }
+    else if (c==='girasol') row(.62,(x,q) => { const h = 1.1+q*.25; g.box(x,.05,z,.05,h,.05,tint('#5f8f3c')); leafy(x,.5,z,.17,.6,tint('#5f9a3f')); g.box(x+.06,h-.12,z+.06,.36,.36,.05,tint('#ffc52e'),'base',.78); g.box(x+.09,h-.05,z+.09,.16,.18,.05,'#5b3a20','base',.78); });
+    else row(.62,(x,q) => { leafy(x,.16+.12*big,z,.27*big,.72,tint('#5f9a45')); });
+  }
+}
+const furrows = (g,w,d,wet) => { for (let z=-d/2+.4;z<d/2-.25;z+=.8) g.box(0,.1,z,w-.4,.045,.4,lum(wet,.88).getStyle()); };
+function grown(g,P,w,d,r,wet,k) { const dead = P.pest?.5:0; cropRows(g,P.crop,w,d,r,{big:Math.min(1,.16+P.g*.92), g01:P.g, ripe:P.g>=.8, soil:wet, k, tint:v => dead?new T3.Color(v).lerp(new T3.Color('#a08a4a'),dead).getStyle():v}); }
 function plotPlus(id) {
   const L = PLOTS[id], P = S.farm&&S.farm.plots[id], g = new Build(), r = rnd(id.charCodeAt(0)*97), sm = P&&P.k, w = L.w*(sm?.62:1), d = L.d*(sm?.62:1), k = 1/Math.sqrt(DENS);
-  const fill = (c,big,leaf,fruit,ripe) => { const [a,b] = CROPD[c]||[.66,.8]; for (let z=-d/2+.4;z<d/2-.25;z+=b*k) for (let x=-w/2+.35;x<w/2-.25;x+=a*k) sprout(g,c,x+(r()-.5)*a*.4,z+(r()-.5)*.1,r(),big*(.88+r()*.2),leaf,fruit,ripe); };
   if (sm) { g.box(0,.04,0,L.w,.04,L.d,'#9fb06a'); for (let i=0;i<150*DENS;i++) { const x = (r()-.5)*L.w, z = (r()-.5)*L.d; if (Math.abs(x)<w/2+.3&&Math.abs(z)<d/2+.3) continue; if (r()<.85) g.blade(x,z,.25+r()*.4,r()<.4?'#c9b25a':'#7d9a4a',r()*9,4,.12); else g.flower(x,z,r()<.5?'#fff':'#ffc52e',.3,.06); } }
   if (P) plotFence(g,L);
-  if (!P) { const fd = S.farm?faded:v => v, s = fd(NEIGH[id][0]), c = {A:'verde',B:'verde',C:'trigo',D:'verde',E:'trigo',F:'maiz'}[id]; g.box(0,.05,0,w,.05,d,s); for (let i=.4;i<d-.2;i+=.8) g.box(0,.1,-d/2+i,w-.4,.04,.4,lum(s,.82).getStyle()); fill(c,c==='maiz'?.6:.85,fd(c==='trigo'?'#e3b440':NEIGH[id][1]),null,0); }
-  else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a', C = P.crop&&CROPS[P.crop], dead = P.pest?.5:0, big = Math.min(1,.12+P.g*.95), b = ((CROPD[P.crop]||[0,.8])[1])*k;
-    g.box(0,.05,0,w,.05,d,wet); for (let z=-d/2+.4;z<d/2-.25;z+=Math.max(.72,b)) g.box(0,.1,z,w-.4,.045,.4,new T3.Color(wet).offsetHSL(0,0,-.035).getStyle());
-    if (C) fill(P.crop,big,new T3.Color(P.crop==='trigo'&&P.g<.55?'#86b04c':P.crop==='trigo'?'#e8b83e':C.c).lerp(new T3.Color('#a08a4a'),dead).getStyle(),C.fruit,P.g>=.8);
+  if (!P) { const fd = S.farm?faded:v => v, s = fd(NEIGH[id][0]); g.box(0,.05,0,w,.05,d,s); cropRows(g,NEIGH[id][1],w,d,r,{big:.9,tint:fd,soil:s,k:k*1.15}); }
+  else { const wet = P.w<.12?'#b8996b':P.w<.45?'#9a7a50':'#7a5a3a';
+    g.box(0,.05,0,w,.05,d,wet); if (P.crop) grown(g,P,w,d,r,wet,k); else furrows(g,w,d,wet);
     if (P.pest) for (let i=0;i<14;i++) g.ball((r()-.5)*w*.9,.35+r()*.4,(r()-.5)*d*.9,.06,'#3a322c');
     for (const [x,z] of [[-1,-1],[1,-1],[-1,1],[1,1]]) g.box(x*(w/2+.12),.05,z*(d/2+.12),.12,.6,.12,'#a27a4b');
     if (Sim.farm.barn(S,'riego')) { for (let i=.8;i<d-.2;i+=1.6) { g.box(0,.17,-d/2+i,w-.4,.04,.05,'#33434d'); } for (let x=-w/2+1.2;x<w/2;x+=2.6) { g.cyl(x,.1,0,.035,.75,'#33434d',5); g.cyl(x,.85,0,.1,.06,'#5fb3d6',7); } } }
@@ -792,7 +813,7 @@ function light(h,weather) {
   const KEYS = FX.luz ? KEYS2 : KEYS1; let i = 0; while (i<KEYS.length-2 && h>=KEYS[i+1][0]) i++; const a = KEYS[i], b = KEYS[i+1], f = Math.max(0,Math.min(1,(h-a[0])/(b[0]-a[0]))), dull = weather==='lluvia' ? .55 : weather==='nubes' ? .78 : 1;
   scene.background.copy(ca.set(a[1])).lerp(cb.set(b[1]),f); if (dull<1) scene.background.lerp(cb.set(h>21||h<6.5?'#26304a':'#8b9aa3'),(1-dull)*1.2);
   sun.color.copy(ca.set(a[2])).lerp(cb.set(b[2]),f); sun.intensity = (a[3]+(b[3]-a[3])*f)*dull*1.9; night = a[4]+(b[4]-a[4])*f; hemi.intensity = 1.35-.5*night+(dull<1?.2:0); hemi.color.set(night>.6?'#8fa2e0':'#e6f3ff'); hemi.groundColor.set(night>.6?'#3a3550':'#b89a78');
-  mat.glassA.color.set('#8fc3d3').lerp(cb.set('#ffd27a'),night); mat.glassB.color.set('#7eb3c6').lerp(cb.set(night>.8?'#2c3a5c':'#ffd9a0'),night); mat.lamp.color.set('#f6f0dc').lerp(cb.set('#ffe39a'),night); mat.pool.opacity = night*.5; mat.sea.color.set('#3aa5bd').lerp(cb.set('#1c3f6b'),night); if (FX.luz) { bgA.copy(scene.background); sun.intensity *= 1.06; hemi.intensity *= night>.6?.95:.74; hemi.color.set(night>.6?'#7f8cf0':'#bfe0ff'); hemi.groundColor.set(night>.6?'#4a3a66':'#c98f62'); }
+  mat.glassA.color.set('#8fc3d3').lerp(cb.set('#ffd27a'),night); mat.glassB.color.set('#7eb3c6').lerp(cb.set(night>.8?'#2c3a5c':'#ffd9a0'),night); mat.lamp.color.set('#f6f0dc').lerp(cb.set('#ffe39a'),night); mat.pool.opacity = night*.5; mat.sea.color.set('#3aa5bd').lerp(cb.set('#1c3f6b'),night); if (FX.luz) { bgA.copy(scene.background); sun.intensity *= 1.06; hemi.intensity *= night>.6?1.3:.74+.45*night; hemi.color.set(night>.6?'#7f8cf0':'#bfe0ff'); hemi.groundColor.set(night>.6?'#4a3a66':'#c98f62'); }
 }
 
 // ---------- Arranque ----------
@@ -851,8 +872,11 @@ function pickAt(x,y) { P2.set(x/W*2-1,1-y/H*2); ray.setFromCamera(P2,cam); const
   if (S.farm&&(!id||id==='farm')) { let best = null, bd = id ? 1e9 : 22; for (const [k,a,b,c] of yardThings()) { const [u,v] = project(YARD.x+a,b,YARD.z+c), q = Math.hypot(u-x,v-y); if (q<bd) { bd = q; best = k; } } if (best&&bd<60) return 'f:'+best; } return id; }
 function plane(x,y) { P2.set(x/W*2-1,1-y/H*2); ray.setFromCamera(P2,cam); const o = ray.ray.origin, d = ray.ray.direction, t = -o.y/d.y; return [o.x+d.x*t,o.z+d.z*t]; }
 function pan(x0,y0,x1,y1) { stir(); const a = plane(x0,y0), b = plane(x1,y1); view.tx = view.x += a[0]-b[0]; view.tz = view.z += a[1]-b[1]; const x = view.tx, z = view.tz; clampView(); if (view.tx!==x) view.x = view.tx; if (view.tz!==z) view.z = view.tz; aim(); }
+// Al soltar, el mapa sigue un poco con el impulso del dedo y frena solo; al volver a tocar, se para
+function fling(vx,vy,x,y) { if (Math.hypot(vx,vy)<140) return; stir(); const m = Math.min(1,1800/Math.hypot(vx,vy))*.16, a = plane(x,y), b = plane(x+vx*m,y+vy*m); view.tx = view.x+a[0]-b[0]; view.tz = view.z+a[1]-b[1]; clampView(); }
+const hold = () => { view.tx = view.x; view.tz = view.z; view.td = view.d; };
 function zoom(f,x,y) { stir(); const a = plane(x,y); view.td *= f; clampView(); view.d = view.td; aim(); const b = plane(x,y); view.tx = view.x += a[0]-b[0]; view.tz = view.z += a[1]-b[1]; clampView(); }
 function look(id,close=true) { focus.id = id; let p; if (id==='cart') p = SPOT[(S.biz.find(b => b.type==='perritos')||{}).spot]; else if (id==='office') p = {x:22,z:19.4}; else if (id==='farm') p = {x:-30,z:15}; else if (id==='fleet') p = DEPOT; else if (id&&id[1]===':') p = AREAS[id.slice(2)]; else if (id) p = LOT[id]; if (!p) return; view.tx = p.x; view.tz = p.z; if (close) view.td = id[1]===':' ? 70 : id==='office' ? 34 : id==='farm' ? (W<H?64:56) : LOT[id]&&LOT[id].size==='L' ? 31 : W<H ? 29 : 27; clampView(); }
 const cover = (bottom,right) => { view.toff = bottom; view.tside = right; };
-return {project,vioAt,get vio() { return vio; },FX,setFX,sale,quality,set lower(f) { onLower = f; },get actors() { return {walkers,traffic}; },burst,coin,init,refresh,setGame,resize,frame,pinOf,pickAt,pan,zoom,look,cover,sendVan,view,get size() { return [W,H]; },get info() { return ren.info.render; },blur:() => { focus.id = null; }};
+return {project,vioAt,get vio() { return vio; },FX,setFX,sale,quality,set lower(f) { onLower = f; },get actors() { return {walkers,traffic}; },burst,coin,init,refresh,setGame,resize,frame,pinOf,pickAt,pan,fling,hold,zoom,look,cover,sendVan,view,get size() { return [W,H]; },get info() { return ren.info.render; },blur:() => { focus.id = null; }};
 })();

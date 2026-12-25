@@ -137,6 +137,13 @@ kbd { font:700 13px/1 Figtree,sans-serif; } #nav kbd { display:none; } .keys kbd
 .tsks h3 { margin:0 0 8px; } .tsk { margin:8px 0; } .tsk>div:first-child { display:flex; justify-content:space-between; gap:10px; align-items:baseline; margin-bottom:5px; font-size:15px; line-height:1.2; } .tsk b { min-width:0; } .tsk small,.nx small { color:var(--soft); font-size:14px; white-space:nowrap; } .nx { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; border-top:1px solid var(--line); font-size:15px; line-height:1.2; } .nx small { margin-left:8px; } .nx button { min-height:44px; padding:0 4px 0 12px; color:var(--teal); font-weight:700; }
 .job1 > .who { display:flex; align-items:flex-start; gap:12px; } .job1 .qty { font-weight:700; white-space:nowrap; color:var(--ok); } .job1 .qty.mid { color:#a45a00; } .job1 .emp .btn { min-width:0; } .job1 > .btn { width:100%; margin-top:8px; }
 
+/* Móvil: más mapa a la vista y botones a la medida del dedo */
+#jump { position:absolute; right:10px; bottom:12px; z-index:2; min-height:46px; display:flex; align-items:center; gap:7px; padding:6px 14px 6px 11px; border-radius:23px; background:#fff; color:var(--ink); font-weight:700; font-size:14px; box-shadow:0 3px 0 #0003; } #jump[hidden] { display:none; } #jump .ic { color:var(--teal); } #jump:active { translate:0 2px; box-shadow:none; }
+.gl.gmore { color:var(--soft); }
+.pin { touch-action:none; }
+@media(max-width:899px) { #view:not(:has(#jobs:not([hidden]))) #left { max-width:calc(100% - 112px); } #speed button { height:44px; } .sub2 button { min-height:42px; } .gl.more { min-height:42px; } #toasts { bottom:68px; } .open #toasts { bottom:12px; } }
+@media(min-width:380px) and (max-width:440px) { #speed button { width:39px; } #hud { column-gap:8px; } }
+
 /* Solo en la web, abierta desde la pantalla de inicio del iPhone (iOS 26 o posterior) */
 #reloj{display:none}
 @media (display-mode:standalone){
