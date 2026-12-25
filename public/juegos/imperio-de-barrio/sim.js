@@ -18,7 +18,7 @@ function newGame(now,start='granja') {
     week:{profit:0, n:0}, taxDebt:0, log:[], stats:{earned:0, served:0, best:0, days:0}, cap:2, gapEv:14, flags:{xp2:1,msr:1}, supply:null, seen:{}, pend:[], times:{k:'normal', end:6}, lastEv:[],
     era:ERA, areas:{}, jobs:{on:[], offers:[], rep:50, done:0, failed:0, next:0}, brand:null, fr:{list:[], cand:[], day:-9},
     farm:null, fleet:null, haul:{cur:{n:0,o:0,cost:0,goods:0}, days:[]}, riv:{plan:null, next:0, war:null, beat:0, poach:0}, later:[], tales:{}, taleAt:0,
-    bank:{score:50, loans:[], busts:0, paid:0}, red:0, redNews:null, ultim:0, report:null});
+    bank:{score:50, loans:[], busts:0, paid:0, log:[], v2:1}, red:0, redNews:null, ultim:0, report:null});
   for (const l of LOTS) {
     const s = START[l.id], o = S.lots[l.id] = {own:null, k:.94+R()*.12, off:0};
     if (WORN.includes(l.id)) o.worn = 1; if (s==='ruin') o.ruin = 1;
@@ -338,7 +338,7 @@ const cents = o => { for (const k in o) { o[k] = Math.round(o[k]*100)/100; if (!
 function closeBooks(S) { const C = S.books.cur; C.c1 = S.cash; cents(C.g); for (const i in C.b) { cents(C.b[i].m); cents(C.b[i].u); } S.books.days.push(C); if (S.books.days.length>7) S.books.days.shift(); S.books.cur = newDay(S); }
 // Lo que se pagará al cerrar hoy, con lo que hay ahora
 function due(S,b) { const T = TYPES[b.type], m = {}, w = b.staff.reduce((s,e) => s+e.pay,0); if (stopped(S,b)!=='obra') { m.staff = -w; if (b.mgr) m.mgr = -b.mgr.pay; if (modeCost(b)) m.fix = -modeCost(b); if (b.lot) m.bills = -b.today.sales*BILLS; } if (b.lot && S.lots[b.lot].own==='rent') m.rent = -S.lots[b.lot].rent; return m; }
-const taxNow = S => Math.max(0,S.week.profit*(.2-.024*spec(S,'fiscal')));
+const taxNow = (S,more=0) => Math.max(0,(S.week.profit+more)*(.2-.024*spec(S,'fiscal')));
 // Suma de un periodo: 'hoy', 'ayer' o 'semana'. Devuelve {g, b, days, c0, c1} con los conceptos sumados; en hoy, due aparte por negocio
 function ledger(S,when) {
   const L = when==='hoy' ? [S.books.cur] : when==='ayer' ? S.books.days.slice(-1) : S.books.days.slice(-7), o = {g:{}, b:{}, days:L.length, c0:L.length?L[0].c0:0, c1:L.length?(when==='hoy'?S.cash:L[L.length-1].c1):0}, add = (a,m) => { for (const k in m) a[k] = (a[k]||0)+m[k]; };
@@ -376,7 +376,7 @@ function dayXp(S,marks,off) {
 function closeDay(S,off) {
   let net = 0; S.stats.days++; const marks = [], turn = seasonDay(S)===0;
   for (const b of S.biz) {
-    if (stopped(S,b)!=='obra') marks.push(mark(b));
+    if (stopped(S,b)!=='obra') marks.push({...mark(b), id:b.id, busy:Math.round(b.today.busy), dry:Math.round(b.today.dry), all:Math.round(b.today.n+b.today.lost)});
     const T = TYPES[b.type], shut = stopped(S,b)==='obra';
     if (b.type==='ropa') { if (turn) { const n = Math.round(b.stock.temp); b.stock.viejo += b.stock.temp; b.stock.temp = 0; if (n>4) say(`Empieza ${SEASONS[season(S)]}: ${n} prendas de ${name(b)} han pasado de moda. En rebajas aún se venden`,'bad'); } else if (seasonLeft(S)===2&&!off) say(`En 2 días cambia la temporada. A ${name(b)} le quedan ${Math.round(b.stock.temp)} prendas de ${SEASONS[season(S)]}`); }
     if (T.theft) { let v = b.today.sales*theft(b); b.stole = 0; for (const k of ['movil','compu','acces']) { const c = T.items[k].c, n = Math.min(b.stock[k],v*(k==='compu'?.3:k==='movil'?.6:1)/c); b.stock[k] -= n; v -= n*c; b.stole += n*c; } }
@@ -397,8 +397,8 @@ function closeDay(S,off) {
   }
   let sal = 0; for (const k in S.specs) sal += S.specs[k].pay; if (sal) { money(S,-sal,'specs'); S.week.profit -= sal; net -= sal; }
   net += brandDay(S,off); jobsDay(S,off);
-  const fm = S.farm&&farm.mark(S); if (fm) marks.push(fm);
-  if (S.farm) missions(S); farm.close(S); fleetDay(S); payLoans(S);
+  const fm = S.farm&&farm.mark(S); if (fm) marks.push({...fm,id:'farm'}); S.marks = {day:day(S), L:marks};
+  if (S.farm) missions(S); farm.close(S); fleetDay(S); payLoans(S,off);
   if (++S.week.n>=7) { const k = .2-.024*spec(S,'fiscal'), tax = Math.max(0,S.week.profit*k); payTax(S,tax); S.lastTax = Math.round(tax); if (tax) say(`Impuestos de la semana: ${eur(tax)}`); S.week = {profit:0,n:0};
     for (const f of FIRMS) { const h = S.hold[f.id]; if (h && f.div) { const v = h.n*S.firms.find(x => x.id===f.id).p*f.div; money(S,v,'div'); if (v>1) say(`Dividendos de ${f.n}: ${eur(v)}`,'good'); } } }
   // El resultado del día sale del libro: ingresos menos gastos, sin obras, compras ni préstamos
@@ -577,17 +577,24 @@ function market(S) {
 // ---------- Banco ----------
 // score: historial de 0 a 100. Decide cuánto te prestan y con qué interés
 const TERMS = [10,20,30], GRADES = [[80,'Excelente'],[62,'Bueno'],[42,'Normal'],[22,'Flojo'],[0,'Malo']];
-const grade = S => GRADES.find(g => S.bank.score>=g[0])[1], trust = (S,n) => { S.bank.score = clamp(S.bank.score+n,0,100); };
+const grade = S => GRADES.find(g => S.bank.score>=g[0])[1];
+// Todo lo que mueve el historial queda apuntado en bank.log, para que se vea por qué sube o baja. Lo mismo varios días seguidos se suma en una línea
+const trust = (S,n,why) => { const B = S.bank, was = B.score; B.score = clamp(was+n,0,100); const d = B.score-was, L = B.log = B.log||[], l = L[L.length-1]; if (Math.abs(d)<.001) return; if (l&&l.t===why&&l.n*d>0) { l.n += d; l.to = day(S); } else { L.push({t:why, n:d, day:day(S), to:day(S)}); if (L.length>8) L.shift(); } };
 const debt = S => S.bank.loans.reduce((s,l) => s+l.left,0), income = S => { const a = S.log.slice(-7); return a.length ? Math.max(0,a.reduce((s,v) => s+v,0)/a.length) : 0; };
 const creditMax = S => { const k = S.bank.score, home = LOTS.reduce((s,l) => s+(S.lots[l.id].own==='buy'?value(S,l.id):0),0); return Math.floor((500+S.lvl*S.lvl*(20+k*1.2)+income(S)*(1.5+k*.075)+home*(.15+k*.004))/100)*100; };
 const loanMax = S => S.bank.loans.length>=3 ? 0 : Math.max(0,Math.floor((creditMax(S)-debt(S))/100)*100);
 const loanRate = (S,days) => (.17-.0013*S.bank.score)*(.5+days/40);
 function borrow(S,n,days=20) { if (S.bank.loans.length>=3) return {ok:false,msg:'El banco no da más de tres préstamos a la vez'}; n = Math.min(n,loanMax(S)); if (n<100) return {ok:false,msg:'El banco no te presta más por ahora'}; const total = Math.round(n*(1+loanRate(S,days))); money(S,n,'loan'); S.bank.loans.push({n, total, left:total, day:Math.ceil(total/days), days, size:Math.min(1,n/Math.max(1,creditMax(S)*.4))}); S.flags.loan = 1; return {ok:true,msg:`El banco te presta ${eur(n)}. Devuelves ${eur(Math.ceil(total/days))} al día durante ${days} días`}; }
-function settle(S,l,early) { S.bank.loans = S.bank.loans.filter(x => x!==l); S.bank.paid++; trust(S,2+(early?5:9)*l.size); say('Préstamo devuelto: mejora tu historial','good'); }
+// Reglas del historial. Cuota a tiempo: entre .4 y 1 al día, según lo grande que sea el préstamo. Devolverlo: de 3 a 10; si es pronto, en proporción a lo ya pagado, para que pedir y devolver en el acto no lo suba.
+// Sin deudas ni números rojos sube solo hasta CALM. Cuota sin dinero: MISS, una vez al día aunque haya varios préstamos. Números rojos: RED desde el segundo día, y nunca el mismo día que una cuota fallida
+const TRUST = {calm:62, day:.5, miss:-5, red:-3};
+function settle(S,l,early) { S.bank.loans = S.bank.loans.filter(x => x!==l); S.bank.paid++; trust(S,(3+7*l.size)*(early?Math.min(1,(1-l.left/l.total)*1.5):1),'Préstamo devuelto'); say('Préstamo devuelto: mejora tu historial','good'); }
 // Devolver antes ahorra la mitad del interés pendiente
 const early = l => Math.round(l.left-(l.total-l.n)*(l.left/l.total)*.5);
 function repay(S,i=0) { const l = S.bank.loans[i]; if (!l) return {ok:false,msg:''}; const c = early(l), p = l.n*l.left/l.total; if (c>S.cash) return {ok:false,msg:'No te llega el dinero'}; money(S,-p,'loanback'); money(S,p-c,'int'); settle(S,l,true); return {ok:true,msg:`Devuelves ${eur(c)}`}; }
-function payLoans(S) { let sum = 0; for (const l of [...S.bank.loans]) { const q = Math.min(l.day,l.left); if (S.cash<q) trust(S,-3); else trust(S,.25*l.size); const p = q*l.n/l.total; money(S,-p,'loanback'); money(S,p-q,'int'); l.left -= q; sum += q; if (l.left<=0) settle(S,l); } return sum; }
+function payLoans(S,off) { let sum = 0, miss = 0, ok = 0; const had = S.bank.loans.length; for (const l of [...S.bank.loans]) { const q = Math.min(l.day,l.left); if (S.cash<q) miss++; else ok = Math.max(ok,.4+.6*l.size); const p = q*l.n/l.total; money(S,-p,'loanback'); money(S,p-q,'int'); l.left -= q; sum += q; if (l.left<=0&&S.cash>=0) settle(S,l); else if (l.left<=0) { S.bank.loans = S.bank.loans.filter(x => x!==l); S.bank.paid++; } }
+  S.bank.miss = miss; if (ok&&!miss) trust(S,ok,'Cuotas pagadas a tiempo'); if (miss&&!off) { trust(S,TRUST.miss,'Cuota sin dinero para pagarla'); say('No había dinero para la cuota del banco: baja tu historial','bad'); }
+  if (!had&&S.cash>=0&&S.bank.score<TRUST.calm) trust(S,Math.min(TRUST.day,TRUST.calm-S.bank.score),'Días sin deudas ni números rojos'); return sum; }
 
 // ---------- Números rojos y quiebra ----------
 // Para cambiar las reglas basta con esta línea: días de plazo, recargo diario y con qué dinero e historial se vuelve a empezar
@@ -595,7 +602,7 @@ const BUST = {days:5, fee:.03, cash:400, score:8};
 function overdraft(S,off) {
   if (S.cash>=0) { S.red = S.ultim = 0; return; } if (off) return;      // con el juego cerrado el plazo no corre
   if (S.ultim) return bust(S);
-  S.red++; trust(S,-3); money(S,S.cash*BUST.fee,'int'); const left = BUST.days-S.red;
+  S.red++; if (S.red>1&&!S.bank.miss) { trust(S,TRUST.red,'Días en números rojos'); say('Sigues en números rojos: baja tu historial en el banco','bad'); } money(S,S.cash*BUST.fee,'int'); const left = BUST.days-S.red;
   if (left>0) S.redNews = {left}; else S.ultim = 1;       // se acabó el plazo: última oportunidad, vender deprisa y mal
 }
 // Compradores con prisa: pagan al momento y muy por debajo de lo que vale
@@ -611,7 +618,7 @@ function dropLot(S,id) { const o = S.lots[id]; o.tenant = o.offers = null; if (a
 function quickSell(S,id) {
   const q = quickOffers(S).find(x => x.id===id); if (!q || S.cash>=0) return {ok:false,msg:'Esa oferta ya no está'}; const [k,x] = id.split(':');
   if (k==='s') S.hold = {}; else if (k==='f') farm.drop(S); else if (k==='v') S.fleet = null; else if (k==='l') dropLot(S,x); else { const b = biz(S,x), o = S.lots[b.lot]; sellBiz(S,b,0); S.inbox = S.inbox.filter(e => e.biz!==x); if (o.own==='rent') { o.own = null; o.rent = 0; } }
-  money(S,q.m,k==='s'?'sharesin':k==='l'||k==='f'||k==='v'?'propin':'bizin'); S.dirty = 1; const safe = S.cash>=0; if (safe) { if (S.ultim) trust(S,-8); S.ultim = S.red = 0; S.redNews = null; } return {ok:true, safe, msg:`Vendido por ${eur(q.m)}`};
+  money(S,q.m,k==='s'?'sharesin':k==='l'||k==='f'||k==='v'?'propin':'bizin'); S.dirty = 1; const safe = S.cash>=0; if (safe) { if (S.ultim) trust(S,-8,'Venta urgente para no quebrar'); S.ultim = S.red = 0; S.redNews = null; } return {ok:true, safe, msg:`Vendido por ${eur(q.m)}`};
 }
 // ---------- Finanzas del grupo ----------
 // Media de los últimos tres días cerrados de cada negocio, más lo que no es de ninguno
@@ -637,7 +644,7 @@ function bust(S) {
   S.farm = S.fleet = null; if (S.start==='granja') { farm.heir(S); S.farm.plots.A = {...S.farm.plots.B}; }
   S.jobs.on = []; S.jobs.offers = []; S.fr.list = []; S.fr.cand = []; if (S.brand) S.brand = {...S.brand, fame:Math.min(30,S.brand.fame), gone:[]}; for (const b of S.biz) b.brand = 0;
   const n = S.biz.length-(cart(S)?1:0), owed = -S.cash+debt(S); S.biz = S.biz.filter(b => b.type==='perritos'); for (const l of LOTS) { const o = S.lots[l.id]; Object.assign(o,{own:null,tenant:null,offers:null,work:null,rent:0}); }
-  money(S,BUST.cash-S.cash,'bust'); S.later = S.later.filter(x => !x.d.bz); S.riv.war = S.riv.plan = null; S.hold = {}; S.specs = {}; S.inbox = []; S.task = null; S.bank.loans = []; S.bank.score = BUST.score; S.bank.busts++; S.ultim = 0; S.week = {profit:0,n:0}; S.red = 0; S.log = []; S.dirty = 1;
+  money(S,BUST.cash-S.cash,'bust'); S.later = S.later.filter(x => !x.d.bz); S.riv.war = S.riv.plan = null; S.hold = {}; S.specs = {}; S.inbox = []; S.task = null; S.bank.loans = []; S.bank.score = BUST.score; S.bank.log = [{t:'Quiebra', n:-1, day:day(S), to:day(S), bust:1}]; S.bank.busts++; S.ultim = 0; S.week = {profit:0,n:0}; S.red = 0; S.log = []; S.dirty = 1;
   const c = S.biz[0]; if (c) { S.me = c.id; c.mgr = null; c.staff = c.staff.slice(0,1); c.shut = 0; } else S.me = 'farm'; S.redNews = {bust:1, n, owed};
 }
 const worth = S => S.cash+portfolio(S)-debt(S)+LOTS.reduce((s,l) => s+(S.lots[l.id].own==='buy'?value(S,l.id):0),0)+S.biz.reduce((s,b) => s+TYPES[b.type].setup*.35,0)+farm.value(S)+fleetVal(S);
@@ -919,6 +926,43 @@ function makeReport(S,net,sal,xp) {
     const e = S.books.cur.b[b.id]; return {id:b.id, net:Math.round(e?sums(e.m).net:0), k, x, go, w}; }).sort((a,b) => b.w-a.w)};
 }
 
+// ---------- PROVISIONAL: qué te separa del 100 ----------
+// Lista para probar el juego, en Cuentas, Ayuda. Se quita en la versión final: este bloque, S.marks en closeDay, tipsBox y A.tip en main.js y .tip en style.css
+// Dos clases de cosas: puntos que restó la nota de ayer (cuadran con ella) y euros al día que se dejan de ganar
+const FIX = {
+  cerrado:(S,b,m) => stopped(S,b) ? ['No ha abierto','Está cerrado o en obras. Volverá a contar cuando abra.','resumen'] : m.dry>=1 ? [`No atendió a nadie: ${m.dry} se fueron por falta de género`,'Rellena ahora y pon a alguien que reponga, para que no se quede vacío.','stock'] : [`No atendió a nadie`,b.staff.length?'Mira en Resumen qué lo tiene parado.':'No tiene a nadie trabajando.',b.staff.length?'resumen':'equipo'],
+  estrellas:(S,b) => { const t = `Tiene ${b.rating.toFixed(1).replace('.',',')} estrellas y el máximo se da con 4,2`; if (b.goal>=4.2) return [t,'Ya va subiendo sola. No cambies nada y dale unos días.','resumen']; const p = b.parts; if (!p) return [t,'Atiende bien unos días y subirá.','resumen'];
+    const w = {calidad:.32*(1-p.calidad), espera:.2*.4*(1-p.espera), limpieza:.19*(1-p.limpieza), precio:.19*(1-p.precio), surtido:.1*(1-p.surtido)}, k = Object.keys(w).sort((x,y) => w[y]-w[x])[0], U = TYPES[b.type].up;
+    const F = {calidad:b.sup<1?['compras género barato: pasa a Normal','stock']:b.up.cal<5?[`la calidad. Sube la mejora «${U.cal[0]}»`,'mejoras']:['la calidad. Contrata a gente con más esmero o compra género selecto','equipo'], espera:['la rapidez. Hace falta más gente o más sitio','equipo'], limpieza:['la limpieza. Pon a alguien que limpie o limpia tú','equipo'], precio:b.tier>0?['el precio, alto para la calidad que das. Baja un nivel o mejora la calidad','resumen']:['la calidad no llega ni para el precio más bajo','mejoras'], surtido:['que falta género','stock']}[k]; return [t,`Lo que más la frena: ${F[0]}.`,F[1]]; },
+  colas:(S,b,m) => { const c = check(S,b), q = c&&c.P.find(p => p.id==='cola'); return [`${m.busy} de ${m.all} clientes se fueron por la cola`,q?q.s:'Con el equipo de ahora ya debería bastar. Si mañana sigue, contrata a alguien más.',q?q.go:'equipo']; },
+  género:(S,b,m) => [`${m.dry} de ${m.all} clientes se fueron por falta de género`,b.type==='panaderia'?'Sube la hornada y comprueba que no falte harina.':refills(b)||b.mgr?'Pasa el relleno a 2 o 3 días, o mejora el almacén si no cabe.':'Nadie repone. Rellena antes de abrir o pon a alguien que lo haga.','stock'],
+  limpieza:(S,b) => [`Cerró con la limpieza al ${Math.round(b.clean)} %`,`Con 75 % o más no resta nada. ${crew(b,'limpiar').length?'Quien limpia no da abasto: límpialo tú un rato o suma a alguien.':'Pon a alguien que limpie, o límpialo tú a media tarde.'}`,'equipo'],
+  siembra:(S,F) => { const e = farm.at(F,'campo'); return ['Tierras vacías o cosecha sin recoger',!e?S.lvl<need(S,'gente')?`Recoge y vuelve a sembrar en cuanto un huerto esté listo. Con el nivel ${need(S,'gente')} podrás contratar a alguien que lo haga.`:'Contrata a alguien para las tierras: recoge y vuelve a sembrar solo.':!F.up.tractor&&S.lvl>=need(S,'maquinas')?`${e.n} no llega a todo. Con el tractor tarda la mitad.`:!F.up.riego&&S.lvl>=need(S,'maquinas')?`${e.n} no llega a todo. Con el riego por goteo se ahorra regar.`:!F.boss?`Comprueba que cada huerto tenga elegido qué sembrar después.`:'Hay más tierra de la que da tiempo a trabajar.',!e?S.lvl<need(S,'gente')?'campos':'gente':F.up.tractor&&F.up.riego?'campos':'obras']; },
+  riego:(S,F) => ['Huertos que se quedaron sin agua',farm.at(F,'campo')?'El riego por goteo lo resuelve del todo.':'Riega antes de que se sequen. Más adelante, alguien en las tierras o el riego por goteo lo hacen solos.',farm.at(F,'campo')?'obras':'campos'],
+  puesto:(S,F) => ['El puesto de la entrada estuvo vacío',Object.values(F.keep).some(Boolean)?'Tienes cosas marcadas para no venderlas ahí. Marca alguna más.':'Guarda siempre algo que vender de 9 a 20: huevos, leche o verdura.','puesto'],
+  animales:(S,F) => ['Animales desatendidos',`Faltó pienso, o los huevos${F.cows?' o la leche':''} llegaron al tope. ${farm.at(F,'animales')?F.feedOk?'Comprueba que no falte dinero para pienso.':'Activa que el pienso se compre solo.':S.lvl<need(S,'gente')?'Recoge y echa pienso cada día.':'Alguien en Animales lo hace solo.'}`,farm.at(F,'animales')||S.lvl<need(S,'gente')?'animales':'gente'],
+};
+let tipsAt = null;
+function tips(S) {
+  const key = [S.t.toFixed(1),day(S),Math.round(S.cash/50),S.biz.length,S.seq,S.biz.map(b => b.tier+''+b.sup+b.staff.length+Object.values(b.up)).join()].join(); if (tipsAt&&tipsAt.S===S&&tipsAt.key===key) return tipsAt.v;
+  const M = S.marks, L = [], E = [], seen = {}, n = M?M.L.length:0;
+  if (M) for (const m of M.L) for (const k in m.miss) { const pts = m.miss[k]/n, o = m.id==='farm'?S.farm:biz(S,m.id); if (pts<.05||!o) continue; const [t,s,go] = FIX[k](S,o,m); seen[m.id+k] = 1; if (k==='cerrado') seen[m.id+'género'] = seen[m.id+'colas'] = 1; L.push({pts, id:m.id, k, t, s, go}); }
+  L.sort((a,b) => b.pts-a.pts);
+  const eur$ = (id,v,t,s,go,c) => { if (v>=8&&isFinite(v)) E.push({eur:v, id, t, s, go, cost:c||0}); }, pays = (c,g) => `Cuesta ${eur(c)} y se paga en ${c/g<1.5?'un día':`unos ${Math.round(c/g)} días`}.`, SAME = {cola:'colas', genero:'género', estrellas:'estrellas'};
+  for (const b of S.biz) { const c = check(S,b); if (!c) continue; for (const p of c.P) if (!p.soft&&!(SAME[p.id]&&seen[b.id+SAME[p.id]])) eur$(b.id,p.loss,p.t,p.s,p.go);
+    // La mejora que más renta, si hay dinero
+    if (!b.work&&upUsed(b)<UPTOP) { let best = null; for (const k of ['cap','amb','alm','cal']) { if (b.up[k]>=5) continue; const x = upCost(S,b,k), g = dayModel(S,{...b,up:{...b.up,[k]:b.up[k]+1}}).net-c.d.net; if (x<=S.cash&&g>8&&x/g<25&&(!best||g/x>best.g/best.x)) best = {k,x,g}; } if (best) eur$(b.id,best.g,`Te compensa la mejora «${TYPES[b.type].up[best.k][0]}»`,pays(best.x,best.g),'mejoras',best.x); } }
+  const F = S.farm; if (F) {
+    const H = farm.cap(S,'gallinero')-F.hens, C = farm.cap(S,'establo')-F.cows, hg = .5*GOODS.huevos.p-.8*FEEDP, cg = MILK*GOODS.leche.p*.9-COWEAT*FEEDP, h = Math.min(H,Math.floor(S.cash/HEN)), c = Math.min(C,Math.floor(S.cash/COW));
+    if (h>=10) eur$('farm',h*hg,`Caben ${H} gallinas más`,pays(h*HEN,h*hg),'animales',h*HEN); if (c>=1) eur$('farm',c*cg,`${C>1?`Caben ${C} vacas`:'Cabe una vaca'} más en el establo`,pays(c*COW,c*cg),'animales',c*COW);
+    if (S.lvl>=need(S,'gente')&&S.cash>400) for (const p of ['campo','puesto']) if (!farm.at(F,p)&&Object.keys(F.plots).length) { const [t,s,v] = p==='campo'?['Nadie lleva las tierras','Mientras lo haces tú, se quedan horas sin sembrar ni recoger.',POSTS.campo.pay*.8]:['Nadie cobra en el puesto','Si no llegas a tocar la moneda, se pierde la mitad de esa venta.',farm.standFlow(S,3)*11*3*.25]; eur$('farm',v,t,s,'gente'); }
+    if (S.lvl>=need(S,'maquinas')&&!F.up.tractor&&!F.work&&S.cash>=farm.buildCost(S,'tractor')) { const g = Math.max(20,Object.values(F.plots).reduce((s,P) => s+(P.k||1),0)*45), x = farm.buildCost(S,'tractor'); eur$('farm',g,'Te falta el tractor',`Un 20 % más de cosecha en la mitad de horas. ${pays(x,g)}`,'obras',x); }
+  }
+  E.sort((a,b) => b.eur-a.eur); const picks = [], used = {}; for (const e of E) { const u = used[e.id] = (used[e.id]||0)+1; if (u<=2) picks.push(e); }
+  // Hasta 5: primero lo que resta nota, y siempre sitio para dos de dinero si las hay
+  const a = L.filter(x => x.pts>=1).slice(0,Math.max(3,5-picks.length)), list = [...a,...picks.slice(0,5-a.length)], v = M ? M.L.reduce((s,m) => s+m.v,0)/n : null;
+  const out = {day:M?M.day:0, v, rest:L.filter(x => !a.includes(x)).reduce((s,x) => s+x.pts,0), lost:v===null?0:100-v, list, L, E, rows:M?M.L.filter(m => m.id==='farm'?S.farm:biz(S,m.id)).map(m => ({id:m.id, v:m.v})):[]}; tipsAt = {S,key,v:out}; return out;
+}
 // ---------- Diagnóstico: un día normal del negocio tal como está ahora ----------
 // Con las mismas fórmulas del juego, hora a hora y sin sorpresas de tiempo: sirve para saber qué falla antes de que se note en la caja
 // Lo que solo se llena dos días a la semana se mira por la media de la semana, no por el día de hoy
@@ -1219,6 +1263,8 @@ function revive(S) { if (!S.start) S.start = 'puesto'; farm.revive(S); if (S.ms&
   for (const b of S.biz) if (!b.jobs) { b.jobs = 1; for (const e of b.staff) if (!JOBS[b.type][e.role]) { const r = b.type==='perritos'||!JOBS[b.type].limpiar ? 'atender' : 'limpiar'; e.pay = Math.round(e.pay*PAYK[r]/(PAYK[e.role]||1)); e.role = r; }
     if (b.type==='perritos') while (b.staff.length<2) { const c = Object.assign(candidate(S,'perritos'),{role:'atender'}); b.staff.push(c); b.fresh2 = 1; } }
    if (S.start==='granja'&&!S.flags.xp2) { S.flags.xp2 = 1; const l = S.lvl, a = XP1[l], b = XP1[l+1]; if (b) S.xp = Math.floor(xpFor(l)+Math.max(0,Math.min(.95,(S.xp-a)/(b-a)))*(xpFor(l+1)-xpFor(l))); } S.xp = Math.max(S.xp,xpFor(S.lvl)); out.length = 0; for (const z in N.zone) if (!(z in S.zone)) S.zone[z] = 1; for (const k in N) if (!(k in S)) S[k] = N[k]; for (const l of LOTS) if (!S.lots[l.id]) S.lots[l.id] = N.lots[l.id]; const B = open({...N,biz:[]},'perritos',{spot:'plaza'}); for (const b of S.biz) { for (const k in B) if (!(k in b)) b[k] = B[k] && typeof B[k]==='object' ? JSON.parse(JSON.stringify(k==='today'?zero():B[k])) : B[k]; for (const t of [b.today,b.prev]) if (t) for (const k in zero()) if (!(k in t)) t[k] = 0; for (const k in TYPES[b.type].items) if (!(k in b.stock)) b.stock[k] = 0; }
+  // Hasta el 25 de diciembre de 2026 bajaba por un solo cierre en rojo, varias veces el mismo día y sin avisar, y casi no subía al pagar. A quien no ha quebrado se le deja en lo que le tocaría por lo que ha devuelto
+  if (!S.bank.v2) { S.bank.v2 = 1; const B = S.bank, fair = Math.min(90,50+6*B.paid+B.loans.reduce((s,l) => s+(1-l.left/l.total)*l.days*(.4+.6*l.size),0)); if (!B.busts&&fair>B.score+.5) trust(S,fair-B.score,'Revisión de tu historial'); }
   if (S.loan) { S.bank.loans.push({n:Math.round(S.loan.total/1.1), total:S.loan.total, left:S.loan.left, day:S.loan.day, days:12, size:.5}); } delete S.loan; for (const l of LOTS) { const o = S.lots[l.id]; if (o.own==='buy' && o.since===undefined) { o.since = day(S); o.plus = Math.max(0,value(S,l.id)-(o.paid||0)); } }   // lo comprado antes conserva su valor
   if (S.times.end<day(S)-20) S.times = {k:'normal', end:day(S)+3}; for (const f of N.firms) if (!S.firms.some(x => x.id===f.id)) S.firms.push(f); return S; }
 // ERA cambia solo cuando la persona pide empezar de cero: las partidas de otra era se descartan en todos sus dispositivos
@@ -1228,6 +1274,6 @@ const valid = d => !!d && d.v===1 && d.dayh===DAYH && d.era===ERA && Array.isArr
 const resting = S => { const h = hour(S); if (S.farm&&(S.me==='farm'||!S.biz.length)&&!isNight(S)) return false; return !S.biz.some(b => !stopped(S,b) && openAt(b,h)); };
 const opensAt = S => { if (S.farm&&(S.me==='farm'||!S.biz.length)) return H0; for (let i=1;i<=DAYH;i++) { const h = H0+Math.floor(S.t%DAYH+i)%DAYH; if (S.biz.some(b => stopped(S,b)!=='obra' && openAt(b,h))) return h; } return H0; };
 const farm = makeFarm({trip:(S,n,c) => { for (let i=0;i<n;i++) trip(S,0,c/n); }, shipFee:S => own$(S)?FLEET.fuel:SHIP.c, top:(S,b) => { if (S.farm.next[b.id]) restock(S,b); }, home:(S,b) => b.type==='perritos'&&S.start==='granja', money,say,eur,clamp,day,need,dayNeed,itemCost,store,held,gainXp,zero,sums,name,stopped,event:(S,e) => e.m ? didMission(S,e.m) : EV[e.id].o[e.i][2](S,null,e)});
-return {posts,jobN,freeOf,opens,assign,truckCrew,rolesOf,big,catchVio,missions,autoMissions,startMission,claimMission,weekend,when$,noiseDay,noiseFine,rooms,made,ready,lifts,theft,modeCost,storeOff,ownShop,goalsNow,goalList,goalHint,preview,TEAM,vanTrips,buyFleet,moreVan,fleetVal,fixVans,serviceVans,sellFleet,haulView,extMax,own$,feeOf,goalNow,buyTruck,dressed,farm,season,seasonDay,seasonLeft,feeDay,crowdK,leaveK,joinDay,visits,FR_BASE,brandOn,brandEff,brandK,brandParts,brandGoal,brandPts,brandGain,BRAND_MID,signOf,check,alertLevel,dayModel,need,adLvl,openCost,fixedDay,rename,cleanName,suggest,goalHint,limits,potential,temps,tempCost,callTemp,TEMPMAX,ledger,sums,taxNow,BILLS,resting,opensAt,isNight,partyOk,brandDay,frStarsGoal,areaOn,lotOn,spots,areaCost,areaLvl,areaSecs,openArea,jobMax,jobBiz,jobRoom,jobOffer,signJob,dropJob,starsOf,BRAND_COST,makeBrand,brandBiz,signCost,wearBrand,model,FR_FEE,FR_CARE,brandAdCost,brandAd,frMax,frSales,frPay,frIncome,frFee,frCands,grant,endFr,newGame,revive,valid,live,away,advance,works,out,eur,day,hour,perk,room,spec,biz,at,lotOf,place,size,slots,UPTOP,upUsed,sizeK,store,held,crew,refills,quality,unlocked,menu,machines,seats,oven,itemCost,price,street,synergy,typeAt,demand,capacity,openAt,stopped,dayNeed,restock,order,bakeUse,FEE,pool,hire,fire,train,courseCost,raise,mgrOptions,hireMgr,upCost,upSecs,upgrade,rushCost,rush,adCost,advertise,doTask,repairAll,fixPower,rentOf,value,bizValue,buyCost,deposit,minLvl,rentLot,buyLot,haggle,sellLot,reformCost,reformSecs,reform,closeBiz,expCost,expSecs,expand,tenants,letTo,evict,roomCost,roomSecs,OFFICE,OFFICE_S,buildOffice,buildRoom,specOptions,hireSpec,fireSpec,firmsOpen,commission,invested,portfolio,buyStock,sellStock,tierK,FILL,fillTo,fillList,listCost,fillAll,restockAll,LUX,luxCost,luxSecs,luxe,TERMS,grade,debt,creditMax,loanMax,loanRate,borrow,early,repay,BUST,bust,overdraft,quickOffers,quickSell,finance,risk,salePrice,branches,facing,rivalOf,rivals,styleOf,styleCost,styleNeed,setStyle,styleView,story,TALES,TALE_FACE,EV,push,worth,view,answer,diagnose,name,claim,perkOffer,choosePerk,capHours,idleK,wage,clamp,big};
+return {tips,GRADES,posts,jobN,freeOf,opens,assign,truckCrew,rolesOf,big,catchVio,missions,autoMissions,startMission,claimMission,weekend,when$,noiseDay,noiseFine,rooms,made,ready,lifts,theft,modeCost,storeOff,ownShop,goalsNow,goalList,goalHint,preview,TEAM,vanTrips,buyFleet,moreVan,fleetVal,fixVans,serviceVans,sellFleet,haulView,extMax,own$,feeOf,goalNow,buyTruck,dressed,farm,season,seasonDay,seasonLeft,feeDay,crowdK,leaveK,joinDay,visits,FR_BASE,brandOn,brandEff,brandK,brandParts,brandGoal,brandPts,brandGain,BRAND_MID,signOf,check,alertLevel,dayModel,need,adLvl,openCost,fixedDay,rename,cleanName,suggest,goalHint,limits,potential,temps,tempCost,callTemp,TEMPMAX,ledger,sums,taxNow,BILLS,resting,opensAt,isNight,partyOk,brandDay,frStarsGoal,areaOn,lotOn,spots,areaCost,areaLvl,areaSecs,openArea,jobMax,jobBiz,jobRoom,jobOffer,signJob,dropJob,starsOf,BRAND_COST,makeBrand,brandBiz,signCost,wearBrand,model,FR_FEE,FR_CARE,brandAdCost,brandAd,frMax,frSales,frPay,frIncome,frFee,frCands,grant,endFr,newGame,revive,valid,live,away,advance,works,out,eur,day,hour,perk,room,spec,biz,at,lotOf,place,size,slots,UPTOP,upUsed,sizeK,store,held,crew,refills,quality,unlocked,menu,machines,seats,oven,itemCost,price,street,synergy,typeAt,demand,capacity,openAt,stopped,dayNeed,restock,order,bakeUse,FEE,pool,hire,fire,train,courseCost,raise,mgrOptions,hireMgr,upCost,upSecs,upgrade,rushCost,rush,adCost,advertise,doTask,repairAll,fixPower,rentOf,value,bizValue,buyCost,deposit,minLvl,rentLot,buyLot,haggle,sellLot,reformCost,reformSecs,reform,closeBiz,expCost,expSecs,expand,tenants,letTo,evict,roomCost,roomSecs,OFFICE,OFFICE_S,buildOffice,buildRoom,specOptions,hireSpec,fireSpec,firmsOpen,commission,invested,portfolio,buyStock,sellStock,tierK,FILL,fillTo,fillList,listCost,fillAll,restockAll,LUX,luxCost,luxSecs,luxe,TERMS,grade,debt,creditMax,loanMax,loanRate,borrow,early,repay,BUST,bust,overdraft,quickOffers,quickSell,finance,risk,salePrice,branches,facing,rivalOf,rivals,styleOf,styleCost,styleNeed,setStyle,styleView,story,TALES,TALE_FACE,EV,push,worth,view,answer,diagnose,name,claim,perkOffer,choosePerk,capHours,idleK,wage,clamp,big};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
