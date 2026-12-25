@@ -311,7 +311,7 @@ const SPECS = {
   abogado:{n:'Abogado', d:'Compras locales más baratos y te aceptan mejor las ofertas.', e:s => `Locales un ${s*3} % más baratos, contraofertas +${s*6} %`},
   fiscal:{n:'Fiscalista', d:'Pagas menos impuestos cada semana.', e:s => `Impuestos: del 20 % al ${(20-s*2.4).toFixed(1).replace('.',',').replace(',0','')} %`},
   compras:{n:'Jefe de compras', d:'Mejores precios de proveedores y menos género estropeado.', e:s => `Género un ${(s*2.5).toString().replace('.',',')} % más barato`},
-  personal:{n:'Director de personal', d:'Mejores candidatos y un equipo más contento.', e:s => `Candidatos mejores, ánimo +${s*4}`},
+  personal:{n:'Director de personal', d:'Baja lo que pagas en sueldos en todos tus negocios y en la finca. Además, mejores candidatos y un equipo más contento.', e:s => `Sueldos un ${s*4} % más baratos, candidatos mejores, ánimo +${s*4}`},
   analista:{n:'Analista', d:'Descubre los problemas ocultos antes de comprar y afina los rumores de bolsa.', e:s => `Ve los problemas ocultos, rumores fiables al ${60+s*7} %`},
 };
 const FIRMS = [
