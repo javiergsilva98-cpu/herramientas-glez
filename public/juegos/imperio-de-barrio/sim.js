@@ -250,6 +250,7 @@ function helpers(S,b,h,dt) {
   const T = TYPES[b.type], cl = crew(b,'limpiar'), m = b.mgr;
   const sweep = JOBS[b.type].atender&&JOBS[b.type].atender.clean; if (sweep) cl.push(...crew(b,'atender'));
   if (cl.length || m) b.clean = Math.min(100, b.clean + dt*((sweep||1)*cl.reduce((s,e) => s+force(e,h)*(2+e.care), 0)/Math.sqrt(sizeK(S,b)) + (m ? 1.6+m.skill*.7 : 0)*(b.clean<80?1:0)));
+  if (b.tap>0) pour(S,b);
   if ((refills(b) || m) && S.t>(b.nextOrder||0)) { b.nextOrder = S.t+3; restock(S,b,b.fill&&!b.fill.q ? Math.max(m?1.35:1.25,FILL[b.fill.d]) : undefined,true); }
   // El gerente llama a un refuerzo si lo que se va vale más de lo que cuesta
   if (m && b.now.cap>0 && b.now.want>b.now.cap*1.3 && !temps(S,b)) { const c = tempCost(S,b), left = OPENH-(h-H0); if (c<=m.limit*1.5 && S.cash>c*4 && Math.min(left,6)*Math.min(b.now.want-b.now.cap,TYPES[b.type].rate||2)*ticket(b)*.4>c) callTemp(S,b); }
@@ -276,9 +277,11 @@ function fillList(S,b,days,auto) {
   for (const k in to) { const have = b.stock[k]+b.orders.filter(o => o.k===k).reduce((a,o) => a+o.q,0); if (have<to[k]*(auto?.6:1)) { const q = Math.min(room, Math.ceil(to[k]-have)); if (q>0) { list.push([k,q]); room -= q; } } }
   return list;
 }
+// La leche de la finca espera en el tanque de la cafetería y va pasando a la barra según se gasta
+function pour(S,b) { const have = b.stock.cafe+b.orders.filter(o => o.k==='cafe').reduce((a,o) => a+o.q,0), q = Math.min(b.tap,fillTo(S,b).cafe-have,store(S,b)-held(b)); if (q>0) { b.tap -= q; b.stock.cafe += q; } }
 const listCost = (S,b,list) => list.length ? feeOf(S)+list.reduce((s,[k,q]) => s+q*itemCost(S,b,k),0) : 0;
 function restock(S,b,days,auto) {
-  const list = fillList(S,b,days,auto); if (!list.length) return auto ? null : {ok:false, msg:'Ya tienes género para ese tiempo'};
+  if (b.tap>0) pour(S,b); const list = fillList(S,b,days,auto); if (!list.length) return auto ? null : {ok:false, msg:'Ya tienes género para ese tiempo'};
   const total = listCost(S,b,list); if (auto && total>S.cash) { const f = Math.max(0,S.cash*.8/total); for (const l of list) l[1] = Math.floor(l[1]*f); }
   return order(S,b,Object.fromEntries(list.filter(l => l[1]>0)));
 }
