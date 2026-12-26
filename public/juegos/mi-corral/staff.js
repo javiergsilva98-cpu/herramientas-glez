@@ -46,7 +46,7 @@ const Staff = k => {
     // Si ya no cabe ni en la tiendita ni en el granero, no recoge más; y si se queda cargado, lo vende a mitad de precio a un mayorista
     const useful = g => wants(S,g)||fits(S,g); if (load(w)&&!KINDS.some(g => w.pack[g]&&useful(g))) { if ((w.stuck = (w.stuck||0)+1)>12) { let n = 0; for (const g of KINDS) { n += w.pack[g]*DATA.goods[g].p*.5; w.pack[g] = 0; } gain(S,Math.round(n)); say(S,{k:'cobro', x:w.x, z:w.z, n:Math.round(n)}); w.stuck = 0; } } else w.stuck = 0;
     if (h==='hen') { if (r>0&&S.basket) a.push({x:POS.basket.x,z:POS.basket.z,b:1}); for (const e of S.eggs) if (S.t-e.t>(e.gold?60:5)&&(e.gold||r>0)) a.push({x:e.x,z:e.z,e}); }
-    else if (h==='sheep') { for (const o of S.sheep) if (o.wool>=1&&r>=most(o)) a.push({x:o.x,z:o.z,s:o}); }
+    else if (h==='sheep') { if (S.cur!=='racha') for (const o of S.sheep) if (o.wool>=1&&r>=most(o)) a.push({x:o.x,z:o.z,s:o}); }
     else if (h==='bee') { if (r>=beeOut(S)) S.bees.forEach((o,i) => { if (o.h>=1) a.push({...BEES[i],z:BEES[i].z+.95,y:o,i}); }); }
     // Los que se crían para carne: solo con el recinto lleno, el más corriente, dejando dos mayores para criar. Nunca los raros ni los jubilados
     else if (Q.mode==='raise') { const big = P.a.filter(o => o.g>=1&&!o.old), o = P.a.length>=penCap(S,h)&&big.length>2&&big.filter(o => (o.r||0)<2).sort((a,b) => (a.r||0)-(b.r||0))[0]; if (o&&r>=most(o)) a.push({x:o.x,z:o.z,c:o}); }

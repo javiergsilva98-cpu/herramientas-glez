@@ -1,9 +1,9 @@
 // Reglas de la granja, sin pantalla: se puede probar en Node. x crece hacia la derecha y z hacia quien mira.
 // Todo lo que se ve pasar (un huevo que vuela, un corazón) sale de S.ev, que la pantalla vacía en cada imagen.
 const DATA = {
-  goods:{egg:{n:'Huevos', one:'huevo', p:10}, corn:{n:'Mazorcas', one:'mazorca', p:3}, wool:{n:'Lana', one:'ovillo', p:52}, milk:{n:'Leche', one:'botella', p:26}, meat:{n:'Carne', one:'pieza', p:42}, cheese:{n:'Queso', one:'queso', p:62}, chorizo:{n:'Chorizo', one:'chorizo', p:80}, honey:{n:'Miel', one:'tarro', p:70},
+  goods:{egg:{n:'Huevos', one:'huevo', p:18}, corn:{n:'Mazorcas', one:'mazorca', p:5}, wool:{n:'Lana', one:'ovillo', p:90}, milk:{n:'Leche', one:'botella', p:33}, meat:{n:'Carne', one:'pieza', p:64}, cheese:{n:'Queso', one:'queso', p:78}, chorizo:{n:'Chorizo', one:'chorizo', p:118}, honey:{n:'Miel', one:'tarro', p:96},
     // gour: se vende en el mostrador gourmet. raw: no se vende, solo se usa
-    acorn:{n:'Bellotas', one:'bellota', p:1, raw:1}, iberico:{n:'Pata ibérica', one:'pata', p:40, raw:1}, qegg:{n:'Huevos de codorniz', one:'huevo de codorniz', p:27, gour:1}, perdiz:{n:'Perdiz', one:'perdiz', p:95, gour:1}, pavo:{n:'Pavo', one:'ración de pavo', p:95, gour:1}, buey:{n:'Carne de buey', one:'pieza de buey', p:190, gour:1}, jamon:{n:'Jamón ibérico', one:'jamón', p:260, gour:1},
+    acorn:{n:'Bellotas', one:'bellota', p:1, raw:1}, iberico:{n:'Pata ibérica', one:'pata', p:40, raw:1}, qegg:{n:'Huevos de codorniz', one:'huevo de codorniz', p:34, gour:1}, perdiz:{n:'Perdiz', one:'perdiz', p:95, gour:1}, pavo:{n:'Pavo', one:'ración de pavo', p:95, gour:1}, buey:{n:'Carne de buey', one:'pieza de buey', p:190, gour:1}, jamon:{n:'Jamón ibérico', one:'jamón', p:260, gour:1},
     gmilk:{n:'Leche de monte', one:'botella de leche de monte', p:110}},
   // Ritmo de la granja (cultivos, animales, clientes, obrador). Al principio va a 1 para no esperar; luego, a la mitad
   pace:.5, order:{max:2, wait:[120,220], stay:480, pay:2.6,
@@ -26,7 +26,7 @@ const DATA = {
   tool:{
     cesta:{n:'Cesta grande', d:'Más sitio en la espalda', v:[0,4,9,16,24,33,43], c:[60,230,900,5000,25000,90000], f:v => `+${v} cosas`},
     comedero:{n:'Comedero', d:'Cabe más maíz y vas menos veces', v:[12,24,40,60], c:[70,280,4000], f:v => `${v} mazorcas`},
-    abono:{n:'Abono', d:'El maíz crece antes', v:[32,27,23,20,17.5,15], c:[110,500,4000,20000,80000], f:v => `${v*2} s`},
+    abono:{n:'Abono', d:'El maíz crece antes', v:[44,37,31,27,23.5,20], c:[110,500,4000,20000,80000], f:v => `${v*2} s`},
     nidal:{n:'Nidales cómodos', d:'Las gallinas ponen antes', v:[17,14.5,12], c:[200,680], f:v => `${v*2} s por huevo`},
     estante:{n:'Estanterías', d:'En el granero cabe más', v:[60,80,100], c:[90,360], f:v => `${v} de cada cosa`},
   },
@@ -36,15 +36,15 @@ const DATA = {
   day:{len:360, night:80},
   nap:{long:150, wait:420}, meal:{eggs:6, long:180},
   ramas:[{n:'Ganadero', d:'Más producción', k:['animal','verde','suerte']}, {n:'Comerciante', d:'Mejores ventas', k:['labia','reclamo','trato']}, {n:'Manitas', d:'Más carga y obras baratas', k:['fuerza','piernas','obra']}],
-  sheep:{cap:6, c:n => Math.round(120*Math.pow(1.28,n)/10)*10, grow:72, wool:2, trough:16},
+  sheep:{cap:6, c:n => Math.round(120*Math.pow(1.28,n)/10)*10, grow:150, wool:2, trough:16},
   gusto:{Carmen:'egg',Paco:'corn',Lola:'wool',Manuel:'chorizo',Rosario:'honey','Julián':'corn',Pilar:'milk','Andrés':'cheese'},
   // Recintos. t: segundos hasta crecer o dar producto. eat: comida en ese tiempo. out: lo que da cada vez. land: terreno en el que está
   // mode: raise crece y de mayor va a carne; milk da producto una y otra vez; flock crece, se recoge y deja una cría
   herd:{
-    pig:{mode:'raise', land:'sur', one:'cerdo', n:'Lechón', pl:'Cerdos', open:2500, c:n => 180+n*30, cap:6, t:120, eat:5, g:'meat', out:4, pen:{x0:2.4,x1:11.6,z0:18.6,z1:24.4,gx:2.4,gz0:21.4,gz1:23.6}, trough:{x:3.3,z:20}, sell:{x:.6,z:18.4}},
-    goat:{mode:'milk', land:'sur', n:'Cabra', pl:'Cabras', open:6000, c:n => Math.round(400*Math.pow(1.25,n)/10)*10, cap:6, t:50, eat:1.5, g:'milk', out:1, pen:{x0:-12.4,x1:-3.4,z0:18.6,z1:24.4,gx:-3.4,gz0:21.4,gz1:23.6}, trough:{x:-4.3,z:20}, sell:{x:-1.9,z:18.4}},
-    cow:{mode:'milk', land:'sur', n:'Vaca', pl:'Vacas', open:22000, c:n => Math.round(1500*Math.pow(1.25,n)/10)*10, cap:5, t:66, eat:3, g:'milk', out:3, pen:{x0:2.4,x1:11.6,z0:27.2,z1:33.4,gx:2.4,gz0:30.2,gz1:32.4}, trough:{x:3.3,z:28.6}, sell:{x:.4,z:26.8}},
-    quail:{mode:'milk', act:'grab', land:'dehesa', n:'Codorniz', pl:'Codornices', open:40000, c:n => 600+n*150, cap:8, t:62, eat:1.5, g:'qegg', out:2, pen:{x0:2.4,x1:9,z0:45.8,z1:50,gx:2.4,gz0:47.9,gz1:49.4}, trough:{x:3.3,z:46.9}, sell:{x:.6,z:45.6}},
+    pig:{mode:'raise', land:'sur', one:'cerdo', n:'Lechón', pl:'Cerdos', open:2500, c:n => 180+n*30, cap:6, t:200, eat:6, g:'meat', out:4, pen:{x0:2.4,x1:11.6,z0:18.6,z1:24.4,gx:2.4,gz0:21.4,gz1:23.6}, trough:{x:3.3,z:20}, sell:{x:.6,z:18.4}},
+    goat:{mode:'milk', land:'sur', n:'Cabra', pl:'Cabras', open:6000, c:n => Math.round(400*Math.pow(1.25,n)/10)*10, cap:6, t:64, eat:1.7, g:'milk', out:1, pen:{x0:-12.4,x1:-3.4,z0:18.6,z1:24.4,gx:-3.4,gz0:21.4,gz1:23.6}, trough:{x:-4.3,z:20}, sell:{x:-1.9,z:18.4}},
+    cow:{mode:'milk', land:'sur', n:'Vaca', pl:'Vacas', open:22000, c:n => Math.round(1500*Math.pow(1.25,n)/10)*10, cap:5, t:86, eat:3.4, g:'milk', out:3, pen:{x0:2.4,x1:11.6,z0:27.2,z1:33.4,gx:2.4,gz0:30.2,gz1:32.4}, trough:{x:3.3,z:28.6}, sell:{x:.4,z:26.8}},
+    quail:{mode:'milk', act:'grab', land:'dehesa', n:'Codorniz', pl:'Codornices', open:40000, c:n => 600+n*150, cap:8, t:80, eat:1.7, g:'qegg', out:2, pen:{x0:2.4,x1:9,z0:45.8,z1:50,gx:2.4,gz0:47.9,gz1:49.4}, trough:{x:3.3,z:46.9}, sell:{x:.6,z:45.6}},
     iber:{mode:'raise', land:'dehesa', feed:'acorn', one:'cerdo ibérico', n:'Ibérico', pl:'Ibéricos', open:95000, c:n => 2500+n*400, cap:5, t:190, eat:8, g:'iberico', out:3, pen:{x0:-13.6,x1:-3.4,z0:37.8,z1:46,gx:-3.4,gz0:41,gz1:43.2}, trough:{x:-4.3,z:39.4}, sell:{x:-2.2,z:36.7}},
     perdiz:{mode:'flock', land:'dehesa', n:'Perdiz', pl:'Perdices', open:140000, c:n => 1500+n*300, cap:8, t:90, eat:3, g:'perdiz', out:1, pen:{x0:2.4,x1:9,z0:51.8,z1:56,gx:2.4,gz0:53.9,gz1:55.4}, trough:{x:3.3,z:52.9}, sell:{x:.6,z:51.8}},
     pavo:{mode:'flock', land:'dehesa', n:'Pavo', pl:'Pavos', open:190000, c:n => 2500+n*500, cap:6, t:120, eat:5, g:'pavo', out:2, pen:{x0:-11.4,x1:-3.4,z0:48.4,z1:54,gx:-3.4,gz0:51,gz1:53}, trough:{x:-4.3,z:49.8}, sell:{x:-1.9,z:48}},
@@ -78,8 +78,8 @@ const DATA = {
   oak:{t:45, out:4}, gourmet:{cap:16, slots:3, every:6.5, c:30000}, // encinas y mostrador gourmet
   // Colmenas: tarros por vez, segundos hasta llenarse y cuánto adelanta cada una el maíz
   hunger:.42, // cuánto comen de lo que marca cada animal
-  crowd:.09, // cuantas más gallinas, más tarda cada una: así no sobran huevos
-  bee:{cap:4, c:n => Math.round(350*Math.pow(1.45,n)/10)*10, t:140, out:2, boost:.07},
+  crowd:.08, // cuantas más gallinas, más tarda cada una: así no sobran huevos
+  bee:{cap:4, c:n => Math.round(350*Math.pow(1.45,n)/10)*10, t:195, out:2, boost:.07},
   // Empleados: lo que cuesta contratarlos y, por nivel, velocidad, carga, duración de cada gesto y precio de formarlos
   staff:{tienda:{n:'Rafa', job:'Dependiente', d:'Atiende la tiendita, repone desde el granero', c:220}, campo:{n:'Nico', job:'Campo', d:'Siega, siembra y guarda el maíz o lo echa al comedero más vacío', c:600}, comida:{n:'Pepa', job:'Comida', d:'Reparte el maíz del granero por todos los comederos, empezando por el más vacío', c:700}, obrador:{n:'Inés', job:'Obrador', d:'Lleva leche y carne del granero y vende el queso y el chorizo', c:1700},
     // Un cuidador por animal (h). Solo atiende al suyo: recoge, vende o guarda, y le echa de comer del granero
@@ -153,7 +153,7 @@ const Sim = (() => {
   const night = S => S.clock>=DATA.day.len, DAY = DATA.day.len+DATA.day.night;
   const pace = S => S.seen.includes('mimos') ? DATA.pace : 1;
   const cap = S => sk(S,'fuerza')+tool(S,'cesta'), load = S => sum(S.pack), coop = S => DATA.coop[S.coop], stall = S => DATA.stall[S.stall], stored = S => sum(S.barn), barnCap = S => tool(S,'estante'), vatMax = S => DATA.hold[Math.min(2,S.up.obrador)];
-  const troughCap = S => tool(S,'comedero'), basketCap = S => Math.min(S.hens.length*6,DATA.hold[S.coop]), price = (S,g) => { const h = ANIMAL[g]; return Math.max(1,Math.round(DATA.goods[g].p*DATA.price[S.price].k*(h ? 1+(mast(S,h)*DATA.mast.bonus+(['meat','gmilk'].includes(g)?0:ow(S,h,'precio')))/100 : 1))); }, layTime = S => DATA.tool.nidal.v[0]*(1+DATA.crowd*Math.max(0,S.hens.length-4))*ow(S,'hen','ritmo')/pace(S), growTime = S => tool(S,'abono')*sk(S,'verde')/pace(S)*(1-S.bees.length*ow(S,'bee','polen')/100), charm = S => 1+sk(S,'labia')/100;
+  const troughCap = S => tool(S,'comedero'), basketCap = S => Math.min(S.hens.length*6,DATA.hold[S.coop]), price = (S,g) => { const h = ANIMAL[g]; return Math.max(1,Math.round(DATA.goods[g].p*DATA.price[S.price].k*(h ? 1+(mast(S,h)*DATA.mast.bonus+(['meat','gmilk'].includes(g)?0:ow(S,h,'precio')))/100 : 1))); }, layTime = S => (pace(S)<1?35:17)*(1+DATA.crowd*Math.max(0,S.hens.length-4))*ow(S,'hen','ritmo')/pace(S), growTime = S => tool(S,'abono')*sk(S,'verde')/pace(S)*(1-S.bees.length*ow(S,'bee','polen')/100), charm = S => 1+sk(S,'labia')/100;
   const AWAY = {x:999,z:999}, hero = S => S.room ? AWAY : S.p;
   function xp(S,n) { S.xp += on(S,'xp') ? n*2 : n; while (S.xp>=DATA.need(S.lvl)) { S.xp -= DATA.need(S.lvl); S.lvl++; S.points++; S.ev.push({k:'level', n:S.lvl}); } }
   const tileAt = i => { const p = DATA.plots[i/12|0], k = i%12; return {x:p.x+(k%4)*TILE, z:p.z+(k/4|0)*TILE}; };
@@ -229,7 +229,7 @@ const Sim = (() => {
     {id:'ovejas', t:'Abre el recinto de las ovejas', n:1, v:S => S.pen, at:() => PADS.pen, r:80, x:60, card:{i:'sheep', h:'Llegan las ovejas', p:'Al sur hay un prado esperando. La primera oveja viene con el recinto. Comen maíz de su propio comedero y dan lana, lo que más se paga hasta ahora.'}},
     {id:'esquila', t:'Esquila a una oveja con mucha lana', n:1, st:'shear', at:S => S.pack.corn&&S.trough2<2 ? POS.trough2 : S.sheep.find(o => o.wool>=1)||(S.trough2<2 ? feed(S) : S.sheep[0]||POS.trough2), r:30, x:30},
     {id:'lana', t:'Vende 3 de lana en la tiendita', n:3, st:'wool', at:S => S.pack.wool ? POS.stall : S.sheep.find(o => o.wool>=1)||POS.trough2, r:60, x:40},
-    {id:'racha', t:'Esquila varias ovejas seguidas y haz racha', n:1, st:'run', at:S => S.sheep.length<3 ? PADS.sheep : S.sheep.find(o => o.wool>=1)||POS.trough2, r:80, x:40, card:{i:'wool', h:'Racha de esquila', p:'Si esquilas otra oveja antes de 12 segundos, da más lana. Espera a que haya varias pomposas y hazlas de una pasada.'}},
+    {id:'racha', t:'Esquila varias ovejas seguidas y haz racha', n:1, st:'run', at:S => S.sheep.length<3 ? PADS.sheep : S.t-S.runT<12||S.sheep.filter(o => o.wool>=1).length>1 ? S.sheep.find(o => o.wool>=1)||POS.trough2 : POS.trough2, r:80, x:40, card:{i:'wool', h:'Racha de esquila', p:'Si esquilas otra oveja antes de 12 segundos, da más lana. Espera a que haya varias pomposas y hazlas de una pasada.'}},
     {id:'g12', t:'Ten 12 gallinas', n:12, v:S => S.hens.length, at:hen, r:100, x:50},
     {id:'vende150', t:'Vende 150 cosas', n:150, st:'sold', at:sell, r:120, x:60},
     {id:'maizal3', t:'Abre el tercer maizal', n:3, v:S => S.tiles.length/12, at:() => PADS.plot2, r:120, x:60},
@@ -582,7 +582,7 @@ const Sim = (() => {
   function finishOrder(S,i) { const o = S.orders[i], ev = S.ev; gain(S,o.pay); S.st.orders++; xp(S,o.big?80:25); if (o.big) { S.points++; S.st.big++; } S.fame = Math.min(100,S.fame+5); { const h = hearts(S,o.who); S.amigo[o.who] = (S.amigo[o.who]||0)+1; const n = hearts(S,o.who); if (n>h) { const gift = 25*n*n; gain(S,gift); S.st.heart++; ev.push({k:'friend', who:o.who, n, gift}); } } S.orders[i] = null; S.ordWait[0] = Math.max(S.ordWait[0],DATA.order.wait[0]); ev.push({k:'order', big:o.big, who:o.who, n:o.pay, ...POS.crates[i]}); }
   function orders(S,dt) { if (!open.pedidos(S)||night(S)) return; 
     const O = DATA.order; S.orders.forEach((o,i) => { if (!o) return; o.t ??= S.t; if (S.t-o.t>(o.big?O.big.stay:O.stay)&&S.st.orders&&!sum(o.have)) { S.orders[i] = null; S.ordWait[0] = Math.max(S.ordWait[0],O.wait[0]); } }); // si no te interesa, al rato se retira
-    const n = S.orders.filter(Boolean).length; if (n>=(S.st.orders<2?1:O.max)||(S.ordWait[0]-=dt)>0) return; const free = [0,1,2].filter(i => !S.orders[i]), i = free[Math.floor(R()*free.length)]; const big = S.st.orders>=O.big.from&&S.gran>=O.big.gap&&!S.orders.some(o => o&&o.big)&&KINDS.filter(g => sells(S,g)).length>=O.big.kinds&&R()<O.big.odds; S.gran = big ? 0 : S.gran+1; S.orders[i] = makeOrder(S,big); S.ordWait[0] = O.wait[0]+R()*(O.wait[1]-O.wait[0]); S.ev.push({k:'neworder', i, ...POS.crates[i], who:S.orders[i].who, n:S.orders[i].pay, big}); }
+    const n = S.orders.filter(Boolean).length; if (n>=(S.st.orders<2?1:O.max)||(S.ordWait[0]-=dt*(['pedidos4','amigo'].includes(S.cur)?2:1))>0) return; const free = [0,1,2].filter(i => !S.orders[i]), i = free[Math.floor(R()*free.length)]; const big = S.st.orders>=O.big.from&&(S.gran>=O.big.gap||S.cur==='extra1'&&S.gran>=1)&&!S.orders.some(o => o&&o.big)&&KINDS.filter(g => sells(S,g)).length>=O.big.kinds&&(S.cur==='extra1'||R()<O.big.odds); S.gran = big ? 0 : S.gran+1; S.orders[i] = makeOrder(S,big); S.ordWait[0] = O.wait[0]+R()*(O.wait[1]-O.wait[0]); S.ev.push({k:'neworder', i, ...POS.crates[i], who:S.orders[i].who, n:S.orders[i].pay, big}); }
   // Solo se vende si hay alguien en el mostrador: tú o el dependiente. Devuelve quién atiende
   const COUNTER = {x0:1,x1:9.6,z0:-7.4,z1:-5.2}, atCounter = (p,S) => p.x>COUNTER.x0&&p.x<(S.gourmet?14.6:COUNTER.x1)&&p.z>COUNTER.z0&&p.z<COUNTER.z1;
   const clerk = S => { const w = S.staff.find(w => w.k==='tienda'); return !S.room&&atCounter(S.p,S) ? 'yo' : w&&atCounter(w,S) ? w : null; };
