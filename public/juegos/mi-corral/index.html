@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi corral</title>
+<meta name="description" content="Lleva tu propia granja: animales, tiendita, encargos de los vecinos y un perro que te sigue.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#8fd050">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi corral">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="Mi corral">
+<meta property="og:description" content="Lleva tu propia granja: animales, tiendita, encargos de los vecinos y un perro que te sigue.">
+<meta property="og:image" content="https://herramientas-glez.vercel.app/icons/mi-corral/icon-512.png">
+<link rel="manifest" href="/juegos/mi-corral/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/mi-corral/icon-180.png">
+<link rel="icon" type="image/png" href="/icons/mi-corral/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/juegos/mi-corral/style.css">
+</head>
+<body>
+<div id="reloj" aria-hidden="true"></div>
+<canvas id="cv"></canvas>
+<div id="pins"></div>
+<div id="pops"></div>
+<div id="stick" hidden><i></i></div>
+<div id="hud" hidden>
+  <button id="lvl" data-a="open|yo" aria-label="Tu personaje"><b id="ln">1</b><span><i id="lx"></i></span><em id="pt" hidden></em></button>
+  <div id="dia" aria-label="Hora del día"><i></i></div>
+  <div id="cash"><i data-i="coin"></i><b id="money">0</b></div>
+  <button id="gear" data-a="open|ajustes" aria-label="Ajustes"><i data-i="gear"></i></button>
+</div>
+<button id="goal" data-a="goal" hidden><i data-i="flag"></i><span><b id="gt"></b><u><s id="gb"></s></u></span><em id="gn"></em></button>
+<div id="buffs"></div>
+<nav id="nav" hidden>
+  <button data-a="open|yo"><i data-i="star"></i>Habilidades<em id="pt2" hidden></em></button>
+  <button data-a="open|tienda"><i data-i="shop"></i>Tiendita</button>
+  <button data-a="open|pedidos"><i data-i="box"></i>Pedidos</button>
+  <button data-a="open|mochila" id="bag"><i data-i="bag"></i><span id="bagn">0/8</span></button>
+</nav>
+<div id="banner" role="status"></div>
+<section id="sheet" hidden><header><h2 id="sh"></h2><button data-a="close" aria-label="Cerrar"><i data-i="x"></i></button></header><div id="sb"></div></section>
+<div id="card" hidden><div><i id="ci"></i><h2 id="ch"></h2><p id="cp"></p><div id="cx"></div><button data-a="card" id="cb">Vale</button></div></div>
+<div id="wipe"><div><i id="wi" data-i="hen"></i><h1 id="wt">Mi corral</h1><p id="wp">Abriendo la granja</p></div></div>
+<script src="/juegos/mi-corral/three.min.js"></script>
+<script src="/juegos/mi-corral/staff.js"></script>
+<script src="/juegos/mi-corral/sim.js"></script>
+<script src="/juegos/mi-corral/world.js"></script>
+<script src="/juegos/mi-corral/save.js"></script>
+<script src="/juegos/mi-corral/icons.js"></script>
+<script src="/juegos/mi-corral/despierta.js"></script>
+<script src="/juegos/mi-corral/main.js"></script>
+</body>
+</html>
