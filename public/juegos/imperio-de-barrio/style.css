@@ -144,6 +144,7 @@ kbd { font:700 13px/1 Figtree,sans-serif; } #nav kbd { display:none; } .keys kbd
 .pin { touch-action:none; }
 @media(max-width:899px) { #view:not(:has(#jobs:not([hidden]))) #left { max-width:calc(100% - 112px); } #speed button { height:44px; } .sub2 button { min-height:42px; } .gl.more { min-height:42px; } #toasts { bottom:68px; } .open #toasts { bottom:12px; } }
 @media(min-width:380px) and (max-width:440px) { #speed button { width:39px; } #hud { column-gap:8px; } }
+.ovens { display:grid; gap:10px; } .ovn>div:first-child { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px; } .ovn small { color:var(--soft); font-size:14px; font-weight:600; } .ovn .prog.done i { background:#cfe3c4; }
 
 /* Solo en la web, abierta desde la pantalla de inicio del iPhone (iOS 26 o posterior) */
 #reloj{display:none}
