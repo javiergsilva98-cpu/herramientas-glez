@@ -17,4 +17,9 @@ export const juegos: Juego[] = [
     name: "Imperio de barrio",
     description: "De la granja familiar a tu propio imperio de negocios.",
   },
+  {
+    slug: "mi-corral",
+    name: "Mi corral",
+    description: "Cuida animales, atiende la tiendita y haz crecer tu granja.",
+  },
 ];

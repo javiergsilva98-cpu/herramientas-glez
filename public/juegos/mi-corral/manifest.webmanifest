@@ -1,0 +1,13 @@
+{
+  "name": "Mi corral",
+  "short_name": "Mi corral",
+  "start_url": "/juegos/mi-corral",
+  "scope": "/juegos/mi-corral",
+  "display": "standalone",
+  "background_color": "#5dbb46",
+  "theme_color": "#8fd050",
+  "icons": [
+    { "src": "/icons/mi-corral/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/mi-corral/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
