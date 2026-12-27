@@ -2,9 +2,10 @@
 // en Mikiherramientas, con la sesión iniciada, por /api/juegos/mi-corral/partida; en el artefacto de Claude, en su base de datos.
 const Save = (() => {
   const KEY = 'mi-corral-v1', OWNER = KEY+':cuenta', API = '/api/juegos/mi-corral/partida', web = !window.claude;
-  let stashRef = null, resets = 0, foreign = false, joined = false, anon = false, send = null, busy = false, next = null, last = 0, timer = 0, onStatus = () => {};
+  let taken = false, onTaken = () => {}, base = 0, stashRef = null, resets = 0, foreign = false, joined = false, anon = false, send = null, busy = false, next = null, last = 0, timer = 0, onStatus = () => {};
   const read = k => { try { return localStorage.getItem(k); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   const local = { get() { try { return JSON.parse(read(KEY)); } catch { return null; } }, set(d) { write(KEY, JSON.stringify(d)); } };
+  const mine = new Set(); // fechas de lo que ha guardado este aparato
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
   // Las dos cargas devuelven lo guardado, null si no hay nada, y undefined si no se puede usar. Solo si dejan `send` puesto se escribe en la nube
@@ -12,9 +13,16 @@ const Save = (() => {
     const r = await fetch(API, {cache:'no-store'}); if (!r.ok) throw new Error('HTTP '+r.status);
     const s = await r.json(); anon = !s.usuario; if (anon) return undefined;
     // En un móvil compartido, lo que dejó otra cuenta no se mezcla con esta
-    const owner = read(OWNER); foreign = !!owner && owner !== s.usuario; joined = !owner; write(OWNER, s.usuario); resets = s.reinicio||0;
+    const owner = read(OWNER); foreign = !!owner && owner !== s.usuario; joined = !owner; write(OWNER, s.usuario); base = s.datos?.at||0;
+    if (foreign) { clearTimeout(timer); timer = 0; next = null; const d = read(KEY); if (d) { write(KEY+':previa', d); try { localStorage.removeItem(KEY); } catch {} } } resets = s.reinicio||0;
     send = async d => {
-      const body = JSON.stringify(d), r = await fetch(API, {method:'PUT', headers:{'content-type':'application/json'}, body, keepalive:body.length < 60000});
+      mine.add(d.at); const body = JSON.stringify(d), r = await fetch(API, {method:'PUT', headers:{'content-type':'application/json','x-partida-previa':String(base)}, body, keepalive:body.length < 60000});
+      if (r.status===409) {
+        const {datos} = await r.json(), at = datos?.at||0;
+        if (at&&mine.has(at)&&at!==base) { base = at; return send(d); } // era un guardado nuestro cuya respuesta no llegó
+        taken = true; next = null; if (datos) { write(KEY+':previa', body); local.set(datos); } onTaken(); return;
+      }
+      if (r.ok) { base = d.at; return; }
       if (!r.ok) throw new Error('HTTP '+r.status);
     };
     return s.datos;
@@ -60,6 +68,8 @@ const Save = (() => {
 
   return {
     web, pack, unpack,
+    // Avisa cuando otro aparato ha guardado después en esta cuenta
+    set onTaken(f) { onTaken = f; },
     local: () => local.get(),
     // Reinicios pedidos por esta cuenta. Lo guardado con S.reset menor se descarta en todos sus dispositivos
     get resets() { return resets; },
@@ -76,6 +86,6 @@ const Save = (() => {
     get anon() { return anon; },
     status: f => { onStatus = f; },
     async cloud() { try { const d = await (web ? webLoad() : artifactLoad()); onStatus(send ? 'cloud' : anon ? 'anon' : 'local'); return d; } catch (e) { console.warn('carga', e); onStatus('local'); return undefined; } },
-    put(d, now) { local.set(d); next = d; if (now) flush(); else if (!timer) timer = setTimeout(flush, Math.max(300, 15000-(Date.now()-last))); },
+    put(d, now) { if (taken) return; local.set(d); next = d; if (now) flush(); else if (!timer) timer = setTimeout(flush, Math.max(300, 15000-(Date.now()-last))); },
   };
 })();
