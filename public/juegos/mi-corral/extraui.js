@@ -56,7 +56,7 @@ const ExtraUI = k => {
     if (e&&(e.k==='vendedor'||e.k==='feria')&&!e.hecho&&!e.fuera) return {i:e.k==='feria'?'cinta':'cart',x:e.x,z:e.z}; if (c&&c.pj&&!c.ok&&!c.pj.fuera) return {i:'talk',x:c.pj.x,z:c.pj.z}; return null;
   }
   function senal() {
-    const q = busca(), p = q&&k.World.toScreen(q.x,1,q.z), W = innerWidth, H = innerHeight, a = 34, y0 = 160+(window.inset||0), y1 = H-150; if (!q||p.x>a&&p.x<W-a&&p.y>y0-30&&p.y<y1+30) { borde.hidden = true; return; }
+    const q = busca(), p = q&&k.World.toScreen(q.x,1,q.z), W = innerWidth, H = innerHeight, a = 34, y0 = Math.min(H/2,Math.max(150,(window.pie||0)+30)), y1 = H-150; if (!q||p.x>a&&p.x<W-a&&p.y>y0-30&&p.y<y1+30) { borde.hidden = true; return; }
     const cx = W/2, cy = (y0+y1)/2, dx = p.x-cx, dy = p.y-cy, t = Math.min(1,(W/2-a)/Math.max(1,Math.abs(dx)),(y1-y0)/2/Math.max(1,Math.abs(dy))); if (borde._i!==q.i) { borde._i = q.i; borde.innerHTML = `<b></b>${ic(q.i)}`; }
     borde.hidden = false; borde.style.transform = `translate(${cx+dx*t-22}px,${cy+dy*t-22}px)`; borde.firstChild.style.transform = `rotate(${Math.atan2(dy,dx)}rad)`;
   }
