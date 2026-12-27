@@ -130,7 +130,7 @@ const Staff = k => {
         const dx = p.x-w.x, dz = p.z-w.z, d = hyp(dx,dz), v = L(w,'v')*dt; w.go = 1; if (d<=v) { w.x = p.x; w.z = p.z; w.path.shift(); } else { w.x += dx/d*v; w.z += dz/d*v; } if (d>.01) { const a = Math.atan2(dx,dz)-w.a; w.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*10); } continue;
       }
       // De noche acaban lo que tenían entre manos y se van a descansar
-      if ((w.wait -= dt)>0) continue; if (night(S)&&!(w.k==='tienda'&&S.folk.some(f => f.s==='wait'))) { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); else w.zz = 1; continue; } w.zz = 0; const j = DATA.staff[w.k]&&DATA.staff[w.k].h ? keeper(S,w,DATA.staff[w.k].h) : PLAN[w.k](S,w); if (j) { w.home = 0; go(S,w,j); } else { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); }
+      if ((w.wait -= dt)>0) continue; if (night(S)&&!(w.k==='tienda'&&(!k.closed(S)||S.folk.some(f => f.s==='wait')))) { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); else w.zz = 1; continue; } w.zz = 0; const j = DATA.staff[w.k]&&DATA.staff[w.k].h ? keeper(S,w,DATA.staff[w.k].h) : PLAN[w.k](S,w); if (j) { w.home = 0; go(S,w,j); } else { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); }
     }
   }
   function start(w,j,quick) { if (j.begin&&!w.act) j.begin(); w.act = {k:j.k, t:0, l:j.l*quick, a:Math.atan2(j.face.x-w.x,j.face.z-w.z)}; if (hyp(j.face.x-w.x,j.face.z-w.z)<.05) w.act.a = w.a; }
