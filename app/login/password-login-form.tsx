@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getNextPath } from "@/lib/next-path";
 import { createClient } from "@/lib/supabase/client";
@@ -66,6 +67,12 @@ export function PasswordLoginForm() {
       {status === "error" && (
         <p className="text-sm text-red-600">{errorMessage}</p>
       )}
+      <Link
+        href={`/login/recuperar?next=${encodeURIComponent(next)}`}
+        className="text-center text-sm text-neutral-500 underline underline-offset-2"
+      >
+        He olvidado mi contraseña
+      </Link>
     </form>
   );
 }

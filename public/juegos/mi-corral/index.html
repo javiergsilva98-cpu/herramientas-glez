@@ -32,6 +32,7 @@
   <button id="gear" data-a="open|ajustes" aria-label="Ajustes"><i data-i="gear"></i></button>
 </div>
 <button id="goal" data-a="goal" hidden><i data-i="flag"></i><span><b id="gt"></b><u><s id="gb"></s></u></span><em id="gn"></em></button>
+<div id="how" role="status" hidden></div>
 <div id="buffs"></div>
 <nav id="nav" hidden>
   <button data-a="open|yo"><i data-i="star"></i>Habilidades<em id="pt2" hidden></em></button>
@@ -39,16 +40,22 @@
   <button data-a="open|pedidos"><i data-i="box"></i>Pedidos</button>
   <button data-a="open|mochila" id="bag"><i data-i="bag"></i><span id="bagn">0/8</span></button>
 </nav>
+<button id="deco" class="btn" data-a="open|decorar" hidden><i data-i="house"></i>Decorar</button>
+<div id="plan" hidden><div><b id="pn"></b><small id="pt3" role="status"></small></div><button class="btn alt mu" data-a="girar" hidden>Girar</button><button class="btn alt mu" data-a="tono" id="ptono" hidden>Color</button><button class="btn alt mu" data-a="aguardar" id="pguarda" hidden>Guardar</button><button class="btn alt" id="potro" data-a="otro" hidden>Otro árbol</button><button class="btn alt" data-a="planno">Cancelar</button><button class="btn" id="pok" data-a="planok">Poner aquí</button></div>
 <div id="banner" role="status"></div>
 <section id="sheet" hidden><header><h2 id="sh"></h2><button data-a="close" aria-label="Cerrar"><i data-i="x"></i></button></header><div id="sb"></div></section>
 <div id="card" hidden><div><i id="ci"></i><h2 id="ch"></h2><p id="cp"></p><div id="cx"></div><button data-a="card" id="cb">Vale</button></div></div>
 <div id="wipe"><div><i id="wi" data-i="hen"></i><h1 id="wt">Mi corral</h1><p id="wp">Abriendo la granja</p></div></div>
+<div id="otro" hidden><div><h2>Has seguido en otro aparato</h2><p>Esta granja se ha guardado después desde otro sitio. Si sigues aquí, se abre por donde la dejaste allí.</p><button class="btn big">Seguir aquí</button></div></div>
 <script src="/juegos/mi-corral/three.min.js"></script>
 <script src="/juegos/mi-corral/staff.js"></script>
+<script src="/juegos/mi-corral/casa.js"></script>
 <script src="/juegos/mi-corral/sim.js"></script>
 <script src="/juegos/mi-corral/world.js"></script>
 <script src="/juegos/mi-corral/save.js"></script>
 <script src="/juegos/mi-corral/icons.js"></script>
+<script src="/juegos/mi-corral/sonido.js"></script>
+<script src="/juegos/mi-corral/guia.js"></script>
 <script src="/juegos/mi-corral/despierta.js"></script>
 <script src="/juegos/mi-corral/main.js"></script>
 </body>
