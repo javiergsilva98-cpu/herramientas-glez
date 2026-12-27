@@ -78,7 +78,7 @@ em[id^=pt]{position:absolute;min-width:24px;height:24px;padding:0 6px;border-rad
 
 /* Círculo sin nada que pagar ahora: cuánto falta, o al máximo */
 .pin.est{font-size:14px;padding:2px 10px}.pin.est small{line-height:1.1}.pin.max{background:#fff0b8}
-.top{color:#a86f00!important;font-weight:700}.btn small{font-size:12px;font-weight:700}
+.top{color:#a86f00!important;font-weight:700}.btn small{font-size:12px;font-weight:700}.lleno{color:#b3372a}
 
 /* Reloj del día: el anillo se llena hasta que cambia */
 #dia{flex:none;width:40px;height:40px;padding:5px;border-radius:50%;background:conic-gradient(var(--sun) calc(var(--v)*1%),#efe4cd 0);box-shadow:0 3px 0 #0002}#dia i{width:30px;height:30px;padding:4px;border-radius:50%;background:var(--card)}
@@ -103,6 +103,8 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
 #plan div{flex:1 0 100%}#plan b{display:block;font-size:19px}#plan small{display:block;font-size:15px;color:#3f7d2c;font-weight:700}#plan.mal small{color:#b3372a}#plan .btn{flex:1;min-height:46px}
 #potro[hidden]{display:none}
 .btn.rojo{background:#d9503f;color:#fff;box-shadow:0 4px 0 #a83628}#pok{white-space:normal}
+.mano{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mano button{display:grid;justify-items:center;align-content:start;gap:8px;padding:16px 8px;min-height:210px;border-radius:20px;background:#fff;border:3px solid #ffc93c;box-shadow:0 5px 0 #e0a92a;text-align:center;font:inherit;color:inherit}.mano button:active{transform:translateY(4px);box-shadow:0 1px 0 #e0a92a}.mano i{width:52px;height:52px}.mano b{font-size:17px;line-height:1.1}.mano small{font-size:14px;line-height:1.25}
+.dots i.hito{outline:2px solid #ffc93c;outline-offset:1px}.row small.luego{opacity:.65}
 
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
