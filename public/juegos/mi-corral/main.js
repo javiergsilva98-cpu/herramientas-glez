@@ -170,11 +170,13 @@ const soft = {x:0,z:0}; // arranca y frena con suavidad
 // Si el aparato no llega a unas 50 imágenes por segundo, baja la calidad un paso. Si en dos pasos no mejora (ahorro de batería, por ejemplo), no sigue
 let prev = 0, sumT = 0, frames = 0, before = 0, useless = 0;
 function watch(raw) { sumT += Math.min(raw,.05); if (++frames<100) return; const m = sumT/frames; frames = sumT = 0; if (before) { useless = m>before*.93 ? useless+1 : 0; before = 0; if (useless>1) return; } if (useless<2&&m>.0195&&World.lighter()) before = m; }
+// Un fallo al dibujar no puede dejar el juego parado
+const told = new Set(); function safe(f) { try { f(); } catch (e) { if (!told.has(e.message)) { told.add(e.message); console.error(e); } } }
 function frame(t) {
   requestAnimationFrame(frame); if (!S||!ready||hidden) { prev = t; return; }
   const raw = (t-prev)/1000; prev = t; const dt = Math.min(.05,Math.max(.001,raw)), pause = busy||creating||!$('#card').hidden;
   if (!pause) { const [x,z] = steer(), k = Math.min(1,dt*(x||z?14:20)); soft.x += (x-soft.x)*k; soft.z += (z-soft.z)*k; if (!x&&!z&&Math.hypot(soft.x,soft.z)<.12) soft.x = soft.z = 0; Sim.step(S,dt,soft.x,soft.z); events(); Sonido.tick(S,dt); } else S.moving = 0;
-  const g = Sim.GOALS[S.goal], aim = creating||!g ? null : Sim.target(S); World.draw(dt,aim,creating?{spin:1}:null,teach(dt)); labels(); hud(dt);
+  const g = Sim.GOALS[S.goal], aim = creating||!g ? null : Sim.target(S); safe(() => World.draw(dt,aim,creating?{spin:1}:null,teach(dt))); safe(labels); safe(() => hud(dt));
   if (raw<.25&&!pause) watch(raw);
   if (t-lastKeep>5000) keep();
 }
@@ -186,7 +188,7 @@ async function boot() {
   World.init(cv); size(); if (document.fonts) document.fonts.ready.then(() => { for (const k in pins) pins[k].w = 0; });
   const l = valid(Save.local()), cloud = Save.cloud(); let d = l; const first = await Promise.race([cloud, wait(l?1200:7000)]); if (first!==undefined) { d = best(l,valid(first)); if (l&&d!==l&&Save.joined) Save.stash(l); }
   if (d) load(d); else { S = Sim.fresh(Date.now()); World.use(S); }
-  ready = true; begin(); World.draw(.016,null,creating?{spin:1}:null); requestAnimationFrame(frame); await wait(350); $('#wipe').classList.add('off'); busy = false;
+  ready = true; begin(); safe(() => World.draw(.016,null,creating?{spin:1}:null)); requestAnimationFrame(frame); await wait(350); $('#wipe').classList.add('off'); busy = false;
   // La copia de la cuenta puede tardar: si llega tarde y lleva más avance, se usa esa
   cloud.then(c => {
     if (first!==undefined||c===undefined) return;
