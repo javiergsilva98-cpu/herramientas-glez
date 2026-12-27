@@ -14,9 +14,9 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
   const M = {
     cama:{n:'Cama', w:2, d:2.4, h:0, fijo:1}, espejo:{n:'Espejo', w:1.2, d:.35, h:0, fijo:1}, cocina:{n:'Cocina', w:2.4, d:.9, h:0, fijo:1}, album:{n:'Álbum', w:1.8, d:.65, h:0, fijo:1},
     planta:{n:'Planta', w:.8, d:.8, c:60, h:1, f:1}, silla:{n:'Silla', w:.7, d:.7, c:80, h:1, f:1}, mesa:{n:'Mesa', w:1.4, d:1, c:140, h:2, f:1}, alfombra:{n:'Alfombra', w:2.4, d:1.6, c:180, h:2, f:1, suelo:1}, cuadro:{n:'Cuadro', w:1, d:.15, c:220, h:2, f:1, pared:1}, lampara:{n:'Lámpara', w:.6, d:.6, c:260, h:2, f:1}, cojin:{n:'Cama del perro', w:1, d:.9, c:300, h:2, f:1},
-    flores:{n:'Jarrón con flores', w:.6, d:.6, c:450, h:2, f:2}, sillon:{n:'Sillón', w:1.1, d:1, c:700, h:3, f:2}, estante:{n:'Librería', w:1.5, d:.5, c:900, h:3, f:2}, redonda:{n:'Alfombra redonda', w:2.4, d:2.4, c:1100, h:3, f:2, suelo:1}, armario:{n:'Armario', w:1.4, d:.7, c:1400, h:3, f:2}, reloj:{n:'Reloj de cuco', w:.7, d:.15, c:1800, h:3, f:2, pared:1}, baul:{n:'Baúl', w:1.1, d:.7, c:2200, h:3, f:2},
-    sofa:{n:'Sofá', w:2.2, d:1, c:6000, h:5, f:3}, chimenea:{n:'Chimenea', w:1.8, d:.7, c:9000, h:6, f:3}, tocadiscos:{n:'Tocadiscos', w:.9, d:.7, c:12000, h:5, f:3}, rueca:{n:'Rueca', w:1.2, d:.8, c:14000, h:5, f:3}, tapiz:{n:'Tapiz', w:1.6, d:.15, c:16000, h:5, f:3, pared:1},
-    comedor:{n:'Mesa de comedor', w:2.6, d:1.8, c:35000, h:7, f:4}, acuario:{n:'Acuario', w:1.6, d:.7, c:45000, h:7, f:4}, banera:{n:'Bañera', w:2, d:1.1, c:50000, h:7, f:4}, tele:{n:'Televisor', w:1.5, d:.7, c:60000, h:7, f:4},
+    flores:{n:'Jarrón con flores', w:.6, d:.6, c:450, h:2, f:2}, sillon:{n:'Sillón', w:1.1, d:1, c:700, h:3, f:2}, estante:{n:'Librería', w:1.5, d:.5, c:900, h:3, f:2}, redonda:{n:'Alfombra redonda', w:2.4, d:2.4, c:1100, h:3, f:2, suelo:1}, armario:{n:'Armario', w:1.4, d:.7, c:1400, h:3, f:2}, reloj:{n:'Reloj de cuco', w:.9, d:.15, c:1800, h:3, f:2, pared:1}, baul:{n:'Baúl', w:1.1, d:.7, c:2200, h:3, f:2},
+    sofa:{n:'Sofá', w:2.2, d:1, c:6000, h:5, f:3}, chimenea:{n:'Chimenea', w:1.8, d:.7, c:9000, h:6, f:3}, tocadiscos:{n:'Tocadiscos', w:.9, d:.7, c:12000, h:5, f:3}, rueca:{n:'Rueca', w:1.3, d:.5, c:14000, h:5, f:3}, tapiz:{n:'Tapiz', w:1.6, d:.15, c:16000, h:5, f:3, pared:1},
+    comedor:{n:'Mesa de comedor', w:2, d:1.8, c:35000, h:7, f:4}, acuario:{n:'Acuario', w:1.6, d:.7, c:45000, h:7, f:4}, banera:{n:'Bañera', w:2, d:1.1, c:50000, h:7, f:4}, tele:{n:'Televisor', w:1.5, d:.7, c:60000, h:7, f:4},
     piano:{n:'Piano', w:2, d:1.2, c:140000, h:10, f:5}, gallina:{n:'Gallina de oro', w:1, d:1, c:250000, h:12, f:5}, fuente:{n:'Fuente', w:1.8, d:1.8, c:320000, h:12, f:5},
   };
   const ALTO = ['espejo','cocina','armario','estante','chimenea'];
@@ -49,17 +49,26 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
   // ¿Cabe aquí este mueble? Devuelve por qué no, o nada. n: su número si ya estaba puesto
   function check(S,o,n=-1) {
     const R = F[S.casa.f], m = M[o.k], r = rect(o), e = .02; if (r.x0<-R.x-e||r.x1>R.x+e||r.z0<-R.z-e||r.z1>R.z+e) return 'Se sale de la casa';
-    const L = S.casa.m.filter((_,i) => i!==n); if (m.pared) return wins(S.casa.f).some(x => Math.abs(x-o.x)<.65+m.w/2) ? 'Ahí hay una ventana' : L.some(q => M[q.k].pared&&inter(rect(q),r)) ? 'Ahí ya hay algo colgado' : L.some(q => ALTO.includes(q.k)&&inter(rect(q),{...r,z1:r.z1+.4})) ? 'Lo taparía un mueble alto' : '';
-    if (ALTO.includes(o.k)&&L.some(q => M[q.k].pared&&inter({...rect(q),z1:rect(q).z1+.4},r))) return 'Taparía lo que hay colgado'; if (m.suelo) return ''; if (L.some(q => solid(q)&&inter(rect(q),r,-.02))) return 'Choca con otro mueble'; if (inter(r,{x0:-.95,x1:.95,z0:R.z-1.7,z1:R.z+1})) return 'Taparía la puerta';
-    return reach(S,[...L,o]) ? '' : 'No dejaría pasar';
+    const L = S.casa.m.filter((_,i) => i!==n); if (m.pared) return wins(S.casa.f).some(x => Math.abs(x-o.x)<.65+m.w/2) ? 'Ahí hay una ventana' : L.some(q => M[q.k].pared&&inter(rect(q),r)) ? 'Ahí ya hay algo colgado' : L.some(q => ALTO.includes(q.k)&&inter(rect(q),{...r,z1:r.z1+.4})) ? 'Lo tapa: '+M[estorbo(S,o,n).k].n.toLowerCase() : '';
+    if (ALTO.includes(o.k)&&L.some(q => M[q.k].pared&&inter({...rect(q),z1:rect(q).z1+.4},r))) return 'Taparía lo que hay colgado'; if (m.suelo) return ''; if (L.some(q => solid(q)&&inter(rect(q),r,-.02))) return 'Choca con: '+M[estorbo(S,o,n).k].n.toLowerCase(); if (inter(r,{x0:-.95,x1:.95,z0:R.z-1.7,z1:R.z+1})) return 'Taparía la puerta';
+    const no = reach(S,[...L,o]); return no ? 'No se podría llegar: '+M[no.k].n.toLowerCase() : '';
   }
+  // El mueble que no le deja sitio, para señalarlo
+  const estorbo = (S,o,n=-1) => { const m = M[o.k], r = rect(o); if (m.suelo) return null; return S.casa.m.find((q,i) => { if (i===n) return false; const p = M[q.k].pared, b = rect(q); return m.pared ? p&&inter(b,r)||ALTO.includes(q.k)&&inter(b,{...r,z1:r.z1+.4}) : p ? ALTO.includes(o.k)&&inter({...b,z1:b.z1+.4},r) : solid(q)&&inter(b,r,-.02); })||null; };
+  // Si no cabe por poco, el hueco más cercano. Lo colgado solo se mueve a los lados
+  const VUELTA = []; for (let x=-6;x<=6;x++) for (let z=-6;z<=6;z++) if (x||z) VUELTA.push([x/4,z/4,Math.hypot(x,z)]); VUELTA.sort((a,b) => a[2]-b[2]); const LADOS = [...Array(40)].map((_,i) => [(i%2?-1:1)*(1+(i>>1))/4,0,0]);
+  function hueco(S,o,n=-1) { let caros = 0; for (const [x,z,d] of M[o.k].pared ? LADOS : VUELTA) { if (d>6.1) continue; const q = snap(S,{...o,x:o.x+x,z:o.z+z}), no = check(S,q,n); if (!no) return q; if (no.startsWith('No se')&&++caros>25) return null; } return null; }
   // Se camina desde la puerta y hay que llegar a la cama, la cocina, el espejo y el álbum
-  function reach(S,L) {
+  function malla(S,L) {
     const R = F[S.casa.f], q = .2, nx = Math.floor((R.x-.4)*2/q)+1, nz = Math.floor((R.z*2-.6)/q)+1, X = i => -R.x+.4+i*q, Z = j => -R.z+.4+j*q, B = L.filter(solid).map(rect), seen = new Uint8Array(nx*nz);
     const free = (i,j) => { const x = X(i), z = Z(j); for (const b of B) { const dx = x-Math.max(b.x0,Math.min(b.x1,x)), dz = z-Math.max(b.z0,Math.min(b.z1,z)); if (dx*dx+dz*dz<.17) return false; } return true; };
     const s = [[Math.round((R.x-.4)/q),nz-4]]; seen[s[0][0]+s[0][1]*nx] = 1; while (s.length) { const [i,j] = s.pop(); for (const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]) if (a>=0&&b>=0&&a<nx&&b<nz&&!seen[a+b*nx]&&free(a,b)) { seen[a+b*nx] = 1; s.push([a,b]); } }
-    return L.filter(o => M[o.k].fijo).every(o => { const p = front(o); for (let i=0;i<nx;i++) for (let j=0;j<nz;j++) if (seen[i+j*nx]&&(X(i)-p.x)**2+(Z(j)-p.z)**2<.2) return true; return false; });
+    const L2 = []; for (let i=0;i<nx;i++) for (let j=0;j<nz;j++) if (seen[i+j*nx]) L2.push({x:X(i),z:Z(j)}); return L2;
   }
+  // Devuelve el primero al que no se podría llegar, o nada
+  function reach(S,L) { const C = malla(S,L); return L.filter(o => M[o.k].fijo).find(o => { const p = front(o); return !C.some(q => (q.x-p.x)**2+(q.z-p.z)**2<.2); }); }
+  // Si un mueble se pone encima de alguien, se aparta al sitio libre más cercano
+  function aparta(S,p) { const C = malla(S,S.casa.m), d = q => (q.x-p.x)**2+(q.z-p.z)**2; if (!C.length) return; const q = C.reduce((a,b) => d(b)<d(a) ? b : a); if (d(q)>.03) { p.x = q.x; p.z = q.z; } }
   // Lleva un punto cualquiera al hueco de la rejilla más cercano. Lo que se cuelga va siempre al fondo
   function snap(S,o) { const R = F[S.casa.f], [w,d] = size(o), g = v => Math.round(v*4)/4, lim = (v,a) => Math.max(-a,Math.min(a,v)); o.x = lim(g(o.x),R.x-w/2); o.z = M[o.k].pared ? -R.z+.08 : lim(g(o.z),R.z-d/2); if (M[o.k].pared) o.r = 0; return o; }
   // Primer sitio libre, cerca de donde estás
@@ -92,7 +101,7 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
     baul(b,c) { b.box(1.1,.45,.7,0,0,0,c,{r:.06,dark:.15}); b.box(1.14,.28,.74,0,.44,0,c,{r:.14}); for (const s of [-1,1]) b.box(.1,.74,.77,s*.35,0,0,W3,{r:.03}); b.box(.18,.2,.06,0,.38,.37,'#ffd84a',{r:.03}); },
     sofa(b,c) { b.box(2.2,.45,1,0,.06,0,c,{r:.12,dark:.15}); b.box(2.2,1,.3,0,.1,-.35,c,{r:.13}); for (const s of [-1,1]) { b.box(.26,.62,.95,s*.97,.1,.02,c,{r:.12}); b.box(.8,.16,.65,s*.42,.48,.12,CR,{r:.08}); } b.box(.42,.42,.16,-.6,.62,-.08,'#ffc64d',{r:.08,rx:-.2}); },
     chimenea(b,c) { b.box(1.8,1.2,.6,0,0,0,'#b7ada0',{r:.05}); for (let i=0;i<9;i++) b.ball(.17,-.75+(i%3)*.75,.2+(i/3|0)*.4,.29,['#a39a8d','#c9c2b6'][i%2],{lod:1,sz:.25,sx:1.3}); b.box(.9,.75,.08,0,.05,.3,'#2f2320',{r:.06}); b.box(1.95,.14,.75,0,1.2,.02,W1,{r:.04}); b.box(1,1.6,.45,0,1.3,-.08,'#c9c2b6',{r:.05}); for (const s of [-1,1]) b.cyl(.07,.07,.5,s*.12,.02,.36,W3,{n:8,rz:1.2*s}); b.ball(.2,0,.32,.36,'#ff8a2a',{lod:1,sy:1.4,sz:.4}); b.ball(.12,.02,.3,.42,'#ffd84a',{lod:1,sy:1.4,sz:.4}); b.cyl(.09,.07,.2,-.6,1.34,.05,c); b.cyl(.09,.07,.2,.6,1.34,.05,c); },
-    tocadiscos(b,c) { b.box(.9,.7,.65,0,0,0,W1,{r:.05}); b.box(.75,.45,.04,0,.12,.32,c,{r:.03}); b.box(.8,.14,.6,0,.7,0,CR,{r:.04}); b.cyl(.24,.24,.03,-.08,.84,0,'#2f2320'); b.cyl(.08,.08,.035,-.08,.84,0,c); b.cyl(.06,.34,.4,.28,1.1,-.1,'#ffc64d',{n:16,rz:-.7}); b.cyl(.04,.04,.35,.2,.84,-.14,'#ffc64d'); },
+    tocadiscos(b,c) { b.box(.9,.7,.65,0,0,0,W1,{r:.05}); b.box(.75,.45,.04,0,.12,.32,c,{r:.03}); b.box(.8,.14,.6,0,.7,0,CR,{r:.04}); b.cyl(.24,.24,.03,-.08,.84,0,'#2f2320'); b.cyl(.08,.08,.035,-.08,.84,0,c); b.cyl(.06,.3,.36,.12,1.1,-.02,'#ffc64d',{n:16,rz:-.5}); b.cyl(.04,.04,.35,.08,.84,-.06,'#ffc64d'); },
     rueca(b,c) { b.box(1.1,.1,.3,0,.4,0,W1,{r:.03}); for (const s of [-1,1]) for (const q of [-1,1]) b.box(.07,.42,.07,s*.45,0,q*.2,W3,{r:.02}); b.cyl(.48,.48,.07,-.22,.92,0,W2,{n:20,rx:Math.PI/2}); b.cyl(.36,.36,.09,-.22,.92,0,CR,{n:20,rx:Math.PI/2}); b.box(.07,.75,.07,.4,.45,0,W3,{r:.02}); b.ball(.2,.4,1.25,0,c,{lod:1,sy:1.3}); },
     tapiz(b,c) { b.cyl(.04,.04,1.6,0,1.55,0,'#ffc64d',{n:8,rz:Math.PI/2}); b.box(1.4,1.35,.05,0,1,0,c,{r:.02}); b.box(1.2,1.1,.07,0,1.12,0,CR,{r:.02}); b.ball(.26,-.05,1.6,.04,'#ffffff',{lod:1,sz:.2}); b.ball(.13,.2,1.78,.05,'#3b2a20',{lod:1,sz:.3}); b.box(1.2,.24,.08,0,1.14,0,'#7bc558',{r:.02}); for (let i=0;i<7;i++) b.box(.06,.14,.04,-.6+i*.2,.88,0,'#ffc64d',{r:.01}); },
     comedor(b,c) { legs(b,1.7,.85,.7,W1,.14); b.box(1.9,.12,1,0,.7,0,W2,{r:.05}); b.box(.6,.02,1.02,0,.82,0,c,{r:.01}); b.cyl(.16,.12,.2,0,.83,0,'#ffffff'); b.ball(.18,0,1.12,0,'#ff7fa5',{lod:1}); for (const x of [-.55,.55]) for (const s of [-1,1]) { b.cyl(.14,.14,.03,x,.83,s*.3,'#ffffff'); b.box(.45,.08,.4,x,.42,s*.66,c,{r:.03}); b.box(.45,.6,.07,x,.42,s*.85,W1,{r:.04}); for (const t of [-1,1]) b.box(.06,.42,.06,x+t*.18,0,s*.8,W1); } },
@@ -103,6 +112,6 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
     gallina(b,c) { b.cyl(.45,.5,.4,0,0,0,'#b7ada0',{n:20}); b.cyl(.48,.48,.06,0,.38,0,c,{n:20}); const g = '#ffcc33'; b.ball(.34,0,.82,-.04,g,{sz:1.15}); b.ball(.2,0,1.2,.2,g); b.ball(.17,0,1,-.42,g,{lod:1,sy:1.4,sz:.6}); b.ball(.07,0,1.42,.2,'#ffe58a',{lod:1,sy:1.3}); b.ball(.06,0,1.17,.42,'#e8a52a',{lod:1,sz:1.4}); },
     fuente(b,c) { b.cyl(.9,.82,.4,0,0,0,'#d8d0c4',{n:26}); b.cyl(.76,.76,.03,0,.39,0,'#8fd6ee',{n:26}); b.cyl(.14,.2,.7,0,.35,0,'#d8d0c4',{n:14}); b.cyl(.45,.2,.2,0,1,0,'#d8d0c4',{n:20}); b.cyl(.38,.38,.03,0,1.18,0,'#8fd6ee',{n:20}); b.ball(.14,0,1.36,0,c,{lod:1,sy:1.3}); for (let i=0;i<6;i++) { const a = i*1.047; b.ball(.05,Math.cos(a)*.52,.85,Math.sin(a)*.52,'#cdeef6',{lod:1,sy:3}); } },
   };
-  return {F, M, P, TONO, NEW, FIJOS, DIB, wake, use, rects, rect, check, snap, first, grow, hogar, at, front, wins, solid};
+  return {estorbo, hueco, aparta, F, M, P, TONO, NEW, FIJOS, DIB, wake, use, rects, rect, check, snap, first, grow, hogar, at, front, wins, solid};
 })();
 if (typeof module!=='undefined') module.exports = globalThis.Casa;

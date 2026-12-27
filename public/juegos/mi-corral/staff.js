@@ -145,10 +145,21 @@ const Staff = k => {
   }
   const REST = {get campo() { return rel(DATA.plots[0],5.2,2.8); }, tienda:{x:5.4,z:-6.7}, repone:{x:7,z:-6.7}, repone2:{x:3.4,z:-6.7}, comida:{x:-4.4,z:16.6}, get obrador() { return rel(DOOR.obrador,2,1.1); }};
 
+  // Cuánto trabaja cada uno. De lo último que ha hecho de día (unos dos minutos): b, parte del tiempo ocupado; p, parado porque algo se lo impide (ahí formar no ayuda); m, qué se lo impide; n, segundos medidos
+  const MIDE = 120, trabajo = w => w.tr ||= {b:0,p:0,n:0,m:''}, espera = (S,q) => S.folk.some(f => f.s==='wait'&&(!q||S.shop[f.g]>0));
+  function mide(S,w,dt) { const o = trabajo(w), b = w.act||w.job&&!w.job.rest||w.k==='tienda'&&espera(S,1) ? 1 : 0, a = dt/Math.min(MIDE,o.n += dt), p = !b&&w.pega ? 1 : 0; o.b += (b-o.b)*a; o.p += (p-o.p)*a; if (p) o.m = w.pega; if (o.n>1e6) o.n = 1e6; }
+  // Por qué no tiene nada que hacer. Vacío si solo es que va al día
+  function pega(S,w) {
+    const D = DATA.staff[w.k]; if (!D) return ''; const G = g => DATA.goods[g].n.toLowerCase(), lleno = 'Granero y tiendita llenos', full = g => !wants(S,g)&&!fits(S,g);
+    if (D.f) { const s = k.fab.FAB&&S.fab[D.f], need = k.fab.recOf(S,D.f).in, g = k.fab.lack(S,D.f); if (KINDS.some(g => w.pack[g]&&full(g))) return lleno; return g&&spare(S,g)<Math.min(need[g],DATA.fab[D.f].hang?1:need[g])&&!s.hang.length ? `Le falta género: ${G(g)}` : ''; }
+    if (D.h) { const h = D.h, Q = DATA.herd[h], g = h==='hen' ? 'egg' : h==='sheep' ? 'wool' : h==='bee' ? 'honey' : Q ? Q.g : null; if (g&&full(g)||KINDS.some(g => w.pack[g]&&full(g))) return lleno; if (h==='tree') return S.trees.length&&S.trees.every(t => full(t.k)) ? lleno : ''; const T = troughs(S).find(t => t.h===h); return T&&T.f()<1||h==='iber'&&S.herd.iber.food<1 ? `Falta ${h==='iber' ? 'bellota' : 'maíz'} en el comedero` : ''; }
+    if (w.k==='tienda') return espera(S) ? 'Piden cosas que no hay' : ''; if (REPONE.includes(w.k)) return KINDS.some(g => sells(S,g)&&S.shop[g]<space(S,g)*.5) ? 'No hay más género que traer' : '';
+    if (w.k==='obrador') return Object.keys(DATA.vat).every(v => S.ob[v].a<DATA.vat[v].need) ? 'Falta leche o carne' : ''; if (w.k==='comida') return troughs(S).some(t => t.f()<t.cap*.4) ? 'Falta maíz en el granero' : ''; return w.k==='campo'&&full('corn') ? lleno : '';
+  }
   function go(S,w,j) { w.job = j; w.path = route(S,w,j); w.fresh = 0; if (!w.path) { w.job = null; w.wait = 2; return; } if (j.hold) j.hold.w = 14; }
   function step(S,dt) {
     for (const w of S.staff) {
-      const quick = L(w,'pace'); w.go = 0;
+      const quick = L(w,'pace'); w.go = 0; if (!night(S)) mide(S,w,dt);
       if (w.act) { const c = w.act; c.t += dt; w.a = c.a; if (c.t<c.l) continue; w.act = null; const j = w.job; if (!j||!j.end) continue; if (!j.begin&&!j.ok()) { w.job = null; continue; } if (j.end()&&j.ok()) start(w,j,quick); else w.job = null; continue; }
       if (w.job) {
         const j = w.job, p = w.path[0], last = w.path.length===1; if (!p||(last&&hyp(j.x-w.x,j.z-w.z)<=(j.r||.12))) { w.path = []; if (j.rest) { w.job = null; w.a = ['tienda','repone','repone2'].includes(w.k) ? Math.PI : .35; w.wait = 1.2; w.home = 1; continue; } if (j.ok()) start(w,j,quick); else { w.job = null; if (j.hold) j.hold.w = 0; } continue; }
@@ -156,14 +167,14 @@ const Staff = k => {
         const dx = p.x-w.x, dz = p.z-w.z, d = hyp(dx,dz), v = L(w,'v')*(enCamino(S,w)?DATA.ir:1)*dt; w.go = 1; if (d<=v) { w.x = p.x; w.z = p.z; w.path.shift(); } else { w.x += dx/d*v; w.z += dz/d*v; } if (d>.01) { const a = Math.atan2(dx,dz)-w.a; w.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*10); } continue;
       }
       // De noche acaban lo que tenían entre manos y se van a descansar
-      if ((w.wait -= dt)>0) continue; if (night(S)&&!(w.k==='tienda'&&(!k.closed(S)||S.folk.some(f => f.s==='wait')))) { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); else w.zz = 1; continue; } w.zz = 0; const j = DATA.staff[w.k]&&DATA.staff[w.k].h ? keeper(S,w,DATA.staff[w.k].h) : DATA.staff[w.k]&&DATA.staff[w.k].f ? crafts(S,w,DATA.staff[w.k].f) : PLAN[w.k](S,w); if (j) { w.home = 0; go(S,w,j); } else { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); }
+      if ((w.wait -= dt)>0) continue; if (night(S)&&!(w.k==='tienda'&&(!k.closed(S)||S.folk.some(f => f.s==='wait')))) { w.wait = 1; if (!w.home) go(S,w,{...rest(S,w), rest:1}); else w.zz = 1; continue; } w.zz = 0; const j = DATA.staff[w.k]&&DATA.staff[w.k].h ? keeper(S,w,DATA.staff[w.k].h) : DATA.staff[w.k]&&DATA.staff[w.k].f ? crafts(S,w,DATA.staff[w.k].f) : PLAN[w.k](S,w); if (j) { w.home = 0; w.pega = ''; go(S,w,j); } else { w.wait = 1; w.pega = pega(S,w); if (!w.home) go(S,w,{...rest(S,w), rest:1}); }
     }
   }
   function start(w,j,quick) { if (j.begin&&!w.act) j.begin(); w.act = {k:j.k, t:0, l:j.l*quick, a:Math.atan2(j.face.x-w.x,j.face.z-w.z)}; if (hyp(j.face.x-w.x,j.face.z-w.z)<.05) w.act.a = w.a; }
   function hire(S,id) { const c = k.cost(S,DATA.staff[id].c); if (has(S,id)||S.cash<c||shut(S,id)) return false; S.cash -= c; S.staff.push(wake({k:id, lvl:0, x:POS.board.x+.8, z:POS.board.z+.3, a:0, pack:k.zero()})); xp(S,40); say(S,{k:'built', id:'staff', x:POS.board.x+.8, z:POS.board.z+.3}); return true; }
-  function teach(S,id) { const w = S.staff.find(w => w.k===id), c = w&&teachCost(w); if (!c||S.cash<k.cost(S,c)) return false; S.cash -= k.cost(S,c); w.lvl++; xp(S,30); return true; }
+  function teach(S,id) { const w = S.staff.find(w => w.k===id), c = w&&teachCost(w); if (!c||S.cash<k.cost(S,c)) return false; S.cash -= k.cost(S,c); w.lvl++; w.tr = null; xp(S,30); return true; }
   // Lo que no se guarda: a mitad de tarea se vuelve a empezar
   function wake(w) { w.act = null; w.job = null; w.path = []; w.wait = .3; w.go = 0; w.home = 0; w.pack = {...k.zero(),...w.pack}; return w; }
-  return {carga, reach, step, hire, teach, wake, route, load, split, shut, teachCost};
+  return {trabajo, carga, reach, step, hire, teach, wake, route, load, split, shut, teachCost};
 };
 if (typeof module!=='undefined') module.exports = Staff;
