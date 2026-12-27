@@ -76,14 +76,14 @@ const ExtraDib = k => {
     if (o.huevo) P.egg.at(o.x+Math.sin(o.a)*.95,.52,o.z+Math.cos(o.a)*.95,.9);
   }
   const ORO = ['','#ffc21f','#b9c4d0','#d08a4c'];
-  function escarapelas(S) { const L = S.v2.cintas; for (const h in L) { if (!Sim.has1(S,h)) continue; const p = h==='hen' ? {x:Sim.coop(S).x0, z:POS.gate.z0} : (q => ({x:q.gx, z:q.gz0}))(h==='sheep'?{...PEN,gx:PEN.x0}:DATA.herd[h].pen); Q.cinta.at(p.x,1.32,p.z+.14,1,ORO[L[h]]); Q.cintaC.at(p.x,1.32,p.z+.16,1); } }
+  function escarapelas(S) { const L = S.v2.cintas; for (const h in L) { if (!Sim.has1(S,h)) continue; const u = h==='hen'?'coop':h, g = h==='hen' ? {gx:Place.hm(Sim.coop(S)).x0, gz0:POS.gate.z0} : h==='sheep' ? {gz0:PEN.gz0,gx:Place.hm(PEN).x0} : DATA.herd[h].pen, p = Place.at(u,g.gx,g.gz0); Q.cinta.at(p.x,1.32,p.z+.14,1,ORO[L[h]]); Q.cintaC.at(p.x,1.32,p.z+.16,1); } }
   function draw(S,t,plan) {
     const v = S.v2; if (!v) return; llueve(Extra.lluvia(S),t); arcoiris(S); girar(S,t);
     v.puestos.forEach((o,i) => { if (!(plan&&plan.ado&&plan.n===i)) adorno(o.k,o.x,o.z,t); }); if (plan&&plan.ado) adorno(plan.ado,(plan.r.x0+plan.r.x1)/2,(plan.r.z0+plan.r.z1)/2,t);
     escarapelas(S); if (v.hist.Carmen>=3&&S.clock<150) Q.tortilla.at(DOOR.house.x+1.5,0,DOOR.house.z-.15,1);
     for (const o of Extra.actors(S)) {
-      if (o.k==='persona') { vecino(o,t); if (!o.go&&!o.ya) P.ring.at(o.x,.075,o.z,.8,o.who?'#ff8fb4':o.look==='feria'?'#ffc93c':'#b48cf2'); }
-      else if (o.k==='zorro') zorro(o,t); else if (o.k==='carro') Q.carro.at(o.x,o.go?Math.abs(Math.sin(t*9))*.03:0,o.z,1); else if (o.k==='podio') { if (!o.go) Q.podio.at(o.x,0,o.z,1); } else if (o.k==='monton') { Q[o.ya?'hoyo':'monton'].at(o.x,0,o.z,1); if (!o.ya) P.ring.at(o.x,.075,o.z,.75+Math.sin(t*3)*.03,'#ff8fb4'); }
+      if (o.k==='persona') { vecino(o,t); if (!o.go&&!o.ya) P.ring.at(o.x,.105,o.z,.8,o.who?'#ff8fb4':o.look==='feria'?'#ffc93c':'#b48cf2'); }
+      else if (o.k==='zorro') zorro(o,t); else if (o.k==='carro') Q.carro.at(o.x,o.go?Math.abs(Math.sin(t*9))*.03:0,o.z,1); else if (o.k==='podio') { if (!o.go) Q.podio.at(o.x,0,o.z,1); } else if (o.k==='monton') { Q[o.ya?'hoyo':'monton'].at(o.x,0,o.z,1); if (!o.ya) P.ring.at(o.x,.105,o.z,.75+Math.sin(t*3)*.03,'#ff8fb4'); }
     }
     if (S.anfitrion) { const o = S.anfitrion, a = Math.atan2(S.p.x-o.x,S.p.z-o.z); person(o.x,o.z,a,0,0,{...k.heroLook(o.look||S.look),hero:0,pose:{tw:0,y:Math.abs(Math.sin(t*5))*.04,r:[-2+Math.sin(t*9)*.25,.25],l:[-.15,-.15]}}); part(P.bib,PA[0]); part(P.hat,'#fff'); }
     // Flecha del capítulo, rosa, cuando el sitio no está a la vista

@@ -42,7 +42,7 @@ const Extra = (() => {
 
   // ---- Sitios ----
   // Detrás de un edificio alto no se vería a quien llega: la cámara mira desde el sur
-  const tapado = (S,p) => [{x0:-10.4,x1:-3.2,z0:10.4}, ...['obrador',...FABS].filter(k => Place.built(S,k)).map(k => Place.rect(S.map,k))].some(r => p.x>r.x0-.8&&p.x<r.x1+.8&&p.z<r.z0&&p.z>r.z0-5);
+  const tapado = (S,p) => [{x0:-10.4,x1:-3.2,z0:10.4,m:S.tool.estante>3?1.7:0}, ...['obrador',...FABS].filter(k => Place.built(S,k)).map(k => Place.rect(S.map,k))].some(r => p.x>r.x0-.8&&p.x<r.x1+.8&&p.z<r.z0&&p.z>r.z0-5-(r.m||0));
   // Un hueco libre al que se pueda llegar, a más de min y menos de max del jugador
   function hueco(S,{min=2,max=9,r=.9,lejos=[]}={}) {
     for (let i=0;i<70;i++) { const a = R()*6.283, d = min+R()*(max-min), p = {x:S.p.x+Math.cos(a)*d, z:S.p.z+Math.sin(a)*d}; if (Place.free(S,p.x,p.z,r)&&(i>=45||!tapado(S,p))&&!lejos.some(q => near(p,q,2.2))&&Sim.team.route(S,S.p,p)) return p; } return null;

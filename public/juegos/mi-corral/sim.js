@@ -55,7 +55,7 @@ const DATA = {
     comedero:{n:'Comedero', d:'Cabe más maíz y vas menos veces', v:[12,24,40,60], c:[70,280,4000], f:v => `${v} mazorcas`},
     abono:{n:'Abono', d:'El maíz crece antes', v:[44,37,31,27,23.5,20], c:[110,500,4000,20000,80000], f:v => `${v*2} s`},
     nidal:{n:'Nidales cómodos', d:'Las gallinas ponen antes', v:[17,14.5,12], c:[200,680], f:v => `${v*2} s por huevo`},
-    estante:{n:'Estanterías', d:'En el granero cabe más', v:[60,80,100], c:[90,360], f:v => `${v} de cada cosa`},
+    estante:{n:'Tamaño del granero', d:'Dentro cabe más y por fuera se nota', v:[60,80,100,130,170,220], c:[90,360,6000,25000,90000], f:v => `${v} de cada cosa`},
   },
   album:[{id:'huevos', n:'Huevos recogidos', st:'egg', at:[100,400,1200,3000,8000,20000,50000]}, {id:'pedidos', n:'Pedidos entregados', st:'orders', at:[3,10,25,60,120,200,300]}, {id:'mimos', n:'Mimos a los animales', st:'pets', at:[20,80,200,500,1000,2000,4000]}, {id:'maiz', n:'Mazorcas recogidas', st:'corn', at:[100,400,1200,3000,8000,20000,50000]}, {id:'oro', n:'Huevos de oro', st:'gold', at:[3,12,40,100,250,600,1500]}, {id:'ventas', n:'Cosas vendidas', st:'sold', at:[100,400,1200,3000,8000,20000,50000]}],
   need:l => Math.round((90+62*Math.pow(l,1.5))/5)*5, // hacia el nivel 5 en 12 minutos, el 10 en una hora y el 20 en cuatro
@@ -117,7 +117,10 @@ const DATA = {
     a_tree:{h:'tree', n:'Iris', job:'Frutales', d:'Recoge la fruta madura de todos los árboles', c:450},
     a_quail:{h:'quail', n:'Nora', job:'Codornices', d:'Recoge los huevos y llena el comedero', c:500}, a_iber:{h:'iber', n:'Tomás', job:'Ibéricos', d:'Varea encinas y, con la dehesa llena, aprovecha los que ya no engordan más', c:700}, a_perdiz:{h:'perdiz', n:'Vera', job:'Perdices', d:'Recoge las mayores y llena el comedero', c:650}, a_pavo:{h:'pavo', n:'Saúl', job:'Pavos', d:'Recoge los mayores y llena el comedero', c:800}, a_ox:{h:'ox', n:'Irene', job:'Bueyes', d:'Los alimenta y, con el recinto lleno, aprovecha uno mayor', c:1200}},
   team:{v:[2.7,3.3,4,4.5,5,5.5], cap:[6,10,15,21,28,36], pace:[1,.8,.62,.52,.44,.38], c:[600,3000,12000,40000,120000], k:[.6,2,8,28,85]},
-  keep:[3,6,10], // lo que los empleados dejan siempre en el granero de cada cosa, según las estanterías
+  // Caminos: lo que cuesta cada baldosa. Se devuelve al quitarla. ir: cuánto más deprisa se anda por ellos
+  camino:[null,{n:'Tierra',c:0},{n:'Grava',c:4},{n:'Madera',c:8},{n:'Losas',c:12},{n:'Ladrillo',c:16}], ir:1.15,
+  keep:[3,6,10,13,17,22], // lo que los empleados dejan siempre en el granero de cada cosa, según su tamaño
+  llena:{taller:.75, otro:.4, gour:.2}, // con obrador o talleres, hasta dónde llenan el granero antes de llevar a la tiendita: lo que gasta un taller, lo demás y lo gourmet
   hearts:[1,3,5,8,12],
   dogs:[{n:'Bretón naranja y blanco'},{n:'Bretón negro y blanco'},{n:'Bretón tricolor'},{n:'Border collie'},{n:'Pastor alemán'},{n:'Mastín'}],
   coop:[{x0:2,x1:9.5,z0:-3.6,z1:3.4,cap:6,c:0}, {x0:2,x1:9.5,z0:-3.6,z1:6.8,cap:12,c:180}, {x0:2,x1:13,z0:-3.6,z1:6.8,cap:20,c:650}],
@@ -164,26 +167,41 @@ const ROOMS = {
   obrador:{n:'Obrador', x:6.2, z:3.2, st:{quesera:{x:-2.2,z:-1.3,n:'Quesera'}, embutidora:{x:2.2,z:-1.3,n:'Embutidora'}, secadero:{x:4.9,z:-1.3,n:'Secadero'}}},
 };
 // ---- Colocación libre ----
-// Todo lo de arriba está escrito en su sitio de siempre. S.map guarda cuánto se ha movido cada cosa: {coop:[dx,dz]}. use() lo aplica a esas posiciones,
-// así el resto del juego no se entera. r: lo que ocupa. pts: puntos a los que hay que poder llegar. blanda: se puede pisar
+// Todo lo de arriba está escrito en su sitio de siempre. S.map guarda cuánto se ha movido y girado cada cosa: {coop:[dx,dz,r]}, con r en cuartos de vuelta
+// alrededor de su centro. use() lo aplica a esas posiciones. r: lo que ocupa de verdad. pts: puntos a los que hay que poder llegar. blanda: se puede pisar.
+// m: cuánto sobresale por cada lado (izquierda, derecha, fondo, delante) con todas las mejoras puestas; se mide con pruebas/huella.js.
+// giros: los que admite; lo que tiene tejado y se abre por delante no se pone de espaldas, porque taparía a quien trabaja en ello
+// Para llegar a un punto pegado a algo que se gira no se suma a mano: rel(objeto,dx,dz) o Place.at(cosa,x,z) con las medidas de siempre
 const EAST = 29.2, LANDS = [{k:'este',z0:-4.5,z1:16.3},{k:'este2',z0:16.3,z1:35.3},{k:'este3',z0:35.3,z1:56.8}];
+const giro = (r,x,z) => r===1 ? [z,-x] : r===2 ? [-x,-z] : r===3 ? [-z,x] : [x,z], rel = (o,dx,dz) => { const [x,z] = giro(o.rt||0,dx,dz); return {x:o.x+x,z:o.z+z}; };
 const UNIT = {
   coop:{n:'Gallinero', r:{x0:2,x1:13,z0:-3.6,z1:6.8}, pts:[{x:1.35,z:-2},{x:1.1,z:.4},SITES.coop], move:[POS.trough,POS.basket,POS.henHouse,POS.gate,SITES.coop,PADS.hen,PADS.coop,...DATA.coop]},
   sheep:{n:'Prado de las ovejas', r:{x0:PEN.x0,x1:PEN.x1,z0:PEN.z0,z1:PEN.z1}, pts:[{x:1.7,z:11},{x:1.5,z:13.5},SITES.sheep], move:[PEN,POS.trough2,SITES.sheep,PADS.pen,PADS.sheep]},
-  bee:{n:'Colmenas', r:{x0:-13.9,x1:-9.2,z0:2.5,z1:5.6}, pts:[{x:-10,z:4.1},SITES.bee], move:[...BEES,SITES.bee,PADS.bee]},
-  obrador:{n:'Obrador', r:{x0:-10.6,x1:-4.6,z0:27.4,z1:31.3}, pts:[{x:DOOR.obrador.x,z:DOOR.obrador.z+.3},SITES.obrador], move:[DOOR.obrador,SITES.obrador,PADS.obrador]},
+  bee:{n:'Colmenas', m:[.6,.1,.2,.2], r:{x0:-13.9,x1:-9.2,z0:2.5,z1:5.6}, pts:[{x:-10,z:4.1},SITES.bee], move:[...BEES,SITES.bee,PADS.bee]},
+  obrador:{n:'Obrador', giros:[0,1,3], m:[0,.9,0,.6], r:{x0:-10.6,x1:-4.6,z0:27.4,z1:31.3}, pts:[{x:DOOR.obrador.x,z:DOOR.obrador.z+.3},SITES.obrador], move:[DOOR.obrador,SITES.obrador,PADS.obrador]},
 };
-DATA.plots.forEach((o,i) => { UNIT['maiz'+i] = {n:['Primer maizal','Segundo maizal','Tercer maizal'][i], blanda:1, r:{x0:o.x-.85,x1:o.x+4.45,z0:o.z-.85,z1:o.z+3.25}, pts:[{x:o.x+1.8,z:o.z+1.2},...(i?[]:[SITES.campo])], move:[o,...(i?[SITES['campo'+i]]:[SITES.campo,PADS.plot1,PADS.plot2])]}; });
-for (const k of FABS) UNIT[k] = {n:DATA.fab[k].n, fab:1, r:{x0:16,x1:20.6,z0:0,z1:5.6}, pts:[FAB[k],SITES[k]], move:[FAB[k],SITES[k]]};
+DATA.plots.forEach((o,i) => { UNIT['maiz'+i] = {n:['Primer maizal','Segundo maizal','Tercer maizal'][i], blanda:1, m:i?[.1,.1,.1,.1]:[.1,.9,.1,.3], r:{x0:o.x-.85,x1:o.x+4.45,z0:o.z-.85,z1:o.z+3.25}, pts:[{x:o.x+1.8,z:o.z+1.2},...(i?[]:[SITES.campo])], move:[o,...(i?[SITES['campo'+i]]:[SITES.campo,PADS.plot1,PADS.plot2])]}; });
+for (const k of FABS) UNIT[k] = {n:DATA.fab[k].n, fab:1, giros:[0,1,3], r:{x0:16,x1:20.6,z0:0,z1:2.6}, pts:[FAB[k],SITES[k]], move:[FAB[k],SITES[k]]};
 for (const h of HERDS) { const H = DATA.herd[h], p = H.pen, l = p.gx===p.x0?-1:1; UNIT[h] = {n:H.pl, r:{x0:p.x0,x1:p.x1,z0:p.z0,z1:p.z1}, pts:[{x:H.trough.x+l*1.55,z:H.trough.z},{x:p.gx+l*.9,z:(p.gz0+p.gz1)/2},SITES[h]], move:[p,H.trough,SITES[h],PADS[h],PADS[h+'1'],...(h==='iber'?OAKS:[])]}; } // las encinas van con la dehesa de los ibéricos
-for (const k in UNIT) { const U = UNIT[k]; U.pts = U.pts.map(({x,z}) => ({x,z})); U.home = U.move.map(o => Object.keys(o).filter(q => /^(x|z|x0|x1|z0|z1|gx|gz0|gz1)$/.test(q)).map(q => [q,o[q],/x/.test(q)?0:1])); }
+for (const k in UNIT) { const U = UNIT[k]; U.pts = U.pts.map(({x,z}) => ({x,z})); U.giros ||= [0,1,2,3]; U.m ||= [.3,.3,.3,.35]; U.c = [(U.r.x0+U.r.x1)/2,(U.r.z0+U.r.z1)/2]; U.home = U.move.map(o => ({...o})); }
 // Lo que se planta en la finca: árboles y adornos. Los dos estorban igual al andar y al construir
 const plantado = S => S.v2&&S.v2.puestos&&S.v2.puestos.length ? [...S.trees,...S.v2.puestos] : S.trees;
 const Place = (() => {
   const NONE = {}, P = {key:''}; let now = NONE;
-  const off = (map,k) => map&&map[k]||[0,0], rect = (map,k) => { const r = UNIT[k].r, [x,z] = off(map,k); return {x0:r.x0+x,x1:r.x1+x,z0:r.z0+z,z1:r.z1+z}; };
+  const off = (map,k) => map&&map[k]||[0,0], turnOf = (map,k) => off(map,k)[2]||0;
+  // De las medidas de siempre a donde está ahora: un punto y un rectángulo
+  const tr = (map,k,x,z) => { const [dx,dz,r] = off(map,k); if (!r) return {x:x+dx,z:z+dz}; const [a,b] = UNIT[k].c, [u,v] = giro(r,x-a,z-b); return {x:a+u+dx,z:b+v+dz}; };
+  const trr = (map,k,o) => { const a = tr(map,k,o.x0,o.z0), b = tr(map,k,o.x1,o.z1); return {x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),z0:Math.min(a.z,b.z),z1:Math.max(a.z,b.z)}; };
+  const rect = (map,k) => trr(map,k,UNIT[k].r), full = (map,k) => { const {r,m} = UNIT[k]; return trr(map,k,{x0:r.x0-m[0],x1:r.x1+m[1],z0:r.z0-m[2],z1:r.z1+m[3]}); }, pts = (map,k) => UNIT[k].pts.map(p => tr(map,k,p.x,p.z)), HM = new Map(); for (const k in UNIT) UNIT[k].move.forEach((o,i) => HM.set(o,UNIT[k].home[i]));
+  // Lo mismo con el reparto de la partida que se está usando. hm: cómo es ese objeto en su sitio de siempre
+  const at = (k,x,z) => tr(now,k,x,z), box = (k,x0,x1,z0,z1) => trr(now,k,{x0,x1,z0,z1}), hm = o => HM.get(o)||o;
+  // La puerta de un recinto. d: cuánto hacia fuera
+  const gate = (k,d=0) => { const g = k==='coop' ? {...hm(DATA.coop[0]),gx:hm(DATA.coop[0]).x0,gz0:POS.gate.z0,gz1:POS.gate.z1} : k==='sheep' ? {...hm(PEN),gx:hm(PEN).x0} : hm(DATA.herd[k].pen); return at(k,g.gx+(g.gx===g.x0?-d:d),(g.gz0+g.gz1)/2); };
+  // Animales y huevos que van con el recinto, y cómo pasan de un reparto a otro
+  const folk = (S,k) => k==='coop' ? [...S.hens,...S.eggs] : k==='sheep' ? S.sheep : DATA.herd[k] ? S.herd[k].a.filter(o => !o.free) : [];
+  function carry(L,k,a,b) { const [ax,az,ar=0] = off(a,k), [bx,bz,br=0] = off(b,k), [cx,cz] = UNIT[k].c, d = (br-ar+4)%4; for (const o of L) { const [u,v] = giro(d,o.x-cx-ax,o.z-cz-az); o.x = cx+bx+u; o.z = cz+bz+v; if (o.a!==undefined) o.a += d*Math.PI/2; } }
   // Pone cada cosa donde la tiene esta partida. Con null, todo en su sitio de siempre
-  function use(S) { if (S) Casa.use(S,ROOMS); const m = S&&S.map||NONE; if (m===now) return; now = m; P.key = Object.keys(m).sort().map(k => k+m[k]).join(); for (const k in UNIT) { const U = UNIT[k], d = off(m,k); U.move.forEach((o,i) => { for (const [q,v,a] of U.home[i]) o[q] = v+d[a]; }); } }
+  function use(S) { if (S) Casa.use(S,ROOMS); const m = S&&S.map||NONE; if (m===now) return; now = m; P.key = Object.keys(m).sort().map(k => k+m[k]).join(); for (const k in UNIT) { const U = UNIT[k], r = turnOf(m,k); U.move.forEach((o,i) => { const h = U.home[i]; o.rt = r; if (h.x0!==undefined) Object.assign(o,trr(m,k,h)); else if (h.x!==undefined) Object.assign(o,tr(m,k,h.x,h.z)); if (h.w) { o.w = r%2?h.d:h.w; o.d = r%2?h.w:h.d; } }); } }
   const built = (S,k) => k==='coop'||k==='maiz0' ? true : k==='sheep' ? S.pen>0 : k==='bee' ? S.bees.length>0 : k==='obrador' ? S.obrador>0 : k==='maiz1' ? S.tiles.length>=24 : k==='maiz2' ? S.tiles.length>=36 : UNIT[k].fab ? S.fab[k].on>0 : S.herd[k].on>0;
   // Lo que hay en la finca: lo construido y el hueco reservado de lo que falta
   const here = (S,k) => UNIT[k].fab ? !!S.fab&&S.fab[k].on>0 : k==='obrador' ? S.sur>0 : DATA.herd[k] ? S[DATA.herd[k].land]>0 : true, list = S => Object.keys(UNIT).filter(k => here(S,k));
@@ -192,21 +210,24 @@ const Place = (() => {
   const hit = (a,b,g) => a.x0-g<b.x1&&a.x1+g>b.x0&&a.z0-g<b.z1&&a.z1+g>b.z0;
   const depth = S => S.dehesa?56.8:S.sur?35.3:16.3, right = (S,z0,z1) => LANDS.every(L => z1<=L.z0||z0>=L.z1||S[L.k]) ? EAST+.2 : 14.4;
   const inLand = (S,r) => r.x0>=-14.3&&r.z0>=-4.4&&r.z1<=depth(S)&&r.x1<=right(S,r.z0,r.z1);
-  const points = (S,map) => list(S).flatMap(k => { const [x,z] = off(map,k); return UNIT[k].pts.map(p => ({x:p.x+x,z:p.z+z,k})); });
+  const points = (S,map) => list(S).flatMap(k => pts(map,k).map(p => ({...p,k})));
   const fixedPts = S => [DOOR.barn,DOOR.house,POS.board,POS.kennel,POS.stall,POS.start,...(S.sur?[]:[SITES.sur]),...(S.sur&&!S.dehesa?[SITES.dehesa]:[]),SITES.este,SITES.vivero,SITES.talleres].map(p => ({x:p.x,z:p.z+(p===DOOR.barn?.35:0)}));
   const inR = (p,r,g) => p.x>r.x0-g&&p.x<r.x1+g&&p.z>r.z0-g&&p.z<r.z1+g;
   // ¿Cabe ahí, sin mirar aún si se puede llegar? Devuelve con quién choca
   function clash(S,map,k,skip) {
-    const r = rect(map,k); if (!inLand(S,r)) return 'fuera'; if (FIX.some(f => hit(r,f,0))) return 'fijo'; const mine = UNIT[k].pts.map(p => ({x:p.x+off(map,k)[0],z:p.z+off(map,k)[1]}));
-    for (const q of list(S)) { if (q===k||skip&&skip.includes(q)) continue; const s = rect(map,q), soft = UNIT[k].blanda||UNIT[q].blanda; if (hit(r,s,soft?.1:.7)||!UNIT[q].blanda&&mine.some(p => inR(p,s,.45))||!UNIT[k].blanda&&UNIT[q].pts.some(p => inR({x:p.x+off(map,q)[0],z:p.z+off(map,q)[1]},r,.45))) return q; }
+    P.paso = 0; const r = rect(map,k), F = full(map,k); if (!inLand(S,r)) return 'fuera'; if (FIX.some(f => hit(r,f,0))) return 'fijo'; const mine = pts(map,k);
+    for (const q of list(S)) { if (q===k||skip&&skip.includes(q)) continue; const s = rect(map,q); if (hit(F,full(map,q),-.05)) return q; if (!UNIT[q].blanda&&mine.some(p => inR(p,s,.45))||!UNIT[k].blanda&&pts(map,q).some(p => inR(p,r,.45))) { P.paso = 1; return q; } }
     if (plantado(S).some(t => inR(t,r,.5)||mine.some(p => Math.hypot(p.x-t.x,p.z-t.z)<.7))) return 'arbol'; if (!UNIT[k].blanda&&fixedPts(S).some(p => inR(p,r,.6))) return 'fijo'; return mine.some(p => FIX.some(f => f.z1>-4&&inR(p,f,.2))||!inLand(S,{x0:p.x,x1:p.x,z0:p.z,z1:p.z})) ? 'fuera' : null;
   }
+  const pon = (x,z,r) => r ? [+x.toFixed(2),+z.toFixed(2),r] : [+x.toFixed(2),+z.toFixed(2)];
   // Primer hueco donde cabe, lo más cerca posible de donde estaba
-  function spot(S,map,k) { const r = rect(map,k), cx = r.x0, cz = r.z0, L = []; for (let x=-14.2;x<EAST;x+=1) for (let z=-4;z<depth(S);z+=1) L.push([x,z,Math.hypot(x-cx,z-cz)]); L.sort((a,b) => a[2]-b[2]); const h = UNIT[k].r; for (const [x,z] of L) { const m = {...map,[k]:[+(x-h.x0).toFixed(1),+(z-h.z0).toFixed(1)]}; if (!clash(S,m,k)) return m; } return null; }
+  function spot(S,map,k) { const r = rect(map,k), cx = r.x0, cz = r.z0, [ox,oz,g] = off(map,k), L = []; for (let x=-14.2;x<EAST;x+=1) for (let z=-4;z<depth(S);z+=1) L.push([x,z,Math.hypot(x-cx,z-cz)]); L.sort((a,b) => a[2]-b[2]); for (const [x,z] of L) { const m = {...map,[k]:pon(Math.round((x-cx+ox)*2)/2,Math.round((z-cz+oz)*2)/2,g)}; if (!clash(S,m,k)) return m; } return null; }
   // ¿Se puede poner k ahí? Si pisa el hueco reservado de algo sin construir, ese hueco se busca otro sitio
-  function check(S,k,dx,dz) {
+  // Devuelve también con quién choca (q), para poder señalarlo
+  function check(S,k,dx,dz,r=turnOf(S.map,k)) {
     if (UNIT[k].fab&&!S.fab[k].on) S = {...S, fab:{...S.fab,[k]:{...S.fab[k],on:1}}}; // aún sin comprar: se prueba como si ya estuviera
-    let map = {...S.map,[k]:[+dx.toFixed(1),+dz.toFixed(1)]}; const moved = []; for (let i=0;i<6;i++) { const c = clash(S,map,k,moved); if (!c) break; if (c==='fuera') return {ok:0,why:'Fuera de tu terreno'}; if (c==='arbol') return {ok:0,why:S.trees.length<plantado(S).length ? 'Hay un árbol o un adorno' : 'Hay un árbol'}; if (c==='fijo'||built(S,c)) return {ok:0,why:'Ahí no cabe'}; moved.push(c); }
+    { const o = off(S.map,k); if (built(S,k)&&here(S,k)&&o[0]===dx&&o[1]===dz&&(o[2]||0)===r) return {ok:1,map:S.map}; } // donde ya está, siempre vale
+    let map = {...S.map,[k]:pon(dx,dz,r)}; const moved = []; for (let i=0;i<6;i++) { const c = clash(S,map,k,moved); if (!c) break; if (c==='fuera') return {ok:0,why:'Fuera de tu terreno'}; if (c==='arbol') return {ok:0,why:S.trees.length<plantado(S).length ? 'Hay un árbol o un adorno' : 'Hay un árbol'}; if (c==='fijo') return {ok:0,why:'Ahí no cabe'}; if (built(S,c)) return {ok:0,q:c,why:(P.paso?'Quedaría sin paso junto a: ':'Choca con: ')+UNIT[c].n.toLowerCase()}; moved.push(c); }
     for (const q of moved) { const m = spot(S,map,q); if (!m) return {ok:0,why:'Falta terreno para '+UNIT[q].n.toLowerCase()}; map = m; }
     if (!P.reach({...S,map,wallsOf:null},[...points(S,map),...fixedPts(S)],S)) return {ok:0,why:'Taparía un paso'}; return {ok:1,map};
   }
@@ -216,23 +237,27 @@ const Place = (() => {
     for (const loose of [0,1]) { let n = 0; for (const [x,z] of L) { const d = [x-h.x0,z-h.z0], c = clash(T,{...S.map,[k]:d},k); if (c&&(!loose||['fuera','fijo','arbol'].includes(c)||built(S,c))) continue; if (++n>30) break; if (check(S,k,d[0],d[1]).ok) return d; } } return null;
   }
   // Mueve algo con sus animales dentro. Los empleados sueltan lo que hacían y vuelven a pensar por dónde ir
-  function put(S,k,dx,dz) {
-    const c = check(S,k,dx,dz); if (!c.ok) return false; const a = off(S.map,k), b = off(c.map,k), x = b[0]-a[0], z = b[1]-a[1], L = k==='coop' ? [...S.hens,...S.eggs] : k==='sheep' ? S.sheep : DATA.herd[k] ? S.herd[k].a.filter(o => !o.free) : [];
-    for (const o of L) { o.x += x; o.z += z; o.tx = null; } S.map = c.map; use(S); for (const w of S.staff) { w.act = null; w.job = null; w.path = []; w.wait = .4; w.home = 0; } S.wallsOf = null; const r = rect(c.map,k); S.ev.push({k:'puesto', id:k, x:(r.x0+r.x1)/2, z:(r.z0+r.z1)/2}); return true;
+  function put(S,k,dx,dz,r) {
+    const c = check(S,k,dx,dz,r); if (!c.ok) return false; const L = folk(S,k); carry(L,k,S.map,c.map); for (const o of L) o.tx = null; S.map = c.map; use(S); for (const w of S.staff) { w.act = null; w.job = null; w.path = []; w.wait = .4; w.home = 0; } S.wallsOf = null; const q = rect(c.map,k); S.ev.push({k:'puesto', id:k, x:(q.x0+q.x1)/2, z:(q.z0+q.z1)/2}); return true;
   }
   // ¿Está libre un punto de la finca? g: margen. Lo usan los adornos y sirve para plantar o para que alguien aparezca
   function free(S,x,z,g=.6,pts=1) { const p = {x,z}; return inLand(S,{x0:x,x1:x,z0:z,z1:z})&&!FIX.some(f => inR(p,f,g*.5))&&!list(S).some(k => inR(p,rect(S.map,k),g))&&!(pts&&[...points(S,S.map),...fixedPts(S)].some(q => Math.hypot(q.x-x,q.z-z)<.7+g))&&!plantado(S).some(t => Math.hypot(t.x-x,t.z-z)<g+.7); }
   // Plantar o mover un árbol: n es el que se mueve, si ya existía
   function tree(S,x,z,n=-1) { const o = {...S,trees:S.trees.filter((_,i) => i!==n)}; if (!inLand(S,{x0:x,x1:x,z0:z,z1:z})) return 'Fuera de tu terreno'; if (!free(o,x,z,.8)) return 'Ahí no cabe'; return P.reach({...o,trees:[...o.trees,{x,z}]},[...points(S,S.map),...fixedPts(S)],S) ? '' : 'Taparía un paso'; }
+  // Caminos: una baldosa por metro. No estorban a nada: si encima se pone un edificio, siguen debajo
+  const baldosa = (x,z) => (Math.floor(x)+15)+(Math.floor(z)+10)*50, sitioBaldosa = k => ({x:k%50-15+.5,z:Math.floor(k/50)-10+.5});
+  const cabeBaldosa = (S,k) => { const p = sitioBaldosa(k); return inLand(S,{x0:p.x,x1:p.x,z0:p.z+.4,z1:p.z})&&!FIX.some((f,i) => i!==2&&i!==3&&inR(p,f,0))&&!list(S).some(q => built(S,q)&&!UNIT[q].blanda&&inR(p,rect(S.map,q),0)); };
   // Poner o mover un adorno: mismas reglas que un árbol
   function adorno(S,x,z,n=-1) { return tree({...S,v2:{...S.v2,puestos:S.v2.puestos.filter((_,i) => i!==n)}},x,z); }
   function treeSpot(S,p,n,f=tree) { const L = []; for (let x=-14;x<EAST;x++) for (let z=-4;z<depth(S);z++) L.push([x,z,Math.hypot(x-p.x,z-p.z)]); L.sort((a,b) => a[2]-b[2]); for (const [x,z] of L) if (!f(S,x,z,n)) return {x,z}; return null; }
   // Una partida guardada con un reparto imposible vuelve al de siempre
-  function clean(S) { const m = {}; for (const k in S.map) { const v = S.map[k]; if (UNIT[k]&&Array.isArray(v)&&v.length===2&&v.every(n => Number.isFinite(n)&&Math.abs(n)<90)&&(v[0]||v[1])) m[k] = [v[0],v[1]]; } S.map = Object.keys(m).some(k => !UNIT[k].fab&&here(S,k)&&clash(S,m,k,FABS)) ? {} : m; for (const k of FABS) if (here(S,k)) { if (m[k]) S.map[k] = m[k]; if (clash(S,S.map,k)) S.map = spot(S,S.map,k)||S.map; } }
-  return Object.assign(P,{first, tree, adorno, treeSpot, use, off, rect, built, here, list, check, put, free, clean, spot, clash, depth, home:() => use(null)});
+  // Se es blando con lo que ya estaba puesto: las medidas han cambiado de una versión a otra y nadie debe perder su reparto
+  const encima = (S,m,k) => { const r = rect(m,k), s = {x0:r.x0+.35,x1:r.x1-.35,z0:r.z0+.35,z1:r.z1-.35}; return !inLand(S,s)||FIX.some(f => hit(s,f,-.2))||list(S).some(q => q!==k&&!UNIT[q].fab&&hit(s,rect(m,q),-.35)); };
+  function clean(S) { const m = {}; for (const k in S.map) { const v = S.map[k]; if (UNIT[k]&&Array.isArray(v)&&(v.length===2||v.length===3&&UNIT[k].giros.includes(v[2]))&&v.every(n => Number.isFinite(n)&&Math.abs(n)<90)&&(v[0]||v[1]||v[2])) m[k] = pon(...v); } S.map = Object.keys(m).some(k => !UNIT[k].fab&&here(S,k)&&encima(S,m,k)) ? {} : m; const puestos = []; for (const k of FABS) if (here(S,k)) { if (m[k]) S.map[k] = m[k]; const r = rect(S.map,k); if (encima(S,S.map,k)||puestos.some(q => hit(r,rect(S.map,q),-.35))) S.map = spot(S,S.map,k)||S.map; puestos.push(k); } }
+  return Object.assign(P,{baldosa, sitioBaldosa, cabeBaldosa, at, box, hm, gate, pts, folk, carry, turnOf, first, tree, adorno, treeSpot, use, off, rect, full, built, here, list, check, put, free, clean, spot, clash, depth, home:() => use(null)});
 })();
 // Nidos del gallinero, pegados a la valla del fondo derecho: 3, 5 y 8 según lo ampliado que esté. En cada uno caben 5 huevos
-const NEST = {n:[3,5,8], per:5, at(S,i) { const c = DATA.coop[S.coop]; return {x:c.x1-.72, z:POS.henHouse.z+(S.coop>1?-.95:1.35)+i*.98}; }, slot(S,j) { const p = NEST.at(S,j/NEST.per|0), k = j%NEST.per, a = k*1.57+.6; return k<4 ? {x:p.x+Math.sin(a)*.17, z:p.z+Math.cos(a)*.17} : {x:p.x, z:p.z, up:1}; }};
+const NEST = {n:[3,5,8], per:5, at(S,i) { return Place.at('coop',Place.hm(DATA.coop[S.coop]).x1-.72,Place.hm(POS.henHouse).z+(S.coop>1?-.95:1.35)+i*.98); }, slot(S,j) { const p = NEST.at(S,j/NEST.per|0), k = j%NEST.per, a = k*1.57+.6; return k<4 ? {x:p.x+Math.sin(a)*.17, z:p.z+Math.cos(a)*.17} : {x:p.x, z:p.z, up:1}; }};
 const TILE = 1.2, WORLD = {x0:-14.2,x1:14.2,z0:-9.2,z1:16};
 const Sim = (() => {
   const R = Math.random, hyp = (x,z) => Math.sqrt(x*x+z*z), clamp = (v,a,b) => v<a?a:v>b?b:v;
@@ -250,7 +275,7 @@ const Sim = (() => {
   const has1 = (S,h) => h==='hen' ? true : h==='sheep' ? S.pen>0 : h==='bee' ? S.bees.length>0 : S.herd[h].on>0;
   // Qué cuesta el siguiente nivel de una mejora propia y qué nivel del animal pide. Las cortas dan saltos más grandes
   // Aspecto de un edificio, de 0 a 3, según lo mejorado que está. Al pasar de uno a otro se reforma a la vista. Agrandarlo pesa más que lo demás
-  const OBRA = {coop:[3,8,16], pen:[2,7,15], fab:[2,4,7], bee:[2,6,12], obrador:[1,2,4], granero:[1,2]}, OBRAN = {coop:['Cabaña de paja','Gallinero de madera','Gallinero de piedra','Palacio de las gallinas'], pen:['Cobertizo de paja','Establo de madera','Establo de piedra','Gran establo'], fab:['Caseta de madera','Taller pintado','Taller de piedra','Gran taller'], bee:['Colmenar','Colmenar pintado','Colmenar cubierto','Jardín de las abejas'], obrador:['Obrador','Obrador de piedra','Obrador ampliado','Gran obrador'], granero:['Granero','Granero con cobertizo','Granero con silo']};
+  const OBRA = {coop:[3,8,16], pen:[2,7,15], fab:[2,4,7], bee:[2,6,12], obrador:[1,2,4], granero:[1,2,3,4,5]}, OBRAN = {coop:['Cabaña de paja','Gallinero de madera','Gallinero de piedra','Palacio de las gallinas'], pen:['Cobertizo de paja','Establo de madera','Establo de piedra','Gran establo'], fab:['Caseta de madera','Taller pintado','Taller de piedra','Gran taller'], bee:['Colmenar','Colmenar pintado','Colmenar cubierto','Jardín de las abejas'], obrador:['Obrador','Obrador de piedra','Obrador ampliado','Gran obrador'], granero:['Granero','Granero con cobertizo','Granero con silo','Granero con silo alto','Granero de dos plantas','Gran granero']};
   const tot = o => Object.values(o).reduce((a,b) => a+b,0);
   function look(S,id) {
     if (id==='casa') { const f = S.casa.f, n = Casa.F[f+1]; return {t:f, n:Casa.F[f].n, next:n&&n.n, p:1, max:Casa.F.length-1}; }
@@ -305,37 +330,46 @@ const Sim = (() => {
     const f = S.fab[k]; if (!DATA.fab[k].hang) { const g = Object.keys(f.out).find(g => f.out[g]>0); if (g) f.out[g]--; return g; }
     const i = f.hang.findIndex(o => hung(S,k,o)); if (i<0) return null; const o = f.hang.splice(i,1)[0], g = DATA.fab[k].rec.find(r => r.in[o.g]).out, n = S.pack[g]+S.barn[g]+S.shop[g]+S.staff.reduce((n,w) => n+(w.pack[g]||0),0), b = Math.min(.7,(o.d/hangT(k,o)-1)*.35); S.cura[g] = ((S.cura[g]||0)*n+b)/(n+1); return g;
   }
-  let quiet = 0; const fabMade = (S,k,g,n) => { S.st[g] += n; S.st.fab += n; xp(S,Math.max(4,Math.round(DATA.goods[g].p*n/22))); if (!quiet) S.ev.push({k:'hecho', id:k, g, n, x:FAB[k].x+1, z:FAB[k].z-2}); };
+  let quiet = 0; const fabMade = (S,k,g,n) => { S.st[g] += n; S.st.fab += n; xp(S,Math.max(4,Math.round(DATA.goods[g].p*n/22))); if (!quiet) S.ev.push({k:'hecho', id:k, g, n, ...rel(FAB[k],1,-2)}); };
   const fabLots = (S,k) => { const f = S.fab[k], r = recOf(S,k), room = Math.floor((fabHold(S,k)-sum(f.out))/r.n); return Math.max(0,Math.min(k==='horno' ? fabEsp(S,k) : 1,room,...Object.keys(r.in).map(g => Math.floor((f.in[g]||0)/r.in[g])))); };
   const helping = (S,k) => k==='conservas'&&!quiet&&!S.room&&S.fab[k].on&&near(S.p,FAB[k],1.1)&&fabLots(S,k)>0;
   const fabSpeed = (S,k) => 1/DATA.fabv[S.fab[k].vel]*(k==='queseria' ? 1+Math.min(S.fab[k].run*10,fabEsp(S,k))/100 : 1)*(helping(S,k) ? fabEsp(S,k) : 1);
   function fabs(S,dt) {
     for (const k of FABS) { const f = S.fab[k]; if (!f.on) continue; const v = dt*pace(S)*fabSpeed(S,k);
       if (DATA.fab[k].hang) { for (const o of f.hang) { const T = hangT(k,o)*(1+f.wait), was = o.d<T; o.d = Math.min(o.d+v,hangT(k,o)*3); if (was&&o.d>=T) { const r = DATA.fab[k].rec.find(r => r.in[o.g]); fabMade(S,k,r.out,1); } } continue; }
-      const r = recOf(S,k), n = fabLots(S,k); if (!n) { if ((f.idle += dt)>25) f.run = 0; continue; } f.idle = 0; if (helping(S,k)&&!S.act&&S.moving<.05) act(S,'stir',.7,{x:FAB[k].x,z:FAB[k].z-2});
+      const r = recOf(S,k), n = fabLots(S,k); if (!n) { if ((f.idle += dt)>25) f.run = 0; continue; } f.idle = 0; if (helping(S,k)&&!S.act&&S.moving<.05) act(S,'stir',.7,rel(FAB[k],0,-2));
       if ((f.t += v)<r.t) continue; f.t = 0; f.run++; for (const g in r.in) f.in[g] -= r.in[g]*n; f.out[r.out] = (f.out[r.out]||0)+r.n*n; fabMade(S,k,r.out,r.n*n);
     }
   }
+  // Cómo va un trabajo: u, por dónde va la tanda; t, segundos que le faltan; n, tandas que quedan con lo que hay; T, segundos hasta acabarlas; y si está parado, por qué (falta algo o no cabe)
+  const vatV = S => pace(S)/DATA.pen.obrador.v[S.up.obrador];
+  function vatVa(S,k) { const V = DATA.vat[k], v = S.ob[k], n = Math.max(0,Math.min(Math.floor(v.a/V.need),vatMax(S)-v.b)), t = (V.t-v.t)/vatV(S); return {n, u:Math.min(1,v.t/V.t), t, T:n ? t+(n-1)*V.t/vatV(S) : 0, out:v.b, g:V.b, lleno:v.b>=vatMax(S), falta:v.a<V.need ? [V.a,V.need-v.a] : null}; }
+  function fabVa(S,k) {
+    const f = S.fab[k], F = DATA.fab[k], r = recOf(S,k), v = pace(S)*fabSpeed(S,k), out = fabOut(S,k);
+    if (F.hang) { const L = f.hang.filter(o => !hung(S,k,o)).map(o => { const T = hangT(k,o)*(1+f.wait); return {t:(T-o.d)/v,u:o.d/T}; }).sort((a,b) => a.t-b.t); return {n:L.length, u:L.length?L[0].u:0, t:L.length?L[0].t:0, T:L.length?L[L.length-1].t:0, out, g:r.out, lleno:!L.length&&out>0, falta:L.length||out ? null : [Object.keys(r.in)[0],1]}; }
+    const lot = fabLots(S,k), hay = Math.min(...Object.keys(r.in).map(g => Math.floor((f.in[g]||0)/r.in[g]))), n = Math.max(0,Math.min(hay,Math.floor((fabHold(S,k)-sum(f.out))/r.n))), g = fabLack(S,k), t = (r.t-f.t)/v;
+    return {n, u:Math.min(1,f.t/r.t), t, T:n ? t+(Math.ceil(n/Math.max(1,lot))-1)*r.t/v : 0, out, g:r.out, lleno:hay>0&&!n, falta:g ? [g,r.in[g]-(f.in[g]||0)] : null};
+  }
   // Mejoras de un taller y cambio de receta. Lo que quede dentro de la otra receta se guarda para cuando vuelvas a ella
   function fabInfo(S,k,u) { const f = S.fab[k], F = DATA.fab[k], C = DATA.fabk[u], l = f[u], V = u==='vel' ? DATA.fabv : F.up.v; return {fab:k, fu:u, l, n:C.length, now:V[l], next:V[l+1], c:C[l]===undefined ? undefined : cost(S,Math.round(F.c*C[l]/10)*10)}; }
-  function fabUp(S,k,u) { const i = fabInfo(S,k,u); if (!S.fab[k].on||i.c===undefined||S.cash<i.c) return false; S.cash -= i.c; S.fab[k][u]++; S.st.tool++; S.st.vel++; xp(S,25+i.l*25); act(S,'build',1.1,{lock:1,x:FAB[k].x+1,z:FAB[k].z-2}); S.ev.push({k:'built', id:k, x:FAB[k].x+1, z:FAB[k].z-1.6}); return true; }
+  function fabUp(S,k,u) { const i = fabInfo(S,k,u); if (!S.fab[k].on||i.c===undefined||S.cash<i.c) return false; S.cash -= i.c; S.fab[k][u]++; S.st.tool++; S.st.vel++; xp(S,25+i.l*25); act(S,'build',1.1,{lock:1,...rel(FAB[k],1,-2)}); S.ev.push({k:'built', id:k, ...rel(FAB[k],1,-1.6)}); return true; }
   function recipe(S,k,i) { const f = S.fab[k]; if (!DATA.fab[k].rec[i]||!recOpen(S,k,i)||f.rec===i) return false; f.rec = i; f.t = 0; f.run = 0; return true; }
   const fabWait = (S,k,n) => { S.fab[k].wait = Math.max(0,Math.min(2,n)); };
   const AWAY = {x:999,z:999}, hero = S => S.room ? AWAY : S.p;
   function xp(S,n) { S.xp += on(S,'xp') ? n*2 : n; while (S.xp>=DATA.need(S.lvl)) { S.xp -= DATA.need(S.lvl); S.lvl++; S.points++; S.ev.push({k:'level', n:S.lvl}); } }
-  const tileAt = i => { const p = DATA.plots[i/12|0], k = i%12; return {x:p.x+(k%4)*TILE, z:p.z+(k/4|0)*TILE}; };
+  const tileAt = i => { const p = DATA.plots[i/12|0], k = i%12; return rel(p,(k%4)*TILE,(k/4|0)*TILE); };
   const newHen = (S,age) => { const c = coop(S); return {x:c.x0+1+R()*3, z:c.z0+2+R()*3, a:R()*6.3, tx:null, tz:null, w:R()*3, age, prog:R()*.6, pet:R()*10, k:Math.floor(R()*3), eat:0}; };
 
   const zero = () => Object.fromEntries(KINDS.map(g => [g,0]));
   function fresh(now) {
-    const S = {v:1, cv:1, cartas:[], mano:null, cartaT:0, care:{}, fab:freshFab(), cura:{},  tierra:freshLand(),  map:{}, casa:Casa.NEW(), trees:[], este:0, este2:0, este3:0, at:now, t:0, clock:40, dia:1, hoy:null, cash:0, p:{...POS.start,a:0}, pack:zero(), look:{sex:'m',skin:1,hair:1,ropa:0}, made:0, skill:{fuerza:0,piernas:0,animal:0,verde:0,labia:0,reclamo:0,trato:0,obra:0,suerte:0}, tool:{cesta:0,comedero:0,abono:0,nidal:0,estante:0}, lvl:1, xp:0, points:0, barn:zero(), buff:{}, napAt:0, album:{}, room:null, coop:0, stall:0, price:1, hens:[], trough:0, tiles:Array.from({length:12},()=>1), eggs:[], basket:0,
+    const S = {v:1, cv:1, cartas:[], mano:null, cartaT:0, care:{}, fab:freshFab(), cura:{},  tierra:freshLand(),  map:{}, caminos:{v:0,c:{}}, casa:Casa.NEW(), trees:[], este:0, este2:0, este3:0, at:now, t:0, clock:40, dia:1, hoy:null, cash:0, p:{...POS.start,a:0}, pack:zero(), look:{sex:'m',skin:1,hair:1,ropa:0}, made:0, skill:{fuerza:0,piernas:0,animal:0,verde:0,labia:0,reclamo:0,trato:0,obra:0,suerte:0}, tool:{cesta:0,comedero:0,abono:0,nidal:0,estante:0}, lvl:1, xp:0, points:0, barn:zero(), buff:{}, napAt:0, album:{}, room:null, coop:0, stall:0, price:1, hens:[], trough:0, tiles:Array.from({length:12},()=>1), eggs:[], basket:0,
       shop:zero(), coins:0, fame:50, orders:[null,null,null], ordWait:[0,0,0], gran:0, folk:[], paid:{}, goal:0, cur:'', done:[], seen:[], base:0, sur:0, obrador:0, herd:Object.fromEntries(HERDS.map(k => [k,{on:0,food:0,a:[]}])), ob:{quesera:{a:0,b:0,t:0},embutidora:{a:0,b:0,t:0},secadero:{a:0,b:0,t:0}}, dehesa:0, gourmet:0, up:{obrador:0, ...Object.fromEntries(['sheep',...HERDS].map(h => [h,{esp:0,com:0,hab:0}]))}, own:freshOwn(), mast:{}, cock:0, run:0, runT:0, fuga:90, oaks:OAKS.map(() => 1), sheep:[], sbr:0, found:[], bees:[], staff:[], pen:0, trough2:0, dog:null, amigo:{}, st:{...Object.fromEntries(KINDS.filter(g => DATA.goods[g].fab).map(g => [g,0])), fab:0, vel:0, trees:0,fruit:0,big:0,yoke:0,gmilk:0,own:0,goat:0,cow:0,flee:0,run:0,walk:0,corn:0,fed:0,egg:0,put:0,cash:0,hens:0,orders:0,sold:0,lost:0,gold:0,skill:0,tool:0,price:0,nap:0,meal:0,store:0,sow:0,shear:0,wool:0,dog:0,dogpet:0,heart:0,obrador:0,cheese:0,chorizo:0,milk:0,pig:0,iberico:0,ox:0,acorn:0,qegg:0,perdiz:0,pavo:0,jamon:0,gourmet:0,born:0,honey:0,house:0,barn:0,pets:0,earned:0}, sales:[]};
     for (let i=0;i<3;i++) S.hens.push(newHen(S,1));
     return wake(S);
   }
   // Lo que no se guarda
   const extra = () => typeof Extra==='undefined' ? null : Extra; // las sorpresas y los vecinos, en extra.js
-  function wake(S) { modern(S); const X = extra(); if (X) X.wake(S); Casa.wake(S); S.map ||= {}; S.fab = {...freshFab(),...S.fab}; S.cura ||= {}; for (const g of KINDS) for (const k of ['st','pack','barn','shop']) S[k][g] ||= 0; for (const k of ['fab','vel','mueble','giant','azahar']) S.st[k] ||= 0; for (const w of S.staff||[]) for (const g of KINDS) w.pack[g] ||= 0; S.care ||= {}; S.cartas = (S.cartas||[]).filter(c => DATA.carta[c]); if (S.mano) { S.mano = [].concat(S.mano).filter(c => DATA.carta[c]&&!S.cartas.includes(c)); if (!S.mano.length) S.mano = null; } S.trees = (S.trees||[]).filter(t => DATA.tree.k[t.k]&&Number.isFinite(t.x+t.z)&&Math.abs(t.x)<60&&Math.abs(t.z)<90).slice(0,DATA.tree.cap); Place.clean(S); Place.use(S); for (const w of S.staff) if (w.k==='buey') w.ox = {g:1,m:0,r:0,k:0,pet:1,...w.ox}; // el buey que ara no se guardaba
+  function wake(S) { modern(S); const X = extra(); if (X) X.wake(S); Casa.wake(S); S.map ||= {}; { const c = S.caminos&&S.caminos.c, o = {}; if (c&&typeof c==='object') for (const k in c) if (/^\d{1,4}$/.test(k)&&DATA.camino[c[k]]) o[k] = c[k]; S.caminos = {v:0,c:o}; } S.fab = {...freshFab(),...S.fab}; S.cura ||= {}; for (const g of KINDS) for (const k of ['st','pack','barn','shop']) S[k][g] ||= 0; for (const k of ['fab','vel','mueble','giant','azahar']) S.st[k] ||= 0; for (const w of S.staff||[]) for (const g of KINDS) w.pack[g] ||= 0; S.care ||= {}; S.cartas = (S.cartas||[]).filter(c => DATA.carta[c]); if (S.mano) { S.mano = [].concat(S.mano).filter(c => DATA.carta[c]&&!S.cartas.includes(c)); if (!S.mano.length) S.mano = null; } S.trees = (S.trees||[]).filter(t => DATA.tree.k[t.k]&&Number.isFinite(t.x+t.z)&&Math.abs(t.x)<60&&Math.abs(t.z)<90).slice(0,DATA.tree.cap); Place.clean(S); Place.use(S); for (const w of S.staff) if (w.k==='buey') w.ox = {g:1,m:0,r:0,k:0,pet:1,...w.ox}; // el buey que ara no se guardaba
     if (lastHen(S)&&S.hens.length>=DATA.coop[DATA.coop.length-1].cap) { const h = S.hens.find(h => h.k<3)||S.hens[0]; if (h) { h.k = 3; meet(S,'hen',{r:2,x:h.x,z:h.z}); } }
     S.ev = []; for (const k in S.paid) S.cash += S.paid[k]; S.paid = {}; // antes se pagaba poco a poco: lo que estuviera a medias vuelve
     S.act = null; S.cool = 0; S.tick = 0; S.stand = {}; S.next = 2; S.away = 1; S.at0 = null; if (S.room) { S.room = null; S.p = {...S.out}; } S.folk = []; S.moving = 0; team.split(S); S.staff.forEach(team.wake); for (const o of S.sheep) meet(S,'sheep',o,1); for (const h of HERDS) for (const o of S.herd[h].a) meet(S,h,o,1); for (const h of S.hens) meet(S,'hen',{r:henR(h)},1); meet(S,'hen',{r:0},1); if (S.dog) { S.dog.egg = null; Object.assign(S.dog,{x:S.p.x+.8,z:S.p.z}); } sync(S); return S; }
@@ -435,7 +469,7 @@ const Sim = (() => {
     {id:'nc2', t:'Sube los cerdos a nivel 2', n:2, v:S => mast(S,'pig'), at:S => S.herd.pig.a.find(o => o.g>=1&&!o.old)||DATA.herd.pig.trough, r:300, x:80},
     {id:'cabras', t:'Abre el recinto de las cabras', n:1, v:S => S.herd.goat.on, at:() => PADS.goat, r:120, x:80},
     {id:'leche', t:'Ordeña hasta tener 3 de leche', n:3, st:'milk', at:S => S.herd.goat.food<2 ? (S.pack.corn ? DATA.herd.goat.trough : ripe(S)) : S.herd.goat.a.find(o => o.m>=1)||S.herd.goat.a[0]||PADS.goat, r:80, x:50, card:{i:'milk', h:'A ordeñar', p:'Las cabras comen maíz y dan leche. Acércate a la que esté lista y la ordeñas.'}},
-    {id:'fuga', t:'Trae de vuelta a una cabra que se escape', n:1, st:'flee', at:S => S.herd.goat.a.length<2 ? PADS.goat : (S.herd.goat.a.some(o => o.free===2) ? {x:DATA.herd.goat.pen.gx+.8,z:DATA.herd.goat.pen.gz0+1.1} : S.herd.goat.a.find(o => o.free===1)||null), r:300, x:90, card:{i:'goat', h:'Cabras traviesas', p:'De vez en cuando una salta la valla. Tócala, te seguirá, y llévala a la puerta de su recinto. Vuelve con leche de monte, que vale mucho. Si no vas, tu perro la busca, pero trae menos.'}},
+    {id:'fuga', t:'Trae de vuelta a una cabra que se escape', n:1, st:'flee', at:S => S.herd.goat.a.length<2 ? PADS.goat : (S.herd.goat.a.some(o => o.free===2) ? Place.gate('goat',.8) : S.herd.goat.a.find(o => o.free===1)||null), r:300, x:90, card:{i:'goat', h:'Cabras traviesas', p:'De vez en cuando una salta la valla. Tócala, te seguirá, y llévala a la puerta de su recinto. Vuelve con leche de monte, que vale mucho. Si no vas, tu perro la busca, pero trae menos.'}},
     {id:'obrador', t:'Construye el obrador', n:1, v:S => S.obrador, at:() => PADS.obrador, r:150, x:100},
     {id:'queso', t:'Haz un queso en el obrador', n:1, st:'cheese', room:'obrador', spot:'quesera', r:150, x:80, card:{i:'cheese', h:'El obrador', p:'Deja la leche en la quesera y la carne en la embutidora. Dos de leche dan un queso, y cada pieza de carne, un chorizo. Trabajan solas aunque te vayas.'}},
     {id:'queso15', t:'Haz 5 quesos en el obrador', n:5, st:'cheese', at:() => DOOR.obrador, r:900, x:120},
@@ -554,7 +588,7 @@ const Sim = (() => {
   }
   function source(S,g) {
     const b = stockAt(S,g); if (b) return roomy(S)<1 ? unpack(S) : b; if (DATA.goods[g].fab) return atFab(S,DATA.goods[g].fab,g); const v = vatOf(g); if (v) return !S.obrador ? null : S.ob[v].b&&roomy(S)<1 ? unpack(S) : atVat(S,v); if (g==='corn') return roomy(S)<1 ? unpack(S) : ripe(S); if (g==='acorn') return S.dehesa ? fodder(S,null,'acorn') : null;
-    if (DATA.tree.k[g]) return fruitAt(S,g); if (g==='gmilk') { const o = S.herd.goat.a.find(o => o.free===1); return S.herd.goat.a.some(o => o.free===2) ? {x:DATA.herd.goat.pen.gx+.8,z:DATA.herd.goat.pen.gz0+1.1} : o||null; } if (g==='milk') { const L = ['goat','cow'].filter(h => S.herd[h].on); return L.length ? pickAt(S,L.find(h => S.herd[h].a.some(o => ready(h,o)&&!o.free))||L[0]) : null; }
+    if (DATA.tree.k[g]) return fruitAt(S,g); if (g==='gmilk') { const o = S.herd.goat.a.find(o => o.free===1); return S.herd.goat.a.some(o => o.free===2) ? Place.gate('goat',.8) : o||null; } if (g==='milk') { const L = ['goat','cow'].filter(h => S.herd[h].on); return L.length ? pickAt(S,L.find(h => S.herd[h].a.some(o => ready(h,o)&&!o.free))||L[0]) : null; }
     const h = {egg:'hen',wool:'sheep',honey:'bee'}[g]||HERDS.find(h => DATA.herd[h].g===g); return h&&(h==='hen'||h==='sheep'&&S.pen||h==='bee'&&S.bees.length||S.herd[h]&&S.herd[h].on) ? pickAt(S,h) : null;
   }
   // El obrador: dentro si hay algo que dejar, curar o recoger; si no, a por la materia prima
@@ -570,7 +604,7 @@ const Sim = (() => {
     if (g.st==='fruit') return fruitAt(S); if (DATA.goods[g.st]&&DATA.goods[g.st].fab) { const k = DATA.goods[g.st].fab; return S.fab[k].on ? atFab(S,k,g.st) : PADS['fab_'+k]; }
     const h = FROM[g.st]||LVL[g.id]; if (h) return pickAt(S,h); if (g.st==='corn') return source(S,'corn'); if (g.st==='acorn') return roomy(S)<1 ? unpack(S) : g.at(S); if (g.st==='milk') return source(S,'milk'); if (g.st==='run') { const n = S.sheep.filter(o => o.wool>=1).length, P = S.p, go = n>1||n&&S.t-S.runT<12;
       if (S.sheep.length<3) return PADS.sheep; if (S.trough2<1&&!n) return pickAt(S,'sheep'); if (roomy(S)<4) return unpack(S); if (go) return g.at(S);
-      return P.x>PEN.x0-.5&&P.x<PEN.x1&&P.z>PEN.z0&&P.z<PEN.z1 ? {x:PEN.x0-1.3,z:(PEN.gz0+PEN.gz1)/2} : null; } /* se espera fuera: dentro las esquilarías de una en una y no habría racha */
+      return P.x>PEN.x0-.5&&P.x<PEN.x1&&P.z>PEN.z0&&P.z<PEN.z1 ? Place.gate('sheep',1.3) : null; } /* se espera fuera: dentro las esquilarías de una en una y no habría racha */
     if (ITS[g.id]) { const w = ITS[g.id]; return DATA.own[w].up.some(u => (g.id==='propia'||u.id===g.id)&&ownInfo(S,w,u.id).open) ? g.at(S) : pickAt(S,w); }
     if (g.st==='yoke'&&!S.herd.ox.a.some(o => o.g>=1&&!o.old)) return pickAt(S,'ox');
     if (g.st==='store') return load(S) ? IN('barn','guardar') : pickAt(S,'hen'); if (g.st==='meal') return S.pack.egg+S.barn.egg<DATA.meal.eggs ? pickAt(S,'hen') : IN('house','cocina'); if (vatOf(g.st)) return atVat(S,vatOf(g.st));
@@ -642,12 +676,12 @@ const Sim = (() => {
   function upgrade(S,h,k) { const u = upInfo(S,h,k); if (u.c===undefined||S.cash<u.c) return false; S.cash -= u.c; if (k==='obrador') S.up.obrador++; else S.up[h][k]++; S.st.tool++; xp(S,25); act(S,'build',1.1,{lock:1,...(PADS[h]||{})}); S.ev.push({k:'built', id:h, ...PADS[h]}); return true; }
   // Comprar un animal, una ampliación o un edificio desde su menú
   function buy(S,id) { if (/^tree_/.test(id)) { const q = Place.treeSpot(S,S.p); return q&&plant(S,id.slice(5),q.x,q.z); } const p = pads(S).find(p => p.id===id); if (!p||S.cash<p.c) return false; if (/^fab_/.test(id)) { const f = id.slice(4), o = Place.off(S.map,f); if (!Place.check(S,f,o[0],o[1]).ok) { const q = Place.first(S,f,S.p); if (!q) return false; Place.put(S,f,...q); } } S.cash -= p.c; if (mile(S,'obra')&&p.c>0&&R()<.1) { S.cash += p.c; S.ev.push({k:'gratis', n:p.c, x:S.p.x, z:S.p.z}); } build(S,id); if (!/^(hen|sheep|.*1)$/.test(id)||id==='plot1') act(S,'build',1.1,{lock:1}); return p; }
-  const newSheep = () => ({x:PEN.x0+1.2, z:PEN.gz0+1, a:1.5, tx:null, tz:null, w:.5, wool:.55, k:R()<.18?1:0, pet:R()*10});
-  const newBeast = h => { const p = DATA.herd[h].pen, l = p.gx===p.x0; return {x:l?p.x0+1.3:p.x1-1.3, z:(p.gz0+p.gz1)/2, a:l?1.5:-1.5, tx:null, tz:null, w:.5, g:DATA.herd[h].mode==='milk'?1:0, m:.4, k:R()<.4?1:0, pet:R()*10}; };
+  const newSheep = () => ({...Place.gate('sheep',-1.2), a:1.5+(PEN.rt||0)*Math.PI/2, tx:null, tz:null, w:.5, wool:.55, k:R()<.18?1:0, pet:R()*10});
+  const newBeast = h => { const p = DATA.herd[h].pen; return {...Place.gate(h,-1.3), a:(p.gx===Place.hm(p).x0?1.5:-1.5)+(p.rt||0)*Math.PI/2, tx:null, tz:null, w:.5, g:DATA.herd[h].mode==='milk'?1:0, m:.4, k:R()<.4?1:0, pet:R()*10}; };
   function build(S,id) {
     delete S.paid[id]; S.away = 0;
     if (id.startsWith('fab_')) S.fab[id.slice(4)].on = 1;
-    else if (id==='hen') { const h = newHen(S,0); h.x = coop(S).x0+.8; h.z = (POS.gate.z0+POS.gate.z1)/2; if (S.hens.length>5&&R()*100<DATA.breed.hen*(1+S.skill.suerte*.15)||lastHen(S)) { h.k = 3; meet(S,'hen',{r:2,x:h.x,z:h.z}); } S.hens.push(h); S.st.hens++; }
+    else if (id==='hen') { const h = newHen(S,0); Object.assign(h,Place.gate('coop',-.8)); if (S.hens.length>5&&R()*100<DATA.breed.hen*(1+S.skill.suerte*.15)||lastHen(S)) { h.k = 3; meet(S,'hen',{r:2,x:h.x,z:h.z}); } S.hens.push(h); S.st.hens++; }
     else if (id==='bee') S.bees.push({h:.35}); else if (id==='sur') S.sur = 1; else if (id==='obrador') S.obrador = 1; else if (id==='dehesa') S.dehesa = 1; else if (/^este/.test(id)) S[id] = 1; else if (id==='gourmet') S.gourmet = 1; else if (DATA.herd[id]) { S.herd[id].on = 1; S.herd[id].food = 4; S.herd[id].a.push(newBeast(id)); } else if (DATA.herd[id.slice(0,-1)]) S.herd[id.slice(0,-1)].a.push(newBeast(id.slice(0,-1)));
     else if (id==='pen') { S.pen = 1; S.sheep.push(newSheep()); } else if (id==='sheep') S.sheep.push(newSheep()); else if (id==='coop') S.coop++; else if (id==='stall') S.stall++;
     else for (let i=0;i<12;i++) S.tiles.push(.5+R()*.4);
@@ -656,12 +690,16 @@ const Sim = (() => {
   function train(S,k) { if (!S.points||S.skill[k]>=DATA.skill[k].v.length-1) return false; S.points--; S.skill[k]++; S.st.skill++; S.ev.push({k:'up'}); return true; }
   function buyTool(S,k) { const c = DATA.tool[k].c[S.tool[k]]; if (c===undefined||S.cash<c) return false; S.cash -= c; S.tool[k]++; S.st.tool++; xp(S,15); act(S,'build',1.3,S.room?{lock:1,x:4.6,z:.2}:{lock:1}); S.ev.push({k:'up'}); const at = !S.room&&{abono:{x:DATA.plots[0].x+2,z:DATA.plots[0].z+3.5},comedero:POS.trough,nidal:POS.henHouse}[k]; if (at) S.ev.push({k:'built', id:k, x:at.x, z:at.z}); return true; }
   function setPrice(S,i) { if (i!==S.price) { S.price = i; S.st.price++; } }
+  const enCamino = (S,p) => S.caminos&&S.caminos.c[Place.baldosa(p.x,p.z)]>0;
+  // Lo que cuesta pasar de unos caminos a otros. Quitar una baldosa devuelve lo que valía
+  const obraCaminos = (a,b) => { let n = 0; for (const k in b) if (b[k]!==a[k]) n += DATA.camino[b[k]].c; for (const k in a) if (a[k]!==b[k]) n -= DATA.camino[a[k]].c; return n; };
+  function caminar(S,antes,c) { const n = obraCaminos(antes,c); if (n>S.cash) return false; S.cash -= n; S.caminos = {v:S.caminos.v+1,c}; return true; }
   function nap(S) { if (S.t<S.napAt||S.act) return false; S.napAt = S.t+DATA.nap.wait; act(S,'sleep',3.4,{lock:1, end() { S.buff.speed = S.t+DATA.nap.long*hogar(S); S.st.nap++; S.ev.push({k:'buff', b:'speed'}); }}); return true; }
   // La tortilla gasta primero lo que llevas y luego lo del granero
   function meal(S) { const n = DATA.meal.eggs; if (S.pack.egg+S.barn.egg<n||on(S,'xp')||S.act) return false; const a = Math.min(n,S.pack.egg); S.pack.egg -= a; S.barn.egg -= n-a; const co = Casa.at(S,'cocina'); act(S,'cook',3.2,{lock:1, x:co.x, z:co.z, end() { S.buff.xp = S.t+DATA.meal.long*hogar(S); S.st.meal++; S.ev.push({k:'buff', b:'xp'}); }}); return true; }
   const album = S => DATA.album.map(a => { const i = S.album[a.id]||0, n = a.at[i]; return {...a, i, goal:n, have:S.st[a.st], pay:[60,200,600,2000,8000,25000,80000][i], ok:n!==undefined&&S.st[a.st]>=n}; });
   function claim(S,id) { const a = album(S).find(a => a.id===id); if (!a||!a.ok) return 0; S.album[id] = a.i+1; gain(S,a.pay); xp(S,40*(a.i+1)); return a.pay; }
-  function enter(S,room) { S.out = {x:DOOR[room].x, z:DOOR[room].z+.9, a:0}; S.room = room; S.p = {x:0, z:ROOMS[room].z-1.9, a:Math.PI}; if (S.dog) Object.assign(S.dog,{x:1,z:S.p.z,egg:null}); S.away = 0; S.at0 = null; S.st[room]++; }
+  function enter(S,room) { S.out = {...rel(DOOR[room],0,.9), a:(DOOR[room].rt||0)*Math.PI/2}; S.room = room; S.p = {x:0, z:ROOMS[room].z-1.9, a:Math.PI}; if (S.dog) Object.assign(S.dog,{x:1,z:S.p.z,egg:null}); S.away = 0; S.at0 = null; S.st[room]++; }
   let fromT = 0; // segundos desde que saliste por una puerta
   function leave(S) { S.p = {...S.out}; S.from = S.room; fromT = 0; S.room = null; S.away = 0; if (S.dog) Object.assign(S.dog,{x:S.p.x+.8,z:S.p.z}); }
 
@@ -683,12 +721,14 @@ const Sim = (() => {
   // Vallas y edificios: rectángulos que no se pisan
   function walls(S) {
     Place.use(S);
-    const c = coop(S), g = POS.gate, h = POS.henHouse, r = (x0,x1,z0,z1) => ({x0,x1,z0,z1});
-    return [r(c.x0,c.x1,c.z0,c.z0), r(c.x0,c.x1,c.z1,c.z1), r(c.x1,c.x1,c.z0,c.z1), r(c.x0,c.x0,c.z0,g.z0), r(c.x0,c.x0,g.z1,c.z1), r(h.x-h.w/2,h.x+h.w/2,h.z-h.d/2,h.z+h.d/2),
-      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), ...(S.tool.estante>0 ? [r(-9.9,-8.6,12,13.7)] : []), ...(S.tool.estante>1 ? [r(-10.2,-8.6,10.7,12)] : []), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...plantado(S).map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(S.pen ? [r(PEN.x0,PEN.x1,PEN.z0,PEN.z0), r(PEN.x0,PEN.x1,PEN.z1,PEN.z1), r(PEN.x1,PEN.x1,PEN.z0,PEN.z1), r(PEN.x0,PEN.x0,PEN.z0,PEN.gz0), r(PEN.x0,PEN.x0,PEN.gz1,PEN.z1)] : [r(PEN.x0,PEN.x1,PEN.z0,PEN.z1)], ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(DATA.herd[h].pen,S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [r(DOOR.obrador.x-2.6,DOOR.obrador.x+2.6,DOOR.obrador.z-4,DOOR.obrador.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => { const r = Place.rect(S.map,k); return {...r,z1:r.z1-3}; }) : []);
+    const h = POS.henHouse, r = (x0,x1,z0,z1) => ({x0,x1,z0,z1}), D = Place.hm(DOOR.obrador);
+    return [...penWalls('coop',{...Place.hm(coop(S)),gz0:POS.gate.z0,gz1:POS.gate.z1},1), r(h.x-h.w/2,h.x+h.w/2,h.z-h.d/2,h.z+h.d/2),
+      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), ...(S.tool.estante>0 ? [r(-9.9,-8.6,12,13.7)] : []), ...(S.tool.estante>1 ? [r(-10.2,-8.6,10.7,12)] : []), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...plantado(S).map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(penWalls('sheep',Place.hm(PEN),S.pen), ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(h,Place.hm(DATA.herd[h].pen),S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [Place.box('obrador',D.x-2.6,D.x+2.6,D.z-4,D.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => Place.rect(S.map,k)) : []);
   }
   // Un recinto: cerrado del todo o con su puerta
-  const penWalls = (p,on) => { const r = (x0,x1,z0,z1) => ({x0,x1,z0,z1}); if (!on) return [r(p.x0,p.x1,p.z0,p.z1)]; const o = p.gx===p.x0 ? p.x1 : p.x0; return [r(p.x0,p.x1,p.z0,p.z0), r(p.x0,p.x1,p.z1,p.z1), r(o,o,p.z0,p.z1), r(p.gx,p.gx,p.z0,p.gz0), r(p.gx,p.gx,p.gz1,p.z1)]; };
+  const penWalls = (k,p,on) => { const r = (...a) => Place.box(k,...a); if (!on) return [r(p.x0,p.x1,p.z0,p.z1)]; const g = p.gx??p.x0, o = g===p.x0 ? p.x1 : p.x0; return [r(p.x0,p.x1,p.z0,p.z0), r(p.x0,p.x1,p.z1,p.z1), r(o,o,p.z0,p.z1), r(g,g,p.z0,p.gz0), r(g,g,p.gz1,p.z1)]; };
+  // Hacia dónde mira quien come: al comedero, que va a lo largo
+  const morro = (t,o) => (t.rt||0)%2 ? {x:o.x,z:t.z} : {x:t.x,z:o.z};
   const inside = (room,S) => { const {x,z} = ROOMS[room]; return room==='house' ? Casa.rects(S) : room==='obrador' ? [{x0:-x,x1:x,z0:-z,z1:-2.1}] : [{x0:-x,x1:-3.9,z0:-2.6,z1:1.6},{x0:-3,x1:3.4,z0:-z,z1:-2.7},{x0:4.4,x1:x,z0:-1.2,z1:1.6}]; };
   function push(p,w,r) { const x = clamp(p.x,w.x0,w.x1), z = clamp(p.z,w.z0,w.z1), dx = p.x-x, dz = p.z-z, d = hyp(dx,dz); if (d>=r) return; if (d>1e-5) { p.x = x+dx/d*r; p.z = z+dz/d*r; return; }
     const o = [[p.x-w.x0,-1,0],[w.x1-p.x,1,0],[p.z-w.z0,0,-1],[w.z1-p.z,0,1]].sort((a,b) => a[0]-b[0])[0]; p.x += o[1]*(o[0]+r); p.z += o[2]*(o[0]+r); }
@@ -701,7 +741,7 @@ const Sim = (() => {
     S.t += dt; const P = S.p, m = Math.min(1,hyp(ix,iz)), ev = S.ev;
     S.moving = m;
     if (m>.05) {
-      const v = sk(S,'piernas')*(on(S,'speed')?1.25:1)*(S.act&&['cut','sow'].includes(S.act.k)&&!mile(S,'piernas')?.6:1)*m, l = hyp(ix,iz), ox = P.x, oz = P.z; P.x += ix/l*v*dt; P.z += iz/l*v*dt;
+      const v = sk(S,'piernas')*(on(S,'speed')?1.25:1)*(!S.room&&enCamino(S,P)?DATA.ir:1)*(S.act&&['cut','sow'].includes(S.act.k)&&!mile(S,'piernas')?.6:1)*m, l = hyp(ix,iz), ox = P.x, oz = P.z; P.x += ix/l*v*dt; P.z += iz/l*v*dt;
       const to = Math.atan2(ix,iz); let d = to-P.a; d = Math.atan2(Math.sin(d),Math.cos(d)); P.a += d*Math.min(1,dt*14); P.a = Math.atan2(Math.sin(P.a),Math.cos(P.a));
       const key = S.room==='house' ? 'house'+S.casa.v : S.room||farmKey(S); if (S.wallsOf!==key) { S.walls = S.room ? inside(S.room,S) : walls(S); S.wallsOf = key; }
       for (let i=0;i<2;i++) for (const w of S.walls) push(P,w,.42);
@@ -731,7 +771,7 @@ const Sim = (() => {
     S.inT += dt; if (S.inT>.16&&!S.said&&S.away&&(at==='exit'||DOOR[at]||S.moving<.05||S.inT>1.1)) { S.said = 1; if (at==='exit') S.ev.push({k:'leave'}); else if (DOOR[at]) S.ev.push({k:'enter', room:at}); else if (at.startsWith('sitio:')||['perro','equipo','cama','espejo','cocina','album','banco','resto'].includes(at)) S.ev.push({k:'spot', id:at}); }
   }
   // El obrador trabaja solo mientras tenga materia prima y sitio
-  function vats(S,dt) { for (const k in DATA.vat) { const V = DATA.vat[k], v = S.ob[k]; if (v.a<V.need||v.b>=vatMax(S)) continue; v.t += dt*pace(S)/DATA.pen.obrador.v[S.up.obrador]; if (v.t>=V.t) { v.t = 0; v.a -= V.need; v.b++; S.st[V.b]++; xp(S,4); if (S.room==='obrador') S.ev.push({k:'made', id:k}); } } }
+  function vats(S,dt) { for (const k in DATA.vat) { const V = DATA.vat[k], v = S.ob[k]; if (v.a<V.need||v.b>=vatMax(S)) continue; v.t += dt*vatV(S); if (v.t>=V.t) { v.t = 0; v.a -= V.need; v.b++; S.st[V.b]++; xp(S,4); if (S.room==='obrador') S.ev.push({k:'made', id:k}); } } }
   function take(S,g,q=1e9) { const n = Math.min(q,S.barn[g],cap(S)-load(S)); if (n<=0) return; S.barn[g] -= n; S.pack[g] += n; act(S,'grab',.4); }
   function shelves(S) {
     if (S.room==='obrador'&&DATA.vat[S.at0]) { const V = DATA.vat[S.at0], v = S.ob[S.at0], p = ROOMS.obrador.st[S.at0]; if (S.pack[V.a]&&v.a<vatMax(S)) { S.pack[V.a]--; v.a++; act(S,'put',.22,{x:p.x,z:-3}); S.ev.push({k:'fly', g:V.a, from:'me', to:{x:p.x-.5,z:-2.6,y:1.2}}); } else if (v.b&&load(S)<cap(S)) { v.b--; S.pack[V.b]++; act(S,'grab',.22); S.ev.push({k:'fly', g:V.b, from:{x:p.x+1,z:-2.5,y:1.1}, to:'me'}); } else if (v.a>=V.need&&S.moving<.05) act(S,'stir',.6,{x:p.x-.3,z:-3}); return; }
@@ -767,7 +807,7 @@ const Sim = (() => {
   // Los huevos sueltos de partidas de antes, y los de un gallinero recién ampliado, pasan a los nidos
   function seat(S) { for (let q=S.eggs.length;q--;) { const e = S.eggs[q]; if (e.nc===S.coop) continue; const lost = e.i===undefined; if (lost) { const i = freeSlot(S,q%NEST.n[S.coop]); if (i<0&&!e.gold) { S.eggs.splice(q,1); S.basket++; continue; } e.i = Math.max(0,i); } e.up = 0; Object.assign(e,NEST.slot(S,e.i)); e.nc = S.coop; } }
   function hens(S,dt) {
-    const c = coop(S), P = hero(S), lay = layTime(S), h0 = POS.henHouse, adult = S.hens.filter(h => h.age>=1), zz = night(S); let golden = S.eggs.filter(e => e.gold).length; seat(S); if (!zz&&got(S,'gallinero2')) litter(S,'hen',S.hens,c.cap,S.trough,S,'hbr',dt/1.4);
+    const c = coop(S), P = hero(S), lay = layTime(S), h0 = POS.henHouse, C = Place.hm(c), H0 = Place.hm(h0), va = (h,x,z) => { const q = Place.at('coop',x,z); h.tx = q.x; h.tz = q.z; }, tr = Place.box('coop',C.x0,C.x0+1.25,C.z0+.2,C.z0+3), adult = S.hens.filter(h => h.age>=1), zz = night(S); let golden = S.eggs.filter(e => e.gold).length; seat(S); if (!zz&&got(S,'gallinero2')) litter(S,'hen',S.hens,c.cap,S.trough,S,'hbr',dt/1.4);
     for (const h of S.hens) {
       if (h.age<1) { h.age = Math.min(1,h.age+dt/45*pace(S)); if (h.age===1) S.ev.push({k:'grown', x:h.x, z:h.z}); }
       else if (!zz&&S.eggs.length-golden+S.basket<basketCap(S)) { h.prog += dt/lay*(S.trough>0?1:.25)*DATA.breed.mul[henR(h)]*(S.cock>S.t?2:1); if (h.prog>=1) {
@@ -776,12 +816,12 @@ const Sim = (() => {
         if (hyp(h.x-q.x,h.z-q.z)<.42||h.gt>16) { h.prog = Math.min(.5,h.prog-1); S.trough = Math.max(0,S.trough-.5*DATA.hunger); const gold = golden<6&&R()<(sk(S,'suerte')+ow(S,'hen','oro'))/100, i = freeSlot(S,h.go); if (gold) golden++; if (i<0&&!gold) S.basket++; else S.eggs.push({...NEST.slot(S,Math.max(0,i)), i:Math.max(0,i), nc:S.coop, gold, t:S.t}); S.ev.push({k:'lay', x:q.x, z:q.z}); h.tx = null; h.w = 1.3; h.go = undefined; continue; } } }
       h.pet -= dt; if (h.pet<=0&&h.age>=1&&near(P,h,1)) { h.pet = 50; h.prog += .5; S.care.hen = (S.care.hen||0)+1; if (mile(S,'animal')) for (const q of S.hens) if (q!==h&&q.age>=1&&q.pet<=0&&near(q,h,2)) { q.pet = 50; q.prog += .5; S.ev.push({k:'heart', x:q.x, z:q.z}); } S.st.pets++; xp(S,3); act(S,'pet',.5,{x:h.x,z:h.z}); S.ev.push({k:'heart', x:h.x, z:h.z}); }
       // Pasear, picotear y acercarse a comer
-      if (zz) { h.at = 0; if (!h.bed) { h.bed = 1; h.w = R()*3; h.tx = clamp(h0.x-1.6+R()*3.2,c.x0+.6,c.x1-.6); h.tz = clamp(h0.z+1.3+R()*1.7,c.z0+.6,c.z1-.6); h.eat = 0; } if (h.tx===null) { h.w = 1; continue; } } else if (h.bed) { h.bed = 0; h.w = R()*4; }
-      if (h.w>0) { h.w -= dt; if (h.at) turn(h,{x:POS.trough.x,z:h.z},dt); continue; } h.at = 0;
-      if (h.tx===null&&h.age<1&&adult.length&&R()<.85) { const m = adult[Math.floor(h.k+h.x*7&1023)%adult.length]; h.tx = clamp(m.x+R()*1.6-.8,c.x0+.6,c.x1-.6); h.tz = clamp(m.z+R()*1.6-.8,c.z0+.6,c.z1-.6); h.eat = 0; } else if (h.tx===null) { if (S.trough>0&&R()<.35) { h.tx = c.x0+1.35; h.tz = POS.trough.z+R()*1.6-.8; h.eat = 1; } else { h.tx = c.x0+.7+R()*(c.x1-c.x0-1.4); h.tz = c.z0+.7+R()*(c.z1-c.z0-1.4); h.eat = 0; } }
+      if (zz) { h.at = 0; if (!h.bed) { h.bed = 1; h.w = R()*3; va(h,clamp(H0.x-1.6+R()*3.2,C.x0+.6,C.x1-.6),clamp(H0.z+1.3+R()*1.7,C.z0+.6,C.z1-.6)); h.eat = 0; } if (h.tx===null) { h.w = 1; continue; } } else if (h.bed) { h.bed = 0; h.w = R()*4; }
+      if (h.w>0) { h.w -= dt; if (h.at) turn(h,morro(POS.trough,h),dt); continue; } h.at = 0;
+      if (h.tx===null&&h.age<1&&adult.length&&R()<.85) { const m = adult[Math.floor(h.k+h.x*7&1023)%adult.length]; h.tx = clamp(m.x+R()*1.6-.8,c.x0+.6,c.x1-.6); h.tz = clamp(m.z+R()*1.6-.8,c.z0+.6,c.z1-.6); h.eat = 0; } else if (h.tx===null) { if (S.trough>0&&R()<.35) { va(h,C.x0+1.35,Place.hm(POS.trough).z+R()*1.6-.8); h.eat = 1; } else { h.tx = c.x0+.7+R()*(c.x1-c.x0-1.4); h.tz = c.z0+.7+R()*(c.z1-c.z0-1.4); h.eat = 0; } }
       const dx = h.tx-h.x, dz = h.tz-h.z, d = hyp(dx,dz); if (d<.12||h.stuck>6||(h.eat&&d<.45&&h.stuck>2.5)) { h.at = h.eat&&d<.8&&S.trough>0 ? 1 : 0; h.tx = null; h.stuck = 0; h.w = h.age<1 ? .5+R()*1.5 : 2+R()*4; continue; }
       h.stuck = (h.stuck||0)+dt; const v = Math.min(d,dt*(h.go!==undefined?1.5:h.age<1?1.3:.7)); h.x += dx/d*v; h.z += dz/d*v; const a = Math.atan2(dx,dz)-h.a; h.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*8);
-      push(h,{x0:c.x0,x1:c.x0+1.25,z0:c.z0+.2,z1:c.z0+3},.12); push(h,{x0:h0.x-h0.w/2,x1:h0.x+h0.w/2,z0:h0.z-h0.d/2,z1:h0.z+h0.d/2},.3);
+      push(h,tr,.12); push(h,{x0:h0.x-h0.w/2,x1:h0.x+h0.w/2,z0:h0.z-h0.d/2,z1:h0.z+h0.d/2},.3);
     }
     apart(S,S.hens,.3,{x0:c.x0+.4,x1:c.x1-.4,z0:c.z0+.4,z1:c.z1-.4},dt);
   }
@@ -791,11 +831,11 @@ const Sim = (() => {
     for (const o of S.sheep) { const G = {wool:yields(S,'sheep',o)};
       if ((o.g??1)<1) o.g = Math.min(1,o.g+sp*(S.trough2>0?1:.25)); else if (o.wool<1) { o.wool = Math.min(1,o.wool+sp*(S.trough2>0?1:.25)); S.trough2 = Math.max(0,S.trough2-(S.trough2>0?sp*2*DATA.hunger:0)); if (o.wool===1) S.ev.push({k:'fluffy', x:o.x, z:o.z}); }
       else if (near(P,o,1.25*rch(S))&&cap(S)-load(S)>=G.wool&&!S.act?.lock) { o.w = 1.4; o.wool = .999; act(S,'shear',.95*don(S,'sheep','q'),{lock:1, x:o.x, z:o.z, end() { o.wool = 0; o.jump = .5; S.pack.wool += G.wool; { const b = Math.min(streak(S),Math.max(0,cap(S)-load(S))); if (b) { S.pack.wool += b; S.st.run++; S.ev.push({k:'racha', x:o.x, z:o.z, n:S.run, b}); } } lucky(S,'wool',G.wool,o); S.st.shear++; xp(S,8); for (let i=0;i<G.wool;i++) S.ev.push({k:'fly', g:'wool', from:{x:o.x,z:o.z,y:.8}, to:'me'}); S.ev.push({k:'shorn', x:o.x, z:o.z}); }}); }
-      if (o.wool<.998) cuddle(S,o,(o.g??1)<1?'g':'wool',1.15); if (o.jump>0) o.jump -= dt; if (!sp&&o.tx===null) o.w = Math.max(o.w,R()*4); if (o.w>0) { o.w -= dt; if (o.at) turn(o,{x:POS.trough2.x,z:o.z},dt); continue; } o.at = 0;
+      if (o.wool<.998) cuddle(S,o,(o.g??1)<1?'g':'wool',1.15); if (o.jump>0) o.jump -= dt; if (!sp&&o.tx===null) o.w = Math.max(o.w,R()*4); if (o.w>0) { o.w -= dt; if (o.at) turn(o,morro(POS.trough2,o),dt); continue; } o.at = 0;
       // Con el perro cerca, las que tienen lana se acercan solas a ti
-      const call = sp&&S.dog&&o.wool>=1&&!S.room&&near(P,o,has(S,'silbato')?30:6)&&P.x>PEN.x0&&P.z>PEN.z0;
-      if (call) { o.tx = P.x; o.tz = P.z; } else if (o.tx===null) { if (S.trough2>0&&R()<.3) { o.tx = POS.trough2.x+1; o.tz = POS.trough2.z-.6+R()*1.3; o.eat = 1; } else { o.tx = PEN.x0+1.6+R()*(PEN.x1-PEN.x0-2.4); o.tz = PEN.z0+.9+R()*(PEN.z1-PEN.z0-1.8); } }
-      const dx = o.tx-o.x, dz = o.tz-o.z, d = hyp(dx,dz); if (d<(call?1.1:.15)||o.stuck>12) { o.at = o.eat&&!call&&near(o,{x:POS.trough2.x+.9,z:POS.trough2.z},1.5) ? 1 : 0; o.eat = 0; o.tx = null; o.stuck = 0; o.w = call ? .1 : 1.5+R()*4; continue; }
+      const call = sp&&S.dog&&o.wool>=1&&!S.room&&near(P,o,has(S,'silbato')?30:6)&&P.x>PEN.x0&&P.x<PEN.x1&&P.z>PEN.z0&&P.z<PEN.z1;
+      if (call) { o.tx = P.x; o.tz = P.z; } else if (o.tx===null) { if (S.trough2>0&&R()<.3) { const q = rel(POS.trough2,1,-.6+R()*1.3); o.tx = q.x; o.tz = q.z; o.eat = 1; } else { const h = Place.hm(PEN), q = Place.at('sheep',h.x0+1.6+R()*(h.x1-h.x0-2.4),h.z0+.9+R()*(h.z1-h.z0-1.8)); o.tx = q.x; o.tz = q.z; } }
+      const dx = o.tx-o.x, dz = o.tz-o.z, d = hyp(dx,dz); if (d<(call?1.1:.15)||o.stuck>12) { o.at = o.eat&&!call&&near(o,rel(POS.trough2,.9,0),1.5) ? 1 : 0; o.eat = 0; o.tx = null; o.stuck = 0; o.w = call ? .1 : 1.5+R()*4; continue; }
       o.stuck = (o.stuck||0)+dt; const v = Math.min(d,dt*(call?has(S,'silbato')?4.2:2.6:.75)); o.x = clamp(o.x+dx/d*v,PEN.x0+.7,PEN.x1-.7); o.z = clamp(o.z+dz/d*v,PEN.z0+.7,PEN.z1-.7); const a = Math.atan2(dx,dz)-o.a; o.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6);
     }
     apart(S,S.sheep,.5,{x0:PEN.x0+.7,x1:PEN.x1-.7,z0:PEN.z0+.7,z1:PEN.z1-.7},dt);
@@ -827,7 +867,7 @@ const Sim = (() => {
   // Animales de recinto. Comen del comedero de su recinto; sin comida van cuatro veces más despacio
   function herds(S,dt) {
     const P = hero(S);
-    for (const h of HERDS) { const H = DATA.herd[h], s = S.herd[h], p = H.pen, left = p.gx===p.x0; if (!s.on) continue; let eat = 0; const zz = night(S); if (!zz) litter(S,h,s.a,penCap(S,h),s.food,s,'br',dt);
+    for (const h of HERDS) { const H = DATA.herd[h], s = S.herd[h], p = H.pen, left = p.gx===Place.hm(p).x0; if (!s.on) continue; const tq = (H.trough.rt||0)%2, tr = {x0:H.trough.x-(tq?1:.3),x1:H.trough.x+(tq?1:.3),z0:H.trough.z-(tq?.3:1),z1:H.trough.z+(tq?.3:1)}; let eat = 0; const zz = night(S); if (!zz) litter(S,h,s.a,penCap(S,h),s.food,s,'br',dt);
       for (const o of s.a) { if (o.free) continue; if (h==='cow'&&!o.name) o.name = DATA.vacas.find(n => !s.a.some(q => q.name===n))||DATA.vacas[0]; const out = Math.min(yields(S,h,o),cap(S));
         const v = zz ? 0 : dt/H.t*pace(S)/ow(S,h,'ritmo')*(s.food>0?1:.25);
         if (o.g<1) { o.g = Math.min(1,o.g+v); eat++; if (o.g===1) S.ev.push({k:'fluffy', x:o.x, z:o.z, big:H.mode==='raise'?1:0}); } else if (GI[h]&&!o.old&&(o.gi||0)<1&&s.food>0) { o.gi = Math.min(1,(o.gi||0)+v/1.5*(S.cur==='gigante'?2.5:1)); eat += .5; if (o.gi===1) S.ev.push({k:'fluffy', x:o.x, z:o.z, big:2}); } else if (H.mode==='milk') { if (o.m<1) { o.m = Math.min(1,o.m+v); eat++; if (o.m===1) S.ev.push({k:'fluffy', x:o.x, z:o.z}); } }
@@ -835,11 +875,11 @@ const Sim = (() => {
         if (close&&H.mode!=='raise'&&ready(h,o)&&cap(S)-load(S)>=out&&!S.act?.lock) { const f = H.mode==='flock'?'g':'m', bird = H.mode==='flock'||H.act; o.w = 1.8; o[f] = .999; act(S,bird?'grab':'milk',(bird?.5:1.25)*don(S,h,'q'),{lock:1, x:o.x, z:o.z, end() { o[f] = 0; S.pack[H.g] += out; if (h==='goat'||h==='cow') S.st[h]++; if (h==='perdiz') { const n = covey(S,o,cap(S)-load(S)); S.pack.perdiz += n; S.st.perdiz += n; } S.st[H.g] += out+lucky(S,H.g,out,o); xp(S,H.out*3); for (let i=0;i<out;i++) S.ev.push({k:'fly', g:H.g, from:{x:o.x,z:o.z,y:.5}, to:'me'}); S.ev.push({k:'heart', x:o.x, z:o.z}); }}); }
         if (o.old||(H.mode==='milk'&&o.g>=1 ? o.m : o.g)<.998) cuddle(S,o,o.g<1?'g':'m',h==='cow'||h==='ox'?1.6:1.2);
         if (H.mode==='raise'&&o.g>=1&&!o.old) { if (close&&S.moving<.05) { o.w = Math.max(o.w,.5); o.ask = (o.ask||0)+dt; if (o.ask>.45&&!o.said) { o.said = 1; S.ev.push({k:'pig', o, h}); } } else { o.ask = 0; if (!near(P,o,2.6)) o.said = 0; } }
-        if (zz&&o.tx===null) o.w = Math.max(o.w,R()*4); if (o.w>0) { o.w -= dt; if (o.at) turn(o,{x:H.trough.x,z:o.z},dt); continue; } o.at = 0;
+        if (zz&&o.tx===null) o.w = Math.max(o.w,R()*4); if (o.w>0) { o.w -= dt; if (o.at) turn(o,morro(H.trough,o),dt); continue; } o.at = 0;
         const wh = has(S,'silbato'), call = !zz&&S.dog&&(H.mode==='milk' ? o.m>=1 : wh&&o.g>=1&&!o.old)&&!S.room&&near(P,o,wh?30:6)&&P.x>p.x0&&P.x<p.x1&&P.z>p.z0&&P.z<p.z1;
-        if (call) { o.tx = P.x; o.tz = P.z; } else if (o.tx===null) { if (s.food>0&&R()<.3) { o.tx = H.trough.x+(left?1.1:-1.1); o.tz = H.trough.z+R()*1.4-.7; o.eat = 1; } else { o.tx = p.x0+1.2+R()*(p.x1-p.x0-2.4); o.tz = p.z0+1+R()*(p.z1-p.z0-2); } }
+        if (call) { o.tx = P.x; o.tz = P.z; } else if (o.tx===null) { if (s.food>0&&R()<.3) { const q = rel(H.trough,left?1.1:-1.1,R()*1.4-.7); o.tx = q.x; o.tz = q.z; o.eat = 1; } else { o.tx = p.x0+1.2+R()*(p.x1-p.x0-2.4); o.tz = p.z0+1+R()*(p.z1-p.z0-2); } }
         const dx = o.tx-o.x, dz = o.tz-o.z, d = hyp(dx,dz); if (d<(call?1.4:.15)||o.stuck>12) { o.at = o.eat&&!call&&near(o,H.trough,2.1) ? 1 : 0; o.eat = 0; o.tx = null; o.stuck = 0; o.w = call ? .1 : 1.5+R()*4; continue; }
-        o.stuck = (o.stuck||0)+dt; const q = Math.min(d,dt*(call?wh?4:2.6:h==='cow'||h==='ox'?.6:.85)), m = h==='cow'||h==='ox'?1:.75; o.x = clamp(o.x+dx/d*q,p.x0+m,p.x1-m); o.z = clamp(o.z+dz/d*q,p.z0+m,p.z1-m); push(o,{x0:H.trough.x-.3,x1:H.trough.x+.3,z0:H.trough.z-1,z1:H.trough.z+1},.5); const a = Math.atan2(dx,dz)-o.a; o.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6);
+        o.stuck = (o.stuck||0)+dt; const q = Math.min(d,dt*(call?wh?4:2.6:h==='cow'||h==='ox'?.6:.85)), m = h==='cow'||h==='ox'?1:.75; o.x = clamp(o.x+dx/d*q,p.x0+m,p.x1-m); o.z = clamp(o.z+dz/d*q,p.z0+m,p.z1-m); push(o,tr,.5); const a = Math.atan2(dx,dz)-o.a; o.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*6);
       }
       { const big = h==='cow'||h==='ox', m = big?1:.75; apart(S,s.a.filter(o => !o.free),big?.85:{quail:.28,perdiz:.32,pavo:.45}[h]||.55,{x0:p.x0+m,x1:p.x1-m,z0:p.z0+m,z1:p.z1-m},dt); }
       if (!zz) s.food = Math.max(0,s.food-eat*dt*pace(S)*DATA.hunger*H.eat/H.t*don(S,h,'e'));
@@ -856,7 +896,7 @@ const Sim = (() => {
     if (!has(S,'silbato')||!S.dog||S.room||night(S)) return; const P = S.p, inside = p => P.x>p.x0&&P.x<p.x1&&P.z>p.z0&&P.z<p.z1; const h = S.pen&&inside(PEN) ? 'sheep' : HERDS.find(h => S.herd[h].on&&inside(DATA.herd[h].pen))||''; if (h===S.silba) return; S.silba = h; if (!h) return;
     const L = h==='sheep' ? S.sheep.filter(o => o.wool>=1) : S.herd[h].a.filter(o => ready(h,o)||DATA.herd[h].mode==='raise'&&o.g>=1&&!o.old); if (!L.length) return; for (const o of L) { o.w = 0; o.tx = null; } S.ev.push({k:'silba', x:P.x, z:P.z}); }
   // Cabras que se escapan. free: 1 suelta, 2 te sigue, 3 la trae el perro. Al volver deja leche de monte
-  const gateOf = () => { const p = DATA.herd.goat.pen; return {x:p.gx+.8, z:(p.gz0+p.gz1)/2}; };
+  const gateOf = () => Place.gate('goat',.8);
   function flee(S,dt) {
     const s = S.herd.goat, GATE = gateOf(); if (!s.on) return; const out = s.a.find(o => o.free);
     if (!out) { if (night(S)||S.room||s.a.length<2||(S.fuga -= dt)>0) return; const L = s.a.filter(o => o.g>=1), o = L[Math.floor(R()*L.length)]; if (!o) return; S.fuga = 260+R()*200; Object.assign(o,{free:1, ft:0, x:GATE.x, z:GATE.z, tx:null, w:0}); S.ev.push({k:'fuga', x:o.x, z:o.z}); return; }
@@ -869,10 +909,10 @@ const Sim = (() => {
     const dx = t.x-o.x, dz = t.z-o.z, d = hyp(dx,dz); if (t===GATE&&d<.7) { home(S,o,o.free===2?1:.5); return; } if (d<(t===P?1.2:.2)) { if (o.free===1) { o.tx = null; o.w = 1+R()*3; } o.go = 0; return; } o.go = 1;
     const q = Math.min(d,v*dt); o.x += dx/d*q; o.z += dz/d*q; const a = Math.atan2(dx,dz)-o.a; o.a += Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*8);
   }
-  function home(S,o,k) { const n = Math.ceil(ow(S,'goat','monte')*k), p = DATA.herd.goat.pen; o.free = 0; o.go = 0; o.x = p.x1-1.2; o.z = gateOf().z; o.tx = null; o.w = 1; if (!n) return; S.st.flee++; S.st.gmilk += n; const a = Math.min(n,Math.max(0,cap(S)-load(S))); S.pack.gmilk += a; S.barn.gmilk += n-a; for (let i=0;i<n;i++) S.ev.push({k:'fly', g:'gmilk', from:{x:o.x,z:o.z,y:.8}, to:a>i?'me':{x:o.x,z:o.z-1,y:.5}}); xp(S,30); S.ev.push({k:'vuelta', x:o.x, z:o.z, n, dog:k<1}); }
+  function home(S,o,k) { const n = Math.ceil(ow(S,'goat','monte')*k), p = Place.gate('goat',-1.2); o.free = 0; o.go = 0; o.x = p.x; o.z = p.z; o.tx = null; o.w = 1; if (!n) return; S.st.flee++; S.st.gmilk += n; const a = Math.min(n,Math.max(0,cap(S)-load(S))); S.pack.gmilk += a; S.barn.gmilk += n-a; for (let i=0;i<n;i++) S.ev.push({k:'fly', g:'gmilk', from:{x:o.x,z:o.z,y:.8}, to:a>i?'me':{x:o.x,z:o.z-1,y:.5}}); xp(S,30); S.ev.push({k:'vuelta', x:o.x, z:o.z, n, dog:k<1}); }
   // Buey al arado: sale del prado, va al maizal y siembra solo. Se quita y se pone desde su recinto
   const yoked = S => S.staff.find(w => w.k==='buey');
-  function yoke(S) { const w = yoked(S), L = S.herd.ox.a, p = DATA.herd.ox.pen; if (w) { S.staff.splice(S.staff.indexOf(w),1); L.push({...w.ox, x:p.x0+1.3, z:(p.gz0+p.gz1)/2, tx:null, w:1}); return true; } const i = L.findIndex(o => o.g>=1&&!o.old); if (i<0) return false; const o = L.splice(i,1)[0]; S.staff.push(team.wake({k:'buey', lvl:0, ox:o, x:p.x0-.8, z:(p.gz0+p.gz1)/2, a:0, pack:zero()})); S.st.yoke++; return true; }
+  function yoke(S) { const w = yoked(S), L = S.herd.ox.a; if (w) { S.staff.splice(S.staff.indexOf(w),1); L.push({...w.ox, ...Place.gate('ox',-1.3), tx:null, w:1}); return true; } const i = L.findIndex(o => o.g>=1&&!o.old); if (i<0) return false; const o = L.splice(i,1)[0]; S.staff.push(team.wake({k:'buey', lvl:0, ox:o, ...Place.gate('ox',.8), a:0, pack:zero()})); S.st.yoke++; return true; }
   const retired = S => HERDS.reduce((n,h) => n+S.herd[h].a.filter(o => o.old).length,0);
   // El perro te sigue y, si llevas sitio, va a por huevos y te los trae
   function adopt(S,raza,name) { const n = !S.dog; S.dog = {x:POS.kennel.x, z:POS.kennel.z-.4, a:0, pet:0, wait:2, ...(S.dog||{}), raza, name:name||'Chispa'}; if (n) { S.st.dog++; S.ev.push({k:'buff', b:'dog'}); } }
@@ -897,13 +937,13 @@ const Sim = (() => {
       if (e.gold) { S.eggs.splice(i,1); const v = mile(S,'suerte')?90:30; gain(S,v); S.st.gold++; ev.push({k:'gold', x:e.x, z:e.z, n:v}); break; }
       if (load(S)<full) { S.eggs.splice(i,1); S.pack.egg++; S.st.egg++; if (load(S)<full&&R()*100<don(S,'hen','x')) { S.pack.egg++; S.st.egg++; ev.push({k:'doble', x:e.x, z:e.z}); } xp(S,1); act(S,'grab',.22); ev.push({k:'fly', g:'egg', from:e, to:'me'}); break; } }
     if (S.basket&&load(S)<full&&near(P,POS.basket,1.4)) { S.basket--; S.pack.egg++; S.st.egg++; xp(S,1); act(S,'grab',.22); ev.push({k:'fly', g:'egg', from:POS.basket, to:'me'}); }
-    if (S.pack.corn&&S.trough<=troughCap(S)-1&&near(P,POS.trough,1.7)) { S.pack.corn--; S.trough++; S.st.fed++; act(S,'feed',.3,{x:POS.trough.x,z:POS.trough.z+.3}); for (const h of S.hens) if (h.w>0&&R()<.2) { h.w = 0; h.eat = 1; h.tx = coop(S).x0+1.35+R()*.4; h.tz = POS.trough.z+R()*2-.7; } ev.push({k:'fly', g:'corn', from:'me', to:{x:POS.trough.x,z:POS.trough.z+R()-.5,y:.5}}); }
-    if (S.pen&&S.pack.corn&&S.trough2<=foodCap(S,'sheep')-1&&near(P,POS.trough2,1.9)) { S.pack.corn--; S.trough2++; S.st.fed++; act(S,'feed',.3,{x:POS.trough2.x,z:P.z}); ev.push({k:'fly', g:'corn', from:'me', to:{x:POS.trough2.x,z:POS.trough2.z+R()-.5,y:.5}}); }
-    if (S.sur) for (const h of HERDS) { const s = S.herd[h], q = DATA.herd[h].trough, f = DATA.herd[h].feed||'corn'; if (s.on&&S.pack[f]&&s.food<=foodCap(S,h)-1&&near(P,q,1.95)) { S.pack[f]--; s.food++; S.st.fed++; act(S,'feed',.3,{x:q.x,z:P.z}); ev.push({k:'fly', g:f, from:'me', to:{x:q.x,z:q.z+R()-.5,y:.5}}); break; } }
+    if (S.pack.corn&&S.trough<=troughCap(S)-1&&near(P,POS.trough,1.7)) { S.pack.corn--; S.trough++; S.st.fed++; act(S,'feed',.3,rel(POS.trough,0,.3)); for (const h of S.hens) if (h.w>0&&R()<.2) { h.w = 0; h.eat = 1; { const q = Place.at('coop',Place.hm(coop(S)).x0+1.35+R()*.4,Place.hm(POS.trough).z+R()*2-.7); h.tx = q.x; h.tz = q.z; } } ev.push({k:'fly', g:'corn', from:'me', to:{x:POS.trough.x,z:POS.trough.z+R()-.5,y:.5}}); }
+    if (S.pen&&S.pack.corn&&S.trough2<=foodCap(S,'sheep')-1&&near(P,POS.trough2,1.9)) { S.pack.corn--; S.trough2++; S.st.fed++; act(S,'feed',.3,morro(POS.trough2,P)); ev.push({k:'fly', g:'corn', from:'me', to:{x:POS.trough2.x,z:POS.trough2.z+R()-.5,y:.5}}); }
+    if (S.sur) for (const h of HERDS) { const s = S.herd[h], q = DATA.herd[h].trough, f = DATA.herd[h].feed||'corn'; if (s.on&&S.pack[f]&&s.food<=foodCap(S,h)-1&&near(P,q,1.95)) { S.pack[f]--; s.food++; S.st.fed++; act(S,'feed',.3,morro(q,P)); ev.push({k:'fly', g:f, from:'me', to:{x:q.x,z:q.z+R()-.5,y:.5}}); break; } }
     if (near(P,POS.stall,1.8)||near(P,{x:5.9,z:-6.4},1.1)) for (const g of KINDS) if (S.pack[g]&&S.shop[g]<stall(S).cap&&sells(S,g)&&!DATA.goods[g].gour) { S.pack[g]--; S.shop[g]++; S.st.put++; act(S,'put',.22,{x:S.p.x,z:POS.counter.z}); ev.push({k:'fly', g, from:'me', to:{x:shelf(S,g).x,z:POS.counter.z,y:1.1}}); break; }
     if (S.gourmet&&near(P,POS.gourmet,2)) for (const g of KINDS) if (DATA.goods[g].gour&&S.pack[g]&&S.shop[g]<DATA.gourmet.cap) { S.pack[g]--; S.shop[g]++; S.st.put++; act(S,'put',.22,{x:S.p.x,z:POS.counter.z}); ev.push({k:'fly', g, from:'me', to:{x:shelf(S,g).x,z:POS.counter.z,y:1.1}}); break; }
-    for (const k of FABS) if (S.fab[k].on&&near(P,FAB[k],.95)) { const L = Object.keys(recOf(S,k).in), to = {x:FAB[k].x+.2,z:FAB[k].z-1.9,y:.9}, g = L.filter(g => S.pack[g]&&fabTakes(S,k,g)).sort((a,b) => (S.fab[k].in[a]||0)/recOf(S,k).in[a]-(S.fab[k].in[b]||0)/recOf(S,k).in[b])[0];
-      if (g) { S.pack[g]--; fabPut(S,k,g); act(S,'put',.22,{x:to.x,z:to.z}); ev.push({k:'fly', g, from:'me', to}); } else if (load(S)<full&&fabOut(S,k)) { const g = fabTake(S,k); S.pack[g]++; act(S,'grab',.22); ev.push({k:'fly', g, from:{x:FAB[k].x+2,z:FAB[k].z-1.8,y:1}, to:'me'}); } break; }
+    for (const k of FABS) if (S.fab[k].on&&near(P,FAB[k],.95)) { const L = Object.keys(recOf(S,k).in), to = {...rel(FAB[k],.2,-1.9),y:.9}, g = L.filter(g => S.pack[g]&&fabTakes(S,k,g)).sort((a,b) => (S.fab[k].in[a]||0)/recOf(S,k).in[a]-(S.fab[k].in[b]||0)/recOf(S,k).in[b])[0];
+      if (g) { S.pack[g]--; fabPut(S,k,g); act(S,'put',.22,{x:to.x,z:to.z}); ev.push({k:'fly', g, from:'me', to}); } else if (load(S)<full&&fabOut(S,k)) { const g = fabTake(S,k); S.pack[g]++; act(S,'grab',.22); ev.push({k:'fly', g, from:{...rel(FAB[k],2,-1.8),y:1}, to:'me'}); } break; }
     S.orders.forEach((o,i) => { if (!o||!near(P,POS.crates[i],1.05)) return; for (const g in o.need) if (S.pack[g]&&(o.have[g]||0)<o.need[g]) { S.pack[g]--; o.have[g] = (o.have[g]||0)+1; act(S,'put',.22,{x:POS.crates[i].x,z:-8}); ev.push({k:'fly', g, from:'me', to:{...POS.crates[i],y:.6}}); break; }
       if (orderDone(o)) finishOrder(S,i); });
     if (S.coins&&near(P,POS.coins,1.7)) { const n = Math.min(S.coins,Math.max(2,Math.ceil(S.coins*.14))); S.coins -= n; gain(S,n); S.st.cash += n; ev.push({k:'coin', from:POS.coins, to:'me', n}); }
@@ -963,7 +1003,7 @@ const Sim = (() => {
     return eggs||coins ? {s, eggs, coins} : null;
   }
   function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox}) => ({k,lvl,x,z,a,pack,ox}))})); }
-  const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({miel, twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, use:Place.use}); Place.reach = team.reach;
-  return {MIEL, mielDe, casaInfo, casaUp, mueble, guardar, pintar, look, askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
+  const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({miel, twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, enCamino, rel, gate:Place.gate, hm:Place.hm, use:Place.use}); Place.reach = team.reach;
+  return {vatVa, fabVa, enCamino, obraCaminos, caminar, MIEL, mielDe, casaInfo, casaUp, mueble, guardar, pintar, look, askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
-if (typeof module!=='undefined') module.exports = {FAB, FABS, NEST, Place, UNIT, Sim, DATA, POS, PADS, SITES, DOOR, ROOMS, PEN, HERDS, BEES, OAKS};
+if (typeof module!=='undefined') module.exports = {rel, FAB, FABS, NEST, Place, UNIT, Sim, DATA, POS, PADS, SITES, DOOR, ROOMS, PEN, HERDS, BEES, OAKS};
