@@ -121,8 +121,9 @@ const Staff = k => {
     // Reposición: trae del granero de todo lo que falte en el mostrador, en un solo viaje. Mientras, el dependiente no se mueve de su sitio
     repone(S,w) {
       if (load(w)) return toShop(S,w)||toBarn(S,w);
-      // Lo que gastan los talleres solo se toca si pasa de su meta. Cuenta lo que ya lleva el otro, para no traer los dos lo mismo
-      const van = g => S.shop[g]+S.staff.reduce((n,o) => n+(REPONE.includes(o.k) ? o.pack[g]||0 : 0),0), low = () => KINDS.filter(g => sells(S,g)&&S.barn[g]>Math.max(keep(S,g),meta(S,g)*(used(S,g) ? 1 : .5))&&van(g)<space(S,g)*.95).sort((a,b) => (S.barn[b]>=barnCap(S)*.9)-(S.barn[a]>=barnCap(S)*.9)||van(a)/space(S,a)-van(b)/space(S,b))[0];
+      // Lo que gastan los talleres solo se toca si pasa de su meta, salvo que en la tiendita esté casi agotado. Cuenta lo que ya lleva el otro, para no traer los dos lo mismo
+      const piso = g => Math.max(keep(S,g),meta(S,g)&&van(g)<space(S,g)*.25 ? barnCap(S)*DATA.llena.justo : meta(S,g)*(used(S,g) ? 1 : .5));
+      const van = g => S.shop[g]+S.staff.reduce((n,o) => n+(REPONE.includes(o.k) ? o.pack[g]||0 : 0),0), low = () => KINDS.filter(g => sells(S,g)&&S.barn[g]>piso(g)&&van(g)<space(S,g)*.95).sort((a,b) => (S.barn[b]>=barnCap(S)*.9)-(S.barn[a]>=barnCap(S)*.9)||van(a)/space(S,a)-van(b)/space(S,b))[0];
       return low() ? {...barnDoor, k:'grab', l:.2, face:{x:barnDoor.x,z:12}, ok:() => room(w)>0&&!!low(), end() { const g = low(); S.barn[g]--; got(S,w,g,1,{x:barnDoor.x,z:13.8,y:.8}); return true; }} : null;
     },
     repone2:(S,w) => PLAN.repone(S,w),
