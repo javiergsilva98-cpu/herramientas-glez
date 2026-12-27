@@ -41,8 +41,25 @@ const Save = (() => {
     busy = false; if (next && !timer) timer = setTimeout(flush, 15000);
   }
 
+  // La partida en un código corto para llevarla dentro de un enlace: comprimida y en base64 para direcciones
+  const pipe = (b, t) => new Response(new Blob([b]).stream().pipeThrough(t)), BAD = /[<>&"'`]/g;
+  async function pack(d) {
+    const j = JSON.stringify(d, (k, v) => typeof v==='number' ? Math.round(v*1000)/1000 : typeof v==='string' ? v.replace(BAD, '') : v), b = new Uint8Array(await pipe(j, new CompressionStream('deflate-raw')).arrayBuffer());
+    let s = ''; for (const c of b) s += String.fromCharCode(c); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  // Solo pasan datos: claves simples y textos cortos sin nada que pueda acabar siendo HTML
+  let left = 0; const KEYS = /^[\p{L}\p{N}_: -]{1,40}$/u, NO = ['__proto__','constructor','prototype'];
+  const clean = (v, n=0) => --left>0 && n<8 && (v===null || typeof v==='boolean' || typeof v==='number' && Math.abs(v)<1e13 || typeof v==='string' && v.length<=160 && !/[<>&"'`]/.test(v) || typeof v==='object' && Object.entries(v).every(([k, x]) => KEYS.test(k) && !NO.includes(k) && clean(x, n+1)));
+  async function unpack(t) {
+    try {
+      if (!/^[\w-]{20,60000}$/.test(t)) return null; const b = Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0)), r = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+      for (;;) { const {done, value} = await r.read(); if (done) break; if ((n += value.length)>600000) { r.cancel(); return null; } parts.push(value); }
+      const d = JSON.parse(await new Blob(parts).text()); left = 40000; return clean(d) ? d : null;
+    } catch { return null; }
+  }
+
   return {
-    web,
+    web, pack, unpack,
     local: () => local.get(),
     // Reinicios pedidos por esta cuenta. Lo guardado con S.reset menor se descarta en todos sus dispositivos
     get resets() { return resets; },
