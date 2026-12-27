@@ -101,6 +101,8 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
 /* Colocar algo en la finca */
 #plan{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0002}#plan[hidden]{display:none}
 #plan div{flex:1 0 100%}#plan b{display:block;font-size:19px}#plan small{display:block;font-size:15px;color:#3f7d2c;font-weight:700}#plan.mal small{color:#b3372a}#plan .btn{flex:1;min-height:46px}
+#potro[hidden]{display:none}
+.btn.rojo{background:#d9503f;color:#fff;box-shadow:0 4px 0 #a83628}#pok{white-space:normal}
 
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
