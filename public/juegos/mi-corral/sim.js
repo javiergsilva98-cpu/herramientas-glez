@@ -110,9 +110,9 @@ const DATA = {
   crowd:.08, // cuantas más gallinas, más tarda cada una: así no sobran huevos
   bee:{cap:4, c:n => Math.round(350*Math.pow(1.45,n)/10)*10, t:195, out:2, boost:.07},
   // Empleados: lo que cuesta contratarlos y, por nivel, velocidad, carga, duración de cada gesto y precio de formarlos
-  staff:{tienda:{n:'Rafa', job:'Dependiente', d:'Atiende la tiendita, repone desde el granero', c:220}, repone:{n:'Lola', job:'Reposición', d:'Trae del granero lo que falte en el mostrador y, si hay cola, ayuda a atender', c:480}, repone2:{n:'Manu', job:'Reposición', d:'Lo mismo que Lola: entre los dos traen el doble del granero', c:1400}, campo:{n:'Nico', job:'Campo', d:'Siega, siembra y guarda el maíz o lo echa al comedero más vacío', c:600}, comida:{n:'Pepa', job:'Comida', d:'Reparte el maíz del granero por todos los comederos, empezando por el más vacío', c:700}, obrador:{n:'Inés', job:'Obrador', d:'Lleva leche y carne del granero y vende el queso y el chorizo', c:1700},
+  staff:{tienda:{n:'Rafa', job:'Dependiente', d:'Atiende la tiendita, repone desde el granero', c:220}, repone:{n:'Lola', job:'Reposición', d:'Trae del granero lo que falte en el mostrador y, si hay cola, ayuda a atender', c:480}, repone2:{n:'Manu', job:'Reposición', d:'Lo mismo que Lola: entre los dos traen el doble del granero', c:1400}, repone3:{n:'Sole', job:'Reposición', d:'Otra más para cuando Lola y Manu no dan abasto', c:4200}, campo:{n:'Nico', job:'Campo', d:'Siega, siembra y guarda el maíz o lo echa al comedero más vacío', c:600}, comida:{n:'Pepa', job:'Comida', d:'Reparte el maíz del granero por todos los comederos, empezando por el más vacío', c:700}, obrador:{n:'Inés', job:'Obrador', d:'Lleva leche y carne del granero y vende el queso y el chorizo', c:1700},
     // Uno por taller (f)
-    f_telar:{f:'telar', n:'Telma', job:'Telar', d:'Lleva la lana y saca lo tejido', c:900}, f_horno:{f:'horno', n:'Olga', job:'Horno', d:'Lleva lo que pide la receta y saca lo horneado', c:900}, f_conservas:{f:'conservas', n:'Paula', job:'Conservas', d:'Lleva la fruta y saca los tarros', c:1100}, f_queseria:{f:'queseria', n:'Gonzalo', job:'Quesería', d:'Lleva la leche y saca yogures y quesos', c:1800}, f_sierra:{f:'sierra', n:'Martín', job:'Secadero', d:'Cuelga las piezas y descuelga las que están listas', c:2400},
+    f_telar:{f:'telar', n:'Telma', job:'Telar', d:'Lleva la lana y saca lo tejido', c:900}, f_horno:{f:'horno', n:'Olga', job:'Horno', d:'Lleva lo que haga falta y saca lo horneado', c:900}, f_conservas:{f:'conservas', n:'Paula', job:'Conservas', d:'Lleva la fruta y saca los tarros', c:1100}, f_queseria:{f:'queseria', n:'Gonzalo', job:'Quesería', d:'Lleva la leche y saca yogures y quesos', c:1800}, f_sierra:{f:'sierra', n:'Martín', job:'Secadero', d:'Cuelga las piezas y descuelga las que están listas', c:2400},
     // Un cuidador por animal (h). Solo atiende al suyo: recoge, vende o guarda, y le echa de comer del granero
     a_hen:{h:'hen', n:'Alba', job:'Gallinas', d:'Recoge los huevos y llena el comedero', c:250}, a_sheep:{h:'sheep', n:'Bruno', job:'Ovejas', d:'Esquila y llena el comedero', c:400}, a_bee:{h:'bee', n:'Hugo', job:'Abejas', d:'Saca la miel de las colmenas', c:300},
     a_pig:{h:'pig', n:'Celia', job:'Cerdos', d:'Los alimenta y, con el recinto lleno, aprovecha los que ya no engordan más', c:300}, a_goat:{h:'goat', n:'Dani', job:'Cabras', d:'Ordeña y llena el comedero', c:450}, a_cow:{h:'cow', n:'Marta', job:'Vacas', d:'Ordeña y llena el comedero', c:600},
@@ -122,7 +122,7 @@ const DATA = {
   // Caminos: lo que cuesta cada baldosa. Se devuelve al quitarla. ir: cuánto más deprisa se anda por ellos
   camino:[null,{n:'Tierra',c:0},{n:'Grava',c:4},{n:'Madera',c:8},{n:'Losas',c:12},{n:'Ladrillo',c:16}], ir:1.15,
   keep:[3,6,10,13,17,22], // lo que los empleados dejan siempre en el granero de cada cosa, según su tamaño
-  llena:{justo:.15, taller:.75, otro:.4, gour:.2}, // con obrador o talleres, hasta dónde llenan el granero antes de llevar a la tiendita: lo que gasta un taller, lo demás y lo gourmet. justo: lo que se les respeta cuando algo se ha agotado en la tiendita
+  llena:{hecho:15, justo:.15, taller:.75, otro:.4, gour:.2}, // con obrador o talleres, hasta dónde llenan el granero antes de llevar a la tiendita: lo que gasta un taller, lo demás y lo gourmet. hecho: cuántos de cada elaborado. justo: lo que se les respeta cuando algo se ha agotado en la tiendita
   hearts:[1,3,5,8,12],
   dogs:[{n:'Bretón naranja y blanco'},{n:'Bretón negro y blanco'},{n:'Bretón tricolor'},{n:'Border collie'},{n:'Pastor alemán'},{n:'Mastín'}],
   coop:[{x0:2,x1:9.5,z0:-3.6,z1:3.4,cap:6,c:0}, {x0:2,x1:9.5,z0:-3.6,z1:6.8,cap:12,c:180}, {x0:2,x1:13,z0:-3.6,z1:6.8,cap:20,c:650}],
@@ -327,7 +327,7 @@ const Sim = (() => {
   const mezcla = (S,g,n,b) => { const q = S.pack[g]+S.barn[g]+S.shop[g]+FABS.reduce((a,k) => a+(S.fab[k].out[g]||0),0)+S.staff.reduce((a,w) => a+(w.pack[g]||0),0); S.cura[g] = ((S.cura[g]||0)*q+b*n)/(q+n); };
   // Lo que falta para la siguiente tanda, lo que se puede dejar ahora y lo que hay para recoger
   const fabLack = (S,k) => { const f = S.fab[k], r = recOf(S,k); if (DATA.fab[k].hang) return f.hang.length<fabEsp(S,k) ? Object.keys(r.in)[0] : null; return Object.keys(r.in).find(g => (f.in[g]||0)<r.in[g])||null; };
-  const fabTakes = (S,k,g) => { const f = S.fab[k], r = recOf(S,k); return !!r.in[g]&&(DATA.fab[k].hang ? f.hang.length<fabEsp(S,k) : (f.in[g]||0)<fabHold(S,k)); };
+  const fabTakes = (S,k,g) => { const f = S.fab[k]; return DATA.fab[k].rec.some((r,i) => r.in[g]&&(i===f.rec||recOpen(S,k,i)))&&(DATA.fab[k].hang ? f.hang.length<fabEsp(S,k) : (f.in[g]||0)<fabHold(S,k)); };
   const hangT = (k,o) => DATA.fab[k].rec.find(r => r.in[o.g]).t, hung = (S,k,o) => o.d>=hangT(k,o)*(1+S.fab[k].wait);
   const fabOut = (S,k) => { const f = S.fab[k]; return DATA.fab[k].hang ? f.hang.filter(o => hung(S,k,o)).length : sum(f.out); };
   function fabPut(S,k,g) { const f = S.fab[k]; if (DATA.fab[k].hang) f.hang.push({g,d:0}); else f.in[g] = (f.in[g]||0)+1; f.idle = 0; }
@@ -337,13 +337,21 @@ const Sim = (() => {
     const i = f.hang.findIndex(o => hung(S,k,o)); if (i<0) return null; const o = f.hang.splice(i,1)[0], g = DATA.fab[k].rec.find(r => r.in[o.g]).out; mezcla(S,g,1,Math.min(.7,(o.d/hangT(k,o)-1)*.35)); return g;
   }
   let quiet = 0; const fabMade = (S,k,g,n) => { S.st[g] += n; S.st.fab += n; xp(S,Math.max(4,Math.round(DATA.goods[g].p*n/22))); if (!quiet) S.ev.push({k:'hecho', id:k, g, n, ...rel(FAB[k],1,-2)}); };
-  const fabLots = (S,k) => { const f = S.fab[k], r = recOf(S,k), room = Math.floor((fabHold(S,k)-sum(f.out))/r.n); return Math.max(0,Math.min(k==='horno' ? fabEsp(S,k) : 1,room,...Object.keys(r.in).map(g => Math.floor((f.in[g]||0)/r.in[g])))); };
+  const tandas = (S,k,i) => { const f = S.fab[k], r = DATA.fab[k].rec[i], room = Math.floor((fabHold(S,k)-sum(f.out))/r.n); return Math.max(0,Math.min(k==='horno' ? fabEsp(S,k) : 1,room,...Object.keys(r.in).map(g => Math.floor((f.in[g]||0)/r.in[g])))); };
+  // ¿Va a llegar lo que le falta a la receta elegida? Lo trae su empleado del granero o lo llevas tú encima y estás al lado
+  const viene = (S,k) => { const f = S.fab[k], r = recOf(S,k), w = S.staff.find(w => w.k==='f_'+k), yo = near(S.p,FAB[k],2); return Object.keys(r.in).every(g => { const n = r.in[g]-(f.in[g]||0); return n<=0||(w ? w.pack[g]+Math.max(0,team.spare(S,g)) : 0)+(yo ? S.pack[g] : 0)>=n; }); };
+  // La receta que toca ahora: la tanda empezada se acaba, luego manda la elegida y, si a esa le falta género, cualquier otra para la que haya
+  function recNow(S,k) {
+    const f = S.fab[k], F = DATA.fab[k], A = f.now===undefined||!F.rec[f.now] ? f.rec : f.now; if (F.hang) return f.rec; if (f.t>0&&tandas(S,k,A)>0) return A; if (tandas(S,k,f.rec)>0) return f.rec;
+    const L = F.rec.map((r,i) => i).filter(i => i!==f.rec&&recOpen(S,k,i)&&tandas(S,k,i)>0); return L.length&&(f.idle>20||(f.idle>2||A!==f.rec)&&!viene(S,k)) ? L.includes(A) ? A : L[0] : f.rec;
+  }
+  const recIng = (S,k) => DATA.fab[k].rec[recNow(S,k)], fabLots = (S,k) => tandas(S,k,recNow(S,k));
   const helping = (S,k) => k==='conservas'&&!quiet&&!S.room&&S.fab[k].on&&near(S.p,FAB[k],1.1)&&fabLots(S,k)>0;
   const fabSpeed = (S,k) => 1/DATA.fabv[S.fab[k].vel]*(k==='queseria' ? 1+Math.min(S.fab[k].run*10,fabEsp(S,k))/100 : 1)*(helping(S,k) ? fabEsp(S,k) : 1);
   function fabs(S,dt) {
     for (const k of FABS) { const f = S.fab[k]; if (!f.on) continue; const v = dt*pace(S)*fabSpeed(S,k); if (f.hot>0) f.hot -= dt; if (k==='telar'&&S.staff.some(w => w.k==='f_telar'&&w.lvl>2)) f.tinte = moda(S);
       if (DATA.fab[k].hang) { for (const o of f.hang) { const T = hangT(k,o)*(1+f.wait), was = o.d<T; o.d = Math.min(o.d+v,hangT(k,o)*3); if (was&&o.d>=T) { const r = DATA.fab[k].rec.find(r => r.in[o.g]); fabMade(S,k,r.out,1); } } continue; }
-      const r = recOf(S,k), n = fabLots(S,k); if (!n) { if ((f.idle += dt)>25) f.run = 0; continue; } f.idle = 0;
+      const i = recNow(S,k), r = DATA.fab[k].rec[i], n = tandas(S,k,i); if (n&&i!==(f.now===undefined?f.rec:f.now)) f.t = 0; if (n) f.now = i; if (!n) { if ((f.idle += dt)>25) f.run = 0; continue; } f.idle = 0;
       if ((f.t += v)<r.t) continue; f.t = 0; f.run++; for (const g in r.in) f.in[g] -= r.in[g]*n; if (k==='telar') mezcla(S,r.out,r.n*n,f.tinte===moda(S) ? fabEsp(S,k)/100 : 0); if (k==='horno') f.hot = DATA.reciente.t; f.out[r.out] = (f.out[r.out]||0)+r.n*n; fabMade(S,k,r.out,r.n*n);
     }
   }
@@ -351,15 +359,15 @@ const Sim = (() => {
   const vatV = S => pace(S)/DATA.pen.obrador.v[S.up.obrador];
   function vatVa(S,k) { const V = DATA.vat[k], v = S.ob[k], n = Math.max(0,Math.min(Math.floor(v.a/V.need),vatMax(S)-v.b)), t = (V.t-v.t)/vatV(S); return {n, u:Math.min(1,v.t/V.t), t, T:n ? t+(n-1)*V.t/vatV(S) : 0, out:v.b, g:V.b, lleno:v.b>=vatMax(S), falta:v.a<V.need ? [V.a,V.need-v.a] : null}; }
   function fabVa(S,k) {
-    const f = S.fab[k], F = DATA.fab[k], r = recOf(S,k), v = pace(S)*fabSpeed(S,k), out = fabOut(S,k);
+    const f = S.fab[k], F = DATA.fab[k], r = recIng(S,k), v = pace(S)*fabSpeed(S,k), out = fabOut(S,k);
     if (F.hang) { const L = f.hang.filter(o => !hung(S,k,o)).map(o => { const T = hangT(k,o)*(1+f.wait); return {t:(T-o.d)/v,u:o.d/T}; }).sort((a,b) => a.t-b.t); return {n:L.length, u:L.length?L[0].u:0, t:L.length?L[0].t:0, T:L.length?L[L.length-1].t:0, out, g:r.out, lleno:!L.length&&out>0, falta:L.length||out ? null : [Object.keys(r.in)[0],1]}; }
     const lot = fabLots(S,k), hay = Math.min(...Object.keys(r.in).map(g => Math.floor((f.in[g]||0)/r.in[g]))), n = Math.max(0,Math.min(hay,Math.floor((fabHold(S,k)-sum(f.out))/r.n))), g = fabLack(S,k), t = (r.t-f.t)/v;
-    return {n, u:Math.min(1,f.t/r.t), t, T:n ? t+(Math.ceil(n/Math.max(1,lot))-1)*r.t/v : 0, out, g:r.out, lleno:hay>0&&!n, falta:g ? [g,r.in[g]-(f.in[g]||0)] : null};
+    return {n, u:Math.min(1,f.t/r.t), t, T:n ? t+(Math.ceil(n/Math.max(1,lot))-1)*r.t/v : 0, out, g:r.out, lleno:hay>0&&!n, falta:g&&r.in[g] ? [g,r.in[g]-(f.in[g]||0)] : null};
   }
   // Mejoras de un taller y cambio de receta. Lo que quede dentro de la otra receta se guarda para cuando vuelvas a ella
   function fabInfo(S,k,u) { const f = S.fab[k], F = DATA.fab[k], C = DATA.fabk[u], l = f[u], V = u==='vel' ? DATA.fabv : F.up.v; return {fab:k, fu:u, l, n:C.length, now:V[l], next:V[l+1], c:C[l]===undefined ? undefined : cost(S,Math.round(F.c*C[l]/10)*10)}; }
   function fabUp(S,k,u) { const i = fabInfo(S,k,u); if (!S.fab[k].on||i.c===undefined||S.cash<i.c) return false; S.cash -= i.c; S.fab[k][u]++; S.st.tool++; S.st.vel++; xp(S,25+i.l*25); act(S,'build',1.1,{lock:1,...rel(FAB[k],1,-2)}); S.ev.push({k:'built', id:k, ...rel(FAB[k],1,-1.6)}); return true; }
-  function recipe(S,k,i) { const f = S.fab[k]; if (!DATA.fab[k].rec[i]||!recOpen(S,k,i)||f.rec===i) return false; f.rec = i; f.t = 0; f.run = 0; return true; }
+  function recipe(S,k,i) { const f = S.fab[k]; if (!DATA.fab[k].rec[i]||!recOpen(S,k,i)||f.rec===i) return false; f.rec = i; f.now = undefined; f.t = 0; f.run = 0; return true; }
   const fabWait = (S,k,n) => { S.fab[k].wait = Math.max(0,Math.min(2,n)); };
   const AWAY = {x:999,z:999}, hero = S => S.room ? AWAY : S.p;
   function xp(S,n) { S.xp += on(S,'xp') ? n*2 : n; while (S.xp>=DATA.need(S.lvl)) { S.xp -= DATA.need(S.lvl); S.lvl++; S.points++; S.ev.push({k:'level', n:S.lvl}); } }
@@ -463,7 +471,7 @@ const Sim = (() => {
     {id:'pedidos8', t:'Entrega 2 encargos especiales', n:2, st:'orders', at:crate, r:250, x:90},
     {id:'colm3', t:'Ten 3 colmenas', n:3, v:S => S.bees.length, at:() => PADS.bee, r:250, x:80},
     {id:'este', t:'Compra el prado del este', n:1, v:S => S.este||FABS.some(k => S.fab[k].on) ? 1 : 0, at:() => PADS.este, r:900, x:80, card:{i:'flag', h:'Sitio para tus talleres', p:'Al este hay un prado vacío. Ahí caben talleres para convertir lo que da la granja en cosas que valen mucho más.'}},
-    {id:'telar', t:'Monta un telar', n:1, v:S => S.fab.telar.on, at:() => PADS.fab_telar, r:300, x:90, card:{i:'jersey', h:'Talleres', p:'Dentro de los talleres se ve cómo trabajan. En el círculo blanco dejas la materia prima y recoges lo hecho. En el verde eliges la receta y lo mejoras.'}},
+    {id:'telar', t:'Monta un telar', n:1, v:S => S.fab.telar.on, at:() => PADS.fab_telar, r:300, x:90, card:{i:'jersey', h:'Talleres', p:'Dentro de los talleres se ve cómo trabajan. En el círculo blanco dejas la materia prima y recoges lo hecho. En el verde eliges qué receta va primero y lo mejoras.'}},
     {id:'jersey', t:'Teje un jersey', n:1, st:'jersey', at:() => FAB.telar, r:300, x:90},
     {id:'sur', t:'Compra el terreno del sur', n:1, v:S => S.sur, at:() => PADS.sur, r:100, x:80, card:{i:'flag', h:'La finca se agranda', p:'El vecino vende sus tierras del sur. Ahí caben cerdos, cabras, vacas y un obrador para hacer queso y chorizo.'}},
     {id:'ayuda', t:'Contrata a quien reparte la comida', n:1, v:S => S.staff.some(w => w.k==='comida') ? 1 : 0, at:() => POS.board, r:200, x:80, card:{i:'team', h:'Pepa reparte la comida', p:'Lleva el maíz del granero a todos los comederos, siempre al más vacío primero. Los cuidadores se dedican a lo suyo.'}},
@@ -948,7 +956,7 @@ const Sim = (() => {
     if (S.sur) for (const h of HERDS) { const s = S.herd[h], q = DATA.herd[h].trough, f = DATA.herd[h].feed||'corn'; if (s.on&&S.pack[f]&&s.food<=foodCap(S,h)-1&&near(P,q,1.95)) { S.pack[f]--; s.food++; S.st.fed++; act(S,'feed',.3,morro(q,P)); ev.push({k:'fly', g:f, from:'me', to:{x:q.x,z:q.z+R()-.5,y:.5}}); break; } }
     if (near(P,POS.stall,1.8)||near(P,{x:5.9,z:-6.4},1.1)) for (const g of KINDS) if (S.pack[g]&&S.shop[g]<stall(S).cap&&sells(S,g)&&!DATA.goods[g].gour) { S.pack[g]--; S.shop[g]++; S.st.put++; act(S,'put',.22,{x:S.p.x,z:POS.counter.z}); ev.push({k:'fly', g, from:'me', to:{x:shelf(S,g).x,z:POS.counter.z,y:1.1}}); break; }
     if (S.gourmet&&near(P,POS.gourmet,2)) for (const g of KINDS) if (DATA.goods[g].gour&&S.pack[g]&&S.shop[g]<DATA.gourmet.cap) { S.pack[g]--; S.shop[g]++; S.st.put++; act(S,'put',.22,{x:S.p.x,z:POS.counter.z}); ev.push({k:'fly', g, from:'me', to:{x:shelf(S,g).x,z:POS.counter.z,y:1.1}}); break; }
-    for (const k of FABS) if (S.fab[k].on&&near(P,FAB[k],.95)) { const L = Object.keys(recOf(S,k).in), to = {...rel(FAB[k],.2,-1.9),y:.9}, g = L.filter(g => S.pack[g]&&fabTakes(S,k,g)).sort((a,b) => (S.fab[k].in[a]||0)/recOf(S,k).in[a]-(S.fab[k].in[b]||0)/recOf(S,k).in[b])[0];
+    for (const k of FABS) if (S.fab[k].on&&near(P,FAB[k],.95)) { const L = Object.keys(recOf(S,k).in), pide = g => S.orders.some(o => o&&(o.need[g]||0)>(o.have[g]||0)), to = {...rel(FAB[k],.2,-1.9),y:.9}, g = L.filter(g => S.pack[g]&&fabTakes(S,k,g)).sort((a,b) => (S.fab[k].in[a]||0)/recOf(S,k).in[a]-(S.fab[k].in[b]||0)/recOf(S,k).in[b])[0]||KINDS.find(g => S.pack[g]&&!L.includes(g)&&fabTakes(S,k,g)&&!pide(g));
       if (g) { S.pack[g]--; fabPut(S,k,g); act(S,'put',.22,{x:to.x,z:to.z}); ev.push({k:'fly', g, from:'me', to}); } else if (load(S)<full&&fabOut(S,k)) { const g = fabTake(S,k); S.pack[g]++; act(S,'grab',.22); ev.push({k:'fly', g, from:{...rel(FAB[k],2,-1.8),y:1}, to:'me'}); } break; }
     S.orders.forEach((o,i) => { if (!o||!near(P,POS.crates[i],1.05)) return; for (const g in o.need) if (S.pack[g]&&(o.have[g]||0)<o.need[g]) { S.pack[g]--; o.have[g] = (o.have[g]||0)+1; act(S,'put',.22,{x:POS.crates[i].x,z:-8}); ev.push({k:'fly', g, from:'me', to:{...POS.crates[i],y:.6}}); break; }
       if (orderDone(o)) finishOrder(S,i); });
@@ -1011,7 +1019,7 @@ const Sim = (() => {
     return eggs||coins ? {s, eggs, coins} : null;
   }
   function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox,tr}) => ({k,lvl,x,z,a,pack,ox,tr:tr||undefined}))})); }
-  const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({miel, twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, enCamino, rel, gate:Place.gate, hm:Place.hm, use:Place.use}); Place.reach = team.reach;
-  return {TINTES, tinte, vatVa, fabVa, enCamino, obraCaminos, caminar, MIEL, mielDe, casaInfo, casaUp, mueble, guardar, pintar, look, askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
+  const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({miel, twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, recOpen, hold:fabHold, trays:(S,k) => k==='horno'||DATA.fab[k].hang ? fabEsp(S,k) : 1, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, enCamino, rel, gate:Place.gate, hm:Place.hm, use:Place.use}); Place.reach = team.reach;
+  return {TINTES, tinte, vatVa, fabVa, enCamino, obraCaminos, caminar, MIEL, mielDe, casaInfo, casaUp, mueble, guardar, pintar, look, askRec, recOf, recNow, recIng, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
 if (typeof module!=='undefined') module.exports = {rel, FAB, FABS, NEST, Place, UNIT, Sim, DATA, POS, PADS, SITES, DOOR, ROOMS, PEN, HERDS, BEES, OAKS};
