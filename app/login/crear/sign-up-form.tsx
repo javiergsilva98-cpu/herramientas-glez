@@ -4,9 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getNextPath } from "@/lib/next-path";
+import { MIN_PASSWORD } from "@/lib/password";
 import { createClient } from "@/lib/supabase/client";
-
-const MIN_PASSWORD = 8;
 
 const ERROR_MESSAGES: Record<string, string> = {
   signup_disabled: "Todavía no se pueden crear cuentas nuevas.",
