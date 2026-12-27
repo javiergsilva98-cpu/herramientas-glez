@@ -229,7 +229,7 @@ const Place = (() => {
 const NEST = {n:[3,5,8], per:5, at(S,i) { const c = DATA.coop[S.coop]; return {x:c.x1-.72, z:POS.henHouse.z+(S.coop>1?-.95:1.35)+i*.98}; }, slot(S,j) { const p = NEST.at(S,j/NEST.per|0), k = j%NEST.per, a = k*1.57+.6; return k<4 ? {x:p.x+Math.sin(a)*.17, z:p.z+Math.cos(a)*.17} : {x:p.x, z:p.z, up:1}; }};
 const TILE = 1.2, WORLD = {x0:-14.2,x1:14.2,z0:-9.2,z1:16};
 const Sim = (() => {
-  const R = Math.random, hyp = Math.hypot, clamp = (v,a,b) => v<a?a:v>b?b:v;
+  const R = Math.random, hyp = (x,z) => Math.sqrt(x*x+z*z), clamp = (v,a,b) => v<a?a:v>b?b:v;
   const near = (a,b,r) => (a.x-b.x)**2+(a.z-b.z)**2 < r*r;
   const KINDS = Object.keys(DATA.goods), sum = o => KINDS.reduce((t,g) => t+(o[g]||0),0);
   const sk = (S,k) => DATA.skill[k].v[S.skill[k]], tool = (S,k) => DATA.tool[k].v[S.tool[k]], on = (S,b) => (S.buff[b]||0)>S.t;
@@ -243,6 +243,14 @@ const Sim = (() => {
   const mastInfo = (S,h) => { const l = mast(S,h), n = S.st[DATA.mast.st[h]]+careOf(S,h), max = l>=DATA.mast.at.length-1, a = l?mastNeed(h,l):0; return {l, max, p:max?1:(n-a)/(mastNeed(h,l+1)-a)}; };
   const has1 = (S,h) => h==='hen' ? true : h==='sheep' ? S.pen>0 : h==='bee' ? S.bees.length>0 : S.herd[h].on>0;
   // Qué cuesta el siguiente nivel de una mejora propia y qué nivel del animal pide. Las cortas dan saltos más grandes
+  // Aspecto de un edificio, de 0 a 3, según lo mejorado que está. Al pasar de uno a otro se reforma a la vista. Agrandarlo pesa más que lo demás
+  const OBRA = {coop:[3,8,16], pen:[2,7,15], fab:[2,4,7], bee:[2,6,12], obrador:[1,2,4], granero:[1,2]}, OBRAN = {coop:['Cabaña de paja','Gallinero de madera','Gallinero de piedra','Palacio de las gallinas'], pen:['Cobertizo de paja','Establo de madera','Establo de piedra','Gran establo'], fab:['Caseta de madera','Taller pintado','Taller de piedra','Gran taller'], bee:['Colmenar','Colmenar pintado','Colmenar cubierto','Jardín de las abejas'], obrador:['Obrador','Obrador de piedra','Obrador ampliado','Gran obrador'], granero:['Granero','Granero con cobertizo','Granero con silo']};
+  const tot = o => Object.values(o).reduce((a,b) => a+b,0);
+  function look(S,id) {
+    const k = id==='hen' ? 'coop' : id==='sheep'||DATA.herd[id] ? 'pen' : UNIT[id]&&UNIT[id].fab ? 'fab' : id; if (!OBRA[k]) return null;
+    const n = k==='coop' ? S.coop*3+tot(S.own.hen) : k==='pen' ? S.up[id].esp*3+S.up[id].com+tot(S.own[id]) : k==='fab' ? S.fab[id].vel+S.fab[id].esp : k==='bee' ? tot(S.own.bee) : k==='obrador' ? S.up.obrador : S.tool.estante, L = OBRA[k], t = L.filter(v => n>=v).length, a = t ? L[t-1] : 0;
+    return {t, n:OBRAN[k][t], next:OBRAN[k][t+1], p:t<L.length ? (n-a)/(L[t]-a) : 1, max:L.length};
+  }
   function ownInfo(S,h,id) { const u = OWN[h][id], l = S.own[h][id], n = u.v.length-1; if (l>=n) return {own:id, u, l, n, now:u.v[l]}; const need = Math.ceil((l+1)*DATA.ownk.top/n); return {own:id, u, l, n, now:u.v[l], next:u.v[l+1], need, open:mast(S,h)>=need, c:cost(S,Math.round(DATA.own[h].base*Math.pow(DATA.ownk.grow,need-1)/10)*10)}; }
   function ownUp(S,h,id) { const i = ownInfo(S,h,id); if (i.c===undefined||!i.open||!has1(S,h)||S.cash<i.c) return false; S.cash -= i.c; S.own[h][id]++; S.st.own++; xp(S,20+i.need*10); act(S,'build',1.1,{lock:1,...(PADS[h]||{})}); S.ev.push({k:'built', id:h, ...(PADS[h]||PADS.coop)}); return true; }
   // Avisa cuando un animal sube de nivel, con premio
@@ -643,7 +651,7 @@ const Sim = (() => {
     Place.use(S);
     const c = coop(S), g = POS.gate, h = POS.henHouse, r = (x0,x1,z0,z1) => ({x0,x1,z0,z1});
     return [r(c.x0,c.x1,c.z0,c.z0), r(c.x0,c.x1,c.z1,c.z1), r(c.x1,c.x1,c.z0,c.z1), r(c.x0,c.x0,c.z0,g.z0), r(c.x0,c.x0,g.z1,c.z1), r(h.x-h.w/2,h.x+h.w/2,h.z-h.d/2,h.z+h.d/2),
-      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...S.trees.map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(S.pen ? [r(PEN.x0,PEN.x1,PEN.z0,PEN.z0), r(PEN.x0,PEN.x1,PEN.z1,PEN.z1), r(PEN.x1,PEN.x1,PEN.z0,PEN.z1), r(PEN.x0,PEN.x0,PEN.z0,PEN.gz0), r(PEN.x0,PEN.x0,PEN.gz1,PEN.z1)] : [r(PEN.x0,PEN.x1,PEN.z0,PEN.z1)], ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(DATA.herd[h].pen,S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [r(DOOR.obrador.x-2.6,DOOR.obrador.x+2.6,DOOR.obrador.z-4,DOOR.obrador.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => { const r = Place.rect(S.map,k); return {...r,z1:r.z1-3}; }) : []);
+      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), ...(S.tool.estante>0 ? [r(-9.9,-8.6,12,13.7)] : []), ...(S.tool.estante>1 ? [r(-10.2,-8.6,10.7,12)] : []), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...S.trees.map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(S.pen ? [r(PEN.x0,PEN.x1,PEN.z0,PEN.z0), r(PEN.x0,PEN.x1,PEN.z1,PEN.z1), r(PEN.x1,PEN.x1,PEN.z0,PEN.z1), r(PEN.x0,PEN.x0,PEN.z0,PEN.gz0), r(PEN.x0,PEN.x0,PEN.gz1,PEN.z1)] : [r(PEN.x0,PEN.x1,PEN.z0,PEN.z1)], ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(DATA.herd[h].pen,S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [r(DOOR.obrador.x-2.6,DOOR.obrador.x+2.6,DOOR.obrador.z-4,DOOR.obrador.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => { const r = Place.rect(S.map,k); return {...r,z1:r.z1-3}; }) : []);
   }
   // Un recinto: cerrado del todo o con su puerta
   const penWalls = (p,on) => { const r = (x0,x1,z0,z1) => ({x0,x1,z0,z1}); if (!on) return [r(p.x0,p.x1,p.z0,p.z1)]; const o = p.gx===p.x0 ? p.x1 : p.x0; return [r(p.x0,p.x1,p.z0,p.z0), r(p.x0,p.x1,p.z1,p.z1), r(o,o,p.z0,p.z1), r(p.gx,p.gx,p.z0,p.gz0), r(p.gx,p.gx,p.gz1,p.z1)]; };
@@ -653,7 +661,7 @@ const Sim = (() => {
 
   // Lo que está haciendo el personaje, para que se vea. lock: no puede andar hasta terminar, y entonces pasa end
   const act = (S,k,l,o={}) => { if (S.act&&S.act.lock) return; S.act = {k,t:S.act&&S.act.k===k&&S.act.t<S.act.l ? S.act.t%S.act.l : 0,l,...o}; if (o.x!==undefined) { S.act.a = Math.atan2(o.x-S.p.x,o.z-S.p.z); } };
-  const farmKey = S => [Place.key,S.fab ? FABS.map(k => S.fab[k].on).join('') : '',S.este,S.este2,S.este3,S.coop,S.pen,S.sur,S.dehesa,S.gourmet,S.obrador,S.bees.length,S.trees.map(t => t.x+'_'+t.z),...HERDS.map(h => S.herd[h].on)].join();
+  const farmKey = S => [Place.key,S.tool.estante,S.fab ? FABS.map(k => S.fab[k].on).join('') : '',S.este,S.este2,S.este3,S.coop,S.pen,S.sur,S.dehesa,S.gourmet,S.obrador,S.bees.length,S.trees.map(t => t.x+'_'+t.z),...HERDS.map(h => S.herd[h].on)].join();
   function step(S,dt,ix,iz) {
     Place.use(S); if (S.act) { const c = S.act; c.t += dt; if (c.lock) { ix = iz = 0; S.p.a = c.a??S.p.a; } if (c.t>=c.l) { S.act = null; if (c.end) c.end(); } }
     S.t += dt; const P = S.p, m = Math.min(1,hyp(ix,iz)), ev = S.ev;
@@ -680,10 +688,11 @@ const Sim = (() => {
   // Dormir hasta la mañana: el maíz crece y el obrador trabaja lo que quedaba de noche, y te levantas descansado
   function sleep(S) { if (!night(S)||S.act) return false; act(S,'sleep',2.6,{lock:1, end() { S.buff.speed = S.t+DATA.nap.long; S.st.nap++; if (!night(S)) return; /* amaneció mientras se acostaba */ const r = Math.max(0,DAY-S.clock); S.tiles = S.tiles.map((g,i) => g<0 ? g : Math.min(1,g+r/growTime(S,i/12|0))); quiet = 1; for (let i=0;i<r;i++) { vats(S,1); fabs(S,1); } quiet = 0; for (const w of S.staff) { w.act = null; w.job = null; w.path = []; } dawn(S,1); }}); return true; }
   // Puertas y puntos de los interiores. S.away evita entrar y salir sin querer: hay que apartarse antes
+  const SITEK = Object.keys(SITES);
   function spots(S,dt) {
     const P = S.p; let at = null;
     if (S.room) { if (near(P,{x:0,z:ROOMS[S.room].z-.2},.75)) at = 'exit'; else for (const k in ROOMS[S.room].st) if (near(P,ROOMS[S.room].st[k],.75)) at = k; }
-    else { if (S.from&&(!near(P,DOOR[S.from],1.6)||(fromT += dt)>4&&target(S)===DOOR[S.from])) S.from = null; for (const k in DOOR) if (k!==S.from&&near(P,DOOR[k],.6)&&open[k](S)) at = k; } /* al salir, esa puerta no responde hasta que te apartas de verdad */ if (!at&&!S.room&&open.perro(S)&&near(P,POS.kennel,.7)) at = 'perro'; if (!at&&!S.room&&open.equipo(S)&&near(P,POS.board,.7)) at = 'equipo'; if (!at&&!S.room) for (const s of sites(S)) if (near(P,s,.75)) at = 'sitio:'+s.id;
+    else { if (S.from&&(!near(P,DOOR[S.from],1.6)||(fromT += dt)>4&&target(S)===DOOR[S.from])) S.from = null; for (const k in DOOR) if (k!==S.from&&near(P,DOOR[k],.6)&&open[k](S)) at = k; } /* al salir, esa puerta no responde hasta que te apartas de verdad */ if (!at&&!S.room&&open.perro(S)&&near(P,POS.kennel,.7)) at = 'perro'; if (!at&&!S.room&&open.equipo(S)&&near(P,POS.board,.7)) at = 'equipo'; if (!at&&!S.room&&SITEK.some(k => near(P,SITES[k],.75))) for (const s of sites(S)) if (near(P,s,.75)) at = 'sitio:'+s.id; /* la lista completa cuesta: solo si hay un círculo cerca */
     if (at!==S.at0) { S.at0 = at; S.inT = 0; S.said = 0; } if (!at) { S.away = 1; return; }
     S.inT += dt; if (S.inT>.16&&!S.said&&S.away&&(at==='exit'||DOOR[at]||S.moving<.05||S.inT>1.1)) { S.said = 1; if (at==='exit') S.ev.push({k:'leave'}); else if (DOOR[at]) S.ev.push({k:'enter', room:at}); else if (at.startsWith('sitio:')||['perro','equipo','cama','espejo','cocina','album','banco','resto'].includes(at)) S.ev.push({k:'spot', id:at}); }
   }
@@ -713,7 +722,7 @@ const Sim = (() => {
   function apart(S,L,r,b,dt) {
     const P = S.act&&S.act.lock ? null : hero(S), k = Math.min(1,dt*6);
     for (let i=0;i<L.length;i++) { const a = L[i], ra = r*(.55+.45*(a.age??a.g??1));
-      for (let j=i+1;j<L.length;j++) { const c = L[j], m = ra+r*(.55+.45*(c.age??c.g??1)), dx = a.x-c.x||.01, dz = a.z-c.z||.01, d = hyp(dx,dz); if (d>=m) continue; const q = (m-d)/2*k/d; a.x += dx*q; a.z += dz*q; c.x -= dx*q; c.z -= dz*q; }
+      for (let j=i+1;j<L.length;j++) { const c = L[j], m = ra+r*(.55+.45*(c.age??c.g??1)), dx = a.x-c.x||.01, dz = a.z-c.z||.01, d2 = dx*dx+dz*dz; if (d2>=m*m) continue; const d = Math.sqrt(d2), q = (m-d)/2*k/d; a.x += dx*q; a.z += dz*q; c.x -= dx*q; c.z -= dz*q; }
       if (P) { const m = ra+.22, dx = a.x-P.x||.01, dz = a.z-P.z||.01, d = hyp(dx,dz); if (d<m) { a.x += dx/d*(m-d)*k; a.z += dz/d*(m-d)*k; } }
       a.x = clamp(a.x,b.x0,b.x1); a.z = clamp(a.z,b.z0,b.z1); }
   }
@@ -916,6 +925,6 @@ const Sim = (() => {
   }
   function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox}) => ({k,lvl,x,z,a,pack,ox}))})); }
   const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, use:Place.use}); Place.reach = team.reach;
-  return {askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
+  return {look, askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
 if (typeof module!=='undefined') module.exports = {FAB, FABS, NEST, Place, UNIT, Sim, DATA, POS, PADS, SITES, DOOR, ROOMS, PEN, HERDS, BEES, OAKS};

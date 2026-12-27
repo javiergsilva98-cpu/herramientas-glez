@@ -2,7 +2,7 @@
 // Staff(k) recibe de sim.js lo que necesita y devuelve step(), hire() y teach().
 const Staff = k => {
   const {use, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, owed, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, BEES, sum} = k;
-  const hyp = Math.hypot, L = (w,f) => DATA.team[f][w.lvl], load = w => sum(w.pack), room = w => L(w,'cap')*(w.k==='comida'?2:1)-load(w), say = (S,e) => { if (!S.room) S.ev.push(e); };
+  const hyp = (x,z) => Math.sqrt(x*x+z*z), L = (w,f) => DATA.team[f][w.lvl], load = w => sum(w.pack), room = w => L(w,'cap')*(w.k==='comida'?2:1)-load(w), say = (S,e) => { if (!S.room) S.ev.push(e); };
   // Reserva: de cada cosa dejan siempre un poco en el granero para el jugador y, si hay un encargo, todo lo que pide
   const keep = (S,g) => Math.max(owed(S,g),DATA.keep[S.tool.estante]*(DATA.goods[g].gour ? .5 : 1)), spare = (S,g) => Math.floor(S.barn[g]-keep(S,g)), short = (S,g) => S.barn[g]<keep(S,g)&&!DATA.goods[g].raw;
   const has = (S,id) => S.staff.some(w => w.k===id), top = w => ({x:w.x,z:w.z,y:1.2});
