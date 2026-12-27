@@ -59,8 +59,8 @@ const Staff = k => {
     if (h==='hen') { if (r>0&&S.basket) a.push({x:POS.basket.x,z:POS.basket.z,b:1}); for (const e of S.eggs) if (S.t-e.t>(e.gold?60:5)&&(e.gold||r>0)) a.push({x:e.x,z:e.z,e}); }
     else if (h==='sheep') { if (S.cur!=='racha') for (const o of S.sheep) if (o.wool>=1&&r>=most(o)) a.push({x:o.x,z:o.z,s:o}); }
     else if (h==='bee') { if (r>=beeOut(S)) S.bees.forEach((o,i) => { if (o.h>=1) a.push({...BEES[i],z:BEES[i].z+.95,y:o,i}); }); }
-    // Los que se crían para carne: solo con el recinto lleno, el más corriente, dejando dos mayores para criar. Nunca los raros ni los jubilados
-    else if (Q.mode==='raise') { const big = P.a.filter(o => o.g>=1&&!o.old), o = P.a.length>=penCap(S,h)&&big.length>2&&big.filter(o => (o.r||0)<2).sort((a,b) => (a.gi>=1)-(b.gi>=1)||(a.r||0)-(b.r||0)||(a.gi||0)-(b.gi||0))[0]; /* los gigantes, para ti */ if (o&&r>=most(o)) a.push({x:o.x,z:o.z,c:o}); }
+    // Los que se crían para carne: solo con el recinto lleno, el más corriente, dejando dos mayores para criar. Un ★★ solo si ya no queda otra cosa (si no, el recinto se para); los jubilados, nunca
+    else if (Q.mode==='raise') { const big = P.a.filter(o => o.g>=1&&!o.old), some = big.filter(o => (o.r||0)<2), o = P.a.length>=penCap(S,h)&&big.length>2&&(some.length ? some : big).sort((a,b) => (a.gi>=1)-(b.gi>=1)||(a.r||0)-(b.r||0)||(a.gi||0)-(b.gi||0))[0]; /* los gigantes, para ti */ if (o&&r>=most(o)) a.push({x:o.x,z:o.z,c:o}); }
     else for (const o of P.a) if (!o.free&&ready(h,o)&&r>=most(o)) a.push({x:o.x,z:o.z,m:o});
     for (let i=a.length;i--;) if (!(a[i].e&&a[i].e.gold)&&!useful(good)) a.splice(i,1);
     const t = best(w,a); w.idle = t ? 0 : (w.idle||0)+1; // con poca carga espera un rato antes de hacer el viaje
