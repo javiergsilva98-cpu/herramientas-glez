@@ -672,7 +672,7 @@ const Sim = (() => {
   function mueble(S,o,n=-1,from='') {
     const q = Casa.snap(S,{k:o.k,x:o.x,z:o.z,r:o.r||0,c:o.c||0}), c = S.casa; if (Casa.check(S,q,n)) return false;
     if (n>=0) c.m[n] = q; else { if (from==='g') { const i = c.g.findIndex(e => e.k===o.k&&e.c===o.c0); if (i<0) return false; c.g.splice(i,1); } else { const p = Casa.M[o.k].c; if (!p||S.cash<p) return false; S.cash -= p; xp(S,10); } c.m.push(q); S.st.mueble = (S.st.mueble||0)+1; }
-    c.v++; return true; }
+    c.v++; if (S.room==='house') Casa.aparta(S,S.p); return true; }
   function guardar(S,n) { const c = S.casa, o = c.m[n]; if (!o||Casa.M[o.k].fijo) return false; c.m.splice(n,1); c.g.push({k:o.k,c:o.c||0}); c.v++; return true; }
   function pintar(S,k,i) { if (!Casa.P[k]||!Casa.P[k].c[i]||S.casa.f<(Casa.P[k].fuera?2:1)) return false; S.casa.p[k] = i; S.casa.v++; return true; }
   // El hogar alarga la siesta y la tortilla: un 1 % por punto
@@ -1009,7 +1009,7 @@ const Sim = (() => {
     for (let i=0;i<3;i++) S.ordWait[i] = 0;
     return eggs||coins ? {s, eggs, coins} : null;
   }
-  function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox}) => ({k,lvl,x,z,a,pack,ox}))})); }
+  function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox,tr}) => ({k,lvl,x,z,a,pack,ox,tr:tr||undefined}))})); }
   const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({miel, twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, fab:{recOf, takes:fabTakes, put:fabPut, take:fabTake, out:fabOut, lack:fabLack, FAB, FABS}, gain, xp, sum, zero, cost, shelf, owed, enCamino, rel, gate:Place.gate, hm:Place.hm, use:Place.use}); Place.reach = team.reach;
   return {TINTES, tinte, vatVa, fabVa, enCamino, obraCaminos, caminar, MIEL, mielDe, casaInfo, casaUp, mueble, guardar, pintar, look, askRec, recOf, recOpen, moda, fabEsp, fabHold, fabLack, fabOut, fabLots, fabSpeed, fabInfo, fabUp, fabWait, recipe, hung, hangT, helping, wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
