@@ -100,6 +100,8 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
 
 /* Colocar algo en la finca */
 #plan{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0002}#plan[hidden]{display:none}
+#deco{position:absolute;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:6px;z-index:3}#deco[hidden],.mu[hidden]{display:none}#deco i{width:24px;height:24px}
+.mueb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.mueb button{position:relative;padding:4px 4px 8px;border-radius:16px;background:#f7efdc;box-shadow:0 3px 0 #0002;display:grid;justify-items:center;gap:1px;line-height:1.15}.mueb button:active{transform:translateY(2px)}.mueb button:disabled{opacity:.55}.mueb img{width:84px;height:84px}.mueb b{font-size:15px;font-weight:800}.mueb small{font-size:14px;color:var(--soft)}.mueb em{position:absolute;top:6px;right:8px;font-style:normal;font-weight:800;font-size:13px;color:#3f7d2c}.sw.mil{flex-wrap:wrap;justify-content:flex-start}.sw.mil{gap:7px}.sw.mil button{flex:0 0 37px}#plan.muebles #pok{flex:1 0 100%}
 #plan div{flex:1 0 100%}#plan b{display:block;font-size:19px}#plan small{display:block;font-size:15px;color:#3f7d2c;font-weight:700}#plan.mal small{color:#b3372a}#plan .btn{flex:1;min-height:46px}
 #potro[hidden]{display:none}
 .btn.rojo{background:#d9503f;color:#fff;box-shadow:0 4px 0 #a83628}#pok{white-space:normal}
@@ -115,7 +117,7 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #hud{top:calc(10px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr))}
 #goal{top:calc(64px + var(--st))}#how{top:calc(124px + var(--st))}#buffs{top:calc(128px + var(--st));left:calc(12px + var(--sl))}
-#nav{bottom:calc(14px + var(--sb)*.6)}#sb{padding-bottom:calc(26px + var(--sb))}
+#nav{bottom:calc(14px + var(--sb)*.6)}#deco{right:calc(14px + var(--sr));bottom:calc(88px + var(--sb)*.6)}#sb{padding-bottom:calc(26px + var(--sb))}
 @media(min-width:800px){#goal{top:calc(66px + var(--st));left:calc(12px + var(--sl))}#how{top:calc(128px + var(--st));left:calc(12px + var(--sl))}#buffs{top:calc(134px + var(--st))}#nav{right:calc(12px + var(--sr))}}
 @media(max-height:520px){#goal{top:calc(8px + var(--st));left:calc(170px + var(--sl));right:calc(220px + var(--sr))}#how{top:calc(68px + var(--st));left:calc(170px + var(--sl));right:calc(220px + var(--sr))}#buffs{top:calc(62px + var(--st))}}
 #reloj{display:none}
