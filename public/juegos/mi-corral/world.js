@@ -658,7 +658,7 @@ for (const y of [.42,1.12,1.82]) { b.box(6.3,.1,.8,.2,y,-3.1,'#d99a55',{r:.03});
     if (!room&&S.moving>.5&&(fx.step = (fx.step||0)-dt)<=0) { fx.step = .2; fx.pop.push({k:'puff',s:.55,x:p.x-Math.sin(p.a)*.2,y:.08,z:p.z-Math.cos(p.a)*.2,vx:-Math.sin(p.a)*.6,vy:.5,vz:-Math.cos(p.a)*.6,t:0,l:.45}); }
     if (!room&&!creator&&dark<.3) butterflies();
     if (!room) {
-      dark = sky(); rebuild(); staff(); bees(); acorns(); orchard(); barrow(); hens(dt); cock(); flock(); herd(); for (const f of S.folk) person(f.x,f.z,f.a+(f.s==='wait'?Math.sin(time*.8+f.look)*.22:0),time*11+f.look,f.s==='wait'?0:1,{...guest(f.look),pose:f.s==='wait'&&f.w>8 ? {tw:Math.sin(time*2.2+f.look)*.12, y:Math.abs(Math.sin(time*6+f.look))*.05, r:[-1.9+Math.sin(time*9)*.25,.25], l:[-.2,-.15]} : f.s==='out'&&f.mood<0 ? {lean:.22, r:[.1,.08], l:[.1,-.08]} : null,cheer:f.mood>0&&f.z>-10.5,hold:f.got>0&&f.s!=='wait'&&f.z<=-10.5});
+      dark = sky(); rebuild(); if (extra) extra.draw(S,time,plan); staff(); bees(); acorns(); orchard(); barrow(); hens(dt); cock(); flock(); herd(); for (const f of S.folk) person(f.x,f.z,f.a+(f.s==='wait'?Math.sin(time*.8+f.look)*.22:0),time*11+f.look,f.s==='wait'?0:1,{...guest(f.look),pose:f.s==='wait'&&f.w>8 ? {tw:Math.sin(time*2.2+f.look)*.12, y:Math.abs(Math.sin(time*6+f.look))*.05, r:[-1.9+Math.sin(time*9)*.25,.25], l:[-.2,-.15]} : f.s==='out'&&f.mood<0 ? {lean:.22, r:[.1,.08], l:[.1,-.08]} : null,cheer:f.mood>0&&f.z>-10.5,hold:f.got>0&&f.s!=='wait'&&f.z<=-10.5});
       S.tiles.forEach((g,i) => { if (g<0) return; const L = S.tierra[i/12|0], fat = 1+.04*L.abono+.05*L.semilla; const t = Sim.tileAt(i), near = Math.max(0,1-Math.hypot(t.x-p.x,t.z-p.z)/1.1), s = .12+.88*g; const w = Math.sin(time*1.6+t.x+t.z*.7)*.04, a = Math.atan2(t.x-p.x,t.z-p.z); P.plant.put(xf(t.x,.1,t.z,w+Math.cos(a)*near*.5,(i*1.7)%6,-Math.sin(a)*near*.5,Math.min(1,.4+s*.7)*fat,s*fat,Math.min(1,.4+s*.7)*fat)); if (g>=1) P.cobs.put(_m); });
       for (const e of S.eggs) { const k = Math.min(1,(S.t-e.t)*4), b = e.gold ? 1.3+Math.sin(time*5)*.08 : 1; P.egg.at(e.x,(e.up?.27:.15)+(e.gold?Math.abs(Math.sin(time*3))*.12:0),e.z,k*b,e.gold?GOLD:'#fff',0,0,.12); }
       pile('egg',S.basket,POS.basket.x,.34,POS.basket.z,4,3,.21,.22,.18,30); const tl = [1.5,2,2.6,3][S.tool.comedero], tc = Math.ceil(S.trough); for (let i=0;i<Math.min(tc,24);i++) P.corn.at(POS.trough.x-.12+(i%2)*.24,.3+Math.floor(i/16)*.12,POS.trough.z+.3-tl/2+.16+((i%16)/2|0)*(tl-.3)/7,.75,'#fff',i,1.4);
@@ -688,19 +688,20 @@ for (const y of [.42,1.12,1.82]) { b.box(6.3,.1,.8,.2,y,-3.1,'#d99a55',{r:.03});
     ren.shadowMap.autoUpdate = !half; if (half) ren.shadowMap.needsUpdate = ++tick%2===0||sc!==farm; ren.render(sc,cam);
   }
   // ---- Día y noche ----
+  let extra = null; // sorpresas, vecinos y adornos, en extradib.js
   let hemi, pools, panes, fire; const LAMPS = [[1.75,5.3],[-9.2,-3.6],[-3.4,16.2],[9.4,-4.7]], LAMPS2 = [[1.75,17.4],[-3.1,26],[1.8,34.6]], LAMPS3 = [[-3,46.8],[1.8,44.7],[-3,55.4]];
   const lerp = (a,b,k) => a+(b-a)*k, mix = (o,a,b,k) => o.copy(col(a)).lerp(_c2.copy(col(b)),k), _c2 = new T.Color();
   function lights() {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,214,130,1)'); g.addColorStop(.45,'rgba(255,190,90,.42)'); g.addColorStop(1,'rgba(255,170,70,0)'); x.fillStyle = g; x.fillRect(0,0,64,64);
     const M = (geo,m,n) => { const o = new T.InstancedMesh(geo,m,n); o.frustumCulled = false; o.visible = false; farm.add(o); return o; }, q = new T.PlaneGeometry(2,2); q.rotateX(-Math.PI/2);
-    pools = M(q,new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),20); panes = M(new T.BoxGeometry(1,1,.02),new T.MeshBasicMaterial({color:'#ffdc85',transparent:true}),40); fire = M(new T.SphereGeometry(.05,6,5),new T.MeshBasicMaterial({color:'#f6ff9a'}),12);
+    pools = M(q,new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),32); panes = M(new T.BoxGeometry(1,1,.02),new T.MeshBasicMaterial({color:'#ffdc85',transparent:true}),40); fire = M(new T.SphereGeometry(.05,6,5),new T.MeshBasicMaterial({color:'#f6ff9a'}),12);
   }
   // k: cuánto de noche es, de 0 a 1. d: lo dorado del amanecer y del atardecer
   function sky() {
     const L = DATA.day.len, c = S.clock, on = Sim.got(S,'siesta'); let k = !on ? 0 : c<14 ? 1-c/14 : c>L-16 ? Math.min(1,(c-L+16)/22) : 0; k = k*k*(3-2*k); const d = !on ? 0 : c<40 ? Math.max(0,1-Math.abs(c-12)/28) : Math.max(0,1-Math.abs(c-L+22)/34);
-    mix(hemi.color,'#f4fbff','#8ea2ea',k); mix(hemi.groundColor,'#a6b27a','#4d5a86',k); hemi.intensity = lerp(1.75,1.35,k); mix(sun.color,'#fff1d2','#a9bcff',k); sun.color.lerp(_c2.copy(col('#ff9d52')),d*.6*(1-k)); sun.intensity = lerp(2.35,.75,k); mix(farm.background,'#8fd050','#3c5a63',k);
+    mix(hemi.color,'#f4fbff','#8ea2ea',k); mix(hemi.groundColor,'#a6b27a','#4d5a86',k); hemi.intensity = lerp(1.75,1.35,k); mix(sun.color,'#fff1d2','#a9bcff',k); sun.color.lerp(_c2.copy(col('#ff9d52')),d*.6*(1-k)); sun.intensity = lerp(2.35,.75,k); mix(farm.background,'#8fd050','#3c5a63',k); if (extra) extra.nubes(Extra.lluvia(S));
     const vis = k>.04; pools.visible = panes.visible = fire.visible = vis; if (!vis) return k; pools.material.opacity = k*.85; panes.material.opacity = k;
-    let n = 0; const glow = (x,z,r) => { if (n<20) pools.setMatrixAt(n++,xf(x,.1,z,0,0,0,r)); }; const lit = [...LAMPS,...(S.sur?LAMPS2:[]),...(S.dehesa?LAMPS3:[])].filter(([x,z]) => lampOk(x,z)); for (const [x,z] of lit) glow(x,z,2.6); glow(-10.6,-5.5,2.2); glow(-6.1,14.6,2.2); if (S.obrador) glow(DOOR.obrador.x,DOOR.obrador.z-.1,2.2); glow(4.4,-7.2,2.6); pools.count = n; pools.instanceMatrix.needsUpdate = true;
+    let n = 0; const glow = (x,z,r) => { if (n<32) pools.setMatrixAt(n++,xf(x,.1,z,0,0,0,r)); }; const lit = [...LAMPS,...(S.sur?LAMPS2:[]),...(S.dehesa?LAMPS3:[])].filter(([x,z]) => lampOk(x,z)); for (const [x,z] of lit) glow(x,z,2.6); glow(-10.6,-5.5,2.2); glow(-6.1,14.6,2.2); if (S.obrador) glow(DOOR.obrador.x,DOOR.obrador.z-.1,2.2); glow(4.4,-7.2,2.6); if (extra) for (const o of extra.luz(S)) glow(o.x+.28,o.z,2.4); pools.count = n; pools.instanceMatrix.needsUpdate = true;
     n = 0; const w = (x,y,z,a,b) => panes.setMatrixAt(n++,xf(x,y,z,0,0,0,a,b,1)); for (const s of [-1,1]) { w(-10.6+s*1.85,1.4,-6.36,.8,.74); w(-6.1+s*1.75,1.35,14,.55,.55); if (S.obrador) w(DOOR.obrador.x+s*1.75,1.3,DOOR.obrador.z-.65,.8,.74); } w(-6.1,3.2,14.07,.5,.45); w(POS.henHouse.x+.55,1.07,POS.henHouse.z+.87,.45,.4);
     if (Sim.has(S,'farol')&&!Sim.shut(S)) for (let i=0;i<7;i++) w(1.5+5.9*i/6,2.34-Math.sin(i/6*Math.PI)*.25,-7.1,.24,.26);
     for (const [x,z] of lit) w(x,1.86,z+.13,.24,.26); panes.count = n; panes.instanceMatrix.needsUpdate = true;
@@ -713,7 +714,7 @@ for (const y of [.42,1.12,1.82]) { b.box(6.3,.1,.8,.2,y,-3.1,'#d99a55',{r:.03});
   function init(canvas) {
     cv = canvas; ren = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; mat = new T.MeshLambertMaterial({vertexColors:true}); cam = new T.PerspectiveCamera(28,1,1,90); farm = new T.Scene(); farm.background = new T.Color('#8fd050'); actors = new T.Group();
     hemi = new T.HemisphereLight('#f4fbff','#a6b27a',1.75); farm.add(hemi); lights(); sun = new T.DirectionalLight('#fff1d2',2.35); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera,{left:-13,right:13,top:19,bottom:-15,near:1,far:60}); sun.shadow.normalBias = .04; sun.shadow.bias = -.0005; farm.add(sun,sun.target);
-    parts(); ground(); house(); interiors();
+    parts(); ground(); house(); interiors(); if (typeof ExtraDib!=='undefined') extra = ExtraDib({T, P, Build, Many, farm, person, part, xf, view, fx, col, hemi, sun, guest, heroLook, SKIN, HAIR, PANTS, pon:(x,y,z,a,s) => base.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(0,a,0,'YXZ')),_s.setScalar(s))});
   }
   function resize(w,h) { W = w; H = h; ren.setPixelRatio(Math.min(devicePixelRatio||1,dpr)); ren.setSize(w,h,false); cam.aspect = w/h; view.snap = 1; }
   // Si el móvil no llega, baja primero la nitidez y después las sombras

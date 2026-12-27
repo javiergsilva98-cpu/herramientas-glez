@@ -35,6 +35,7 @@ const Sonido = (() => {
     coin(n=0) { const f = 880*Math.pow(2,Math.min(12,n)/12); tone(0,f,.07,.1,{type:'triangle'}); tone(.05,f*1.5,.2,.12,{type:'triangle'}); }, till() { noise(0,.05,.13,5200,1,'highpass'); tone(.03,1568,.4,.13,{type:'triangle'}); tone(.09,2093,.55,.12,{type:'triangle'}); },
     cut() { noise(0,.09,.13,r(3200,5200),.8); }, sow() { noise(0,.06,.05,1500,1); tone(0,[260,170],.07,.08); }, pick(n=0) { tone(0,[430+n*22,760+n*30],.075,.12); }, drop() { tone(0,[520,330],.07,.1); }, snip() { for (let i=0;i<4;i++) noise(i*.13,.05,.12,6200,2); }, pour() { noise(0,.1,.05,900,.8); },
     build() { for (let i=0;i<3;i++) { tone(i*.16,[210,95],.09,.3,{type:'triangle'}); noise(i*.16,.05,.12,1800,1); } }, tap() { tone(0,[620,540],.035,.05); }, bell() { tone(0,1319,.35,.12,{type:'triangle'}); tone(.14,1760,.5,.12,{type:'triangle'}); }, sad() { tone(0,[330,250],.22,.1,{type:'triangle'}); }, heart() { tone(0,[700,980],.12,.08); tone(.1,[930,1250],.16,.08); },
+    trueno() { noise(0,1.6,.32,150,.5,'lowpass'); noise(.25,1.3,.22,90,.5,'lowpass'); }, lluvia() { noise(0,1.1,.035,2600,.4); },
     silba() { tone(0,[1500,2300],.16,.16); tone(.2,[1700,2700,2100],.34,.16); },
     goal() { [523,659,784,1047].forEach((f,i) => tone(i*.09,f,i===3?.5:.16,.15,{type:'triangle'})); }, level() { [523,659,784,1047,1319].forEach((f,i) => { tone(i*.1,f,i===4?.8:.18,.15,{type:'triangle'}); tone(i*.1,f/2,.2,.07); }); }, night() { [660,523,392].forEach((f,i) => tone(i*.22,f,.6,.09)); }, door() { tone(0,[190,120],.12,.2,{type:'triangle'}); noise(.02,.1,.05,700,1); }, whistle() { tone(0,[1500,2300],.16,.11); tone(.2,[1700,2500,1500],.32,.11); },
   };
@@ -47,6 +48,7 @@ const Sonido = (() => {
       case 'coin': if (e.to==='me') { const t = performance.now(); run = t-runT<450 ? run+1 : 0; runT = t; fx('coin',.05,0,0,run); if (!run) buzz(12); } break;
       case 'fly': if (e.to==='me') { const t = performance.now(); run = t-runT<450 ? run+1 : 0; runT = t; fx('pick',.045,0,0,Math.min(12,run)); } else if (e.from==='me') fx('drop',.06); break;
       case 'sale': fx('till',.25,here,S); break; case 'cobro': fx('till',.25,here,S); break; case 'cut': fx('cut',.05,here,S); break; case 'sow': fx('sow',.05,here,S); break; case 'shorn': fx('snip',.2,here,S); break;
+      case 'v2': { const n = {visita:'bell',vendedor:'bell',feria:'goal',feria_aviso:'bell',feria_fin:'level',capitulo:'level',tormenta:'trueno',arcoiris:'goal',zorro_fuera:'goal',robo:'sad',comprado:'till',cava:'cut',tortilla:'bell',dice:'pick'}[e.id]; if (n) fx(n,.3); if (e.id==='ladra'&&e.perro) voz('dog',.5); if (e.id==='calma') voz('sheep',.3,here,S); break; }
       case 'hecho': fx('bell',.4,here,S); break;
       case 'built': fx('build',.3,here,S); buzz([18,60,18,60,18]); break; case 'up': fx('bell',.2); break; case 'silba': fx('silba',1,here,S); break; case 'regateo': case 'propina': fx('till',.2,here,S); break; case 'regalo': fx('bell',.3); break; case 'gold': fx('goal',.3); buzz(30); break; case 'lay': if (Math.random()<.3) voz('hen',1.2,here,S); break; case 'heart': fx('heart',.3,here,S); break; case 'sad': fx('sad',.6,here,S); break;
       case 'goal': fx('goal',.5); buzz([20,50,40]); break; case 'level': case 'mast': case 'raza': fx('level',.8); buzz([25,40,25,40,60]); break; case 'order': fx('goal',.5); fx('till',.2); buzz(35); break; case 'neworder': case 'friend': fx('bell',.5); break; case 'doble': case 'racha': fx('heart',.2); buzz(20); break;
@@ -55,6 +57,7 @@ const Sonido = (() => {
   }
   // De vez en cuando, el animal que tengas más a mano dice algo
   function tick(S,dt) {
+    if (on&&ctx&&!S.room&&typeof Extra!=='undefined'&&Extra.lluvia(S)>.2) fx('lluvia',.5);
     if (!on||!ctx||S.room||(next -= dt)>0) return; next = r(2.5,6.5); if (Sim.night(S)) { play(VOZ.cricket,'cri',1); return; }
     const L = []; const add = (h,a) => { for (const o of a) { const d = Math.hypot(o.x-S.p.x,o.z-S.p.z); if (d<8) L.push({h,o}); } }; add('hen',S.hens.filter(h => h.age>=1)); add('sheep',S.sheep); for (const h of HERDS) if (S.herd[h].on) add(h==='quail'||h==='ox'?h:h,S.herd[h].a); if (S.bees.length) add('bee',BEES.slice(0,S.bees.length)); if (S.dog) add('dog',[S.dog]);
     if (!L.length) { play(VOZ.chirp,'chi',2); return; } const kinds = [...new Set(L.map(q => q.h))], h = kinds[Math.floor(Math.random()*kinds.length)], q = L.filter(q => q.h===h); voz(h,1.5,q[Math.floor(Math.random()*q.length)].o,S);
