@@ -167,7 +167,8 @@ const Sim = (() => {
     return wake(S);
   }
   // Lo que no se guarda
-  function wake(S) { modern(S); S.ev = []; for (const k in S.paid) S.cash += S.paid[k]; S.paid = {}; // antes se pagaba poco a poco: lo que estuviera a medias vuelve
+  function wake(S) { modern(S); for (const w of S.staff) if (w.k==='buey') w.ox = {g:1,m:0,r:0,k:0,pet:1,...w.ox}; // el buey que ara no se guardaba
+    S.ev = []; for (const k in S.paid) S.cash += S.paid[k]; S.paid = {}; // antes se pagaba poco a poco: lo que estuviera a medias vuelve
     S.act = null; S.cool = 0; S.tick = 0; S.stand = {}; S.next = 2; S.away = 1; S.at0 = null; if (S.room) { S.room = null; S.p = {...S.out}; } S.folk = []; S.moving = 0; team.split(S); S.staff.forEach(team.wake); for (const o of S.sheep) meet(S,'sheep',o,1); for (const h of HERDS) for (const o of S.herd[h].a) meet(S,h,o,1); if (S.hens.some(h => h.k===3)) meet(S,'hen',{r:2},1); meet(S,'hen',{r:0},1); if (S.dog) { S.dog.egg = null; Object.assign(S.dog,{x:S.p.x+.8,z:S.p.z}); } sync(S); return S; }
 
   // Apunta una raza en la colección; la primera vez que sale una buena da premio
@@ -627,7 +628,7 @@ const Sim = (() => {
     for (let i=0;i<3;i++) S.ordWait[i] = 0;
     return eggs||coins ? {s, eggs, coins} : null;
   }
-  function save(S,now) { S.at = now; const {ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack}) => ({k,lvl,x,z,a,pack}))})); }
+  function save(S,now) { S.at = now; const {ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox}) => ({k,lvl,x,z,a,pack,ox}))})); }
   const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, sum, zero, cost, shelf, owed});
   return {modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
