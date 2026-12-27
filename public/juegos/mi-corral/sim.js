@@ -177,6 +177,8 @@ DATA.plots.forEach((o,i) => { UNIT['maiz'+i] = {n:['Primer maizal','Segundo maiz
 for (const k of FABS) UNIT[k] = {n:DATA.fab[k].n, fab:1, r:{x0:16,x1:20.6,z0:0,z1:5.6}, pts:[FAB[k],SITES[k]], move:[FAB[k],SITES[k]]};
 for (const h of HERDS) { const H = DATA.herd[h], p = H.pen, l = p.gx===p.x0?-1:1; UNIT[h] = {n:H.pl, r:{x0:p.x0,x1:p.x1,z0:p.z0,z1:p.z1}, pts:[{x:H.trough.x+l*1.55,z:H.trough.z},{x:p.gx+l*.9,z:(p.gz0+p.gz1)/2},SITES[h]], move:[p,H.trough,SITES[h],PADS[h],PADS[h+'1'],...(h==='iber'?OAKS:[])]}; } // las encinas van con la dehesa de los ibéricos
 for (const k in UNIT) { const U = UNIT[k]; U.pts = U.pts.map(({x,z}) => ({x,z})); U.home = U.move.map(o => Object.keys(o).filter(q => /^(x|z|x0|x1|z0|z1|gx|gz0|gz1)$/.test(q)).map(q => [q,o[q],/x/.test(q)?0:1])); }
+// Lo que se planta en la finca: árboles y adornos. Los dos estorban igual al andar y al construir
+const plantado = S => S.v2&&S.v2.puestos&&S.v2.puestos.length ? [...S.trees,...S.v2.puestos] : S.trees;
 const Place = (() => {
   const NONE = {}, P = {key:''}; let now = NONE;
   const off = (map,k) => map&&map[k]||[0,0], rect = (map,k) => { const r = UNIT[k].r, [x,z] = off(map,k); return {x0:r.x0+x,x1:r.x1+x,z0:r.z0+z,z1:r.z1+z}; };
@@ -197,14 +199,14 @@ const Place = (() => {
   function clash(S,map,k,skip) {
     const r = rect(map,k); if (!inLand(S,r)) return 'fuera'; if (FIX.some(f => hit(r,f,0))) return 'fijo'; const mine = UNIT[k].pts.map(p => ({x:p.x+off(map,k)[0],z:p.z+off(map,k)[1]}));
     for (const q of list(S)) { if (q===k||skip&&skip.includes(q)) continue; const s = rect(map,q), soft = UNIT[k].blanda||UNIT[q].blanda; if (hit(r,s,soft?.1:.7)||!UNIT[q].blanda&&mine.some(p => inR(p,s,.45))||!UNIT[k].blanda&&UNIT[q].pts.some(p => inR({x:p.x+off(map,q)[0],z:p.z+off(map,q)[1]},r,.45))) return q; }
-    if (S.trees.some(t => inR(t,r,.5)||mine.some(p => Math.hypot(p.x-t.x,p.z-t.z)<.7))) return 'arbol'; if (!UNIT[k].blanda&&fixedPts(S).some(p => inR(p,r,.6))) return 'fijo'; return mine.some(p => FIX.some(f => f.z1>-4&&inR(p,f,.2))||!inLand(S,{x0:p.x,x1:p.x,z0:p.z,z1:p.z})) ? 'fuera' : null;
+    if (plantado(S).some(t => inR(t,r,.5)||mine.some(p => Math.hypot(p.x-t.x,p.z-t.z)<.7))) return 'arbol'; if (!UNIT[k].blanda&&fixedPts(S).some(p => inR(p,r,.6))) return 'fijo'; return mine.some(p => FIX.some(f => f.z1>-4&&inR(p,f,.2))||!inLand(S,{x0:p.x,x1:p.x,z0:p.z,z1:p.z})) ? 'fuera' : null;
   }
   // Primer hueco donde cabe, lo más cerca posible de donde estaba
   function spot(S,map,k) { const r = rect(map,k), cx = r.x0, cz = r.z0, L = []; for (let x=-14.2;x<EAST;x+=1) for (let z=-4;z<depth(S);z+=1) L.push([x,z,Math.hypot(x-cx,z-cz)]); L.sort((a,b) => a[2]-b[2]); const h = UNIT[k].r; for (const [x,z] of L) { const m = {...map,[k]:[+(x-h.x0).toFixed(1),+(z-h.z0).toFixed(1)]}; if (!clash(S,m,k)) return m; } return null; }
   // ¿Se puede poner k ahí? Si pisa el hueco reservado de algo sin construir, ese hueco se busca otro sitio
   function check(S,k,dx,dz) {
     if (UNIT[k].fab&&!S.fab[k].on) S = {...S, fab:{...S.fab,[k]:{...S.fab[k],on:1}}}; // aún sin comprar: se prueba como si ya estuviera
-    let map = {...S.map,[k]:[+dx.toFixed(1),+dz.toFixed(1)]}; const moved = []; for (let i=0;i<6;i++) { const c = clash(S,map,k,moved); if (!c) break; if (c==='fuera') return {ok:0,why:'Fuera de tu terreno'}; if (c==='arbol') return {ok:0,why:'Hay un árbol'}; if (c==='fijo'||built(S,c)) return {ok:0,why:'Ahí no cabe'}; moved.push(c); }
+    let map = {...S.map,[k]:[+dx.toFixed(1),+dz.toFixed(1)]}; const moved = []; for (let i=0;i<6;i++) { const c = clash(S,map,k,moved); if (!c) break; if (c==='fuera') return {ok:0,why:'Fuera de tu terreno'}; if (c==='arbol') return {ok:0,why:S.trees.length<plantado(S).length ? 'Hay un árbol o un adorno' : 'Hay un árbol'}; if (c==='fijo'||built(S,c)) return {ok:0,why:'Ahí no cabe'}; moved.push(c); }
     for (const q of moved) { const m = spot(S,map,q); if (!m) return {ok:0,why:'Falta terreno para '+UNIT[q].n.toLowerCase()}; map = m; }
     if (!P.reach({...S,map,wallsOf:null},[...points(S,map),...fixedPts(S)],S)) return {ok:0,why:'Taparía un paso'}; return {ok:1,map};
   }
@@ -219,13 +221,15 @@ const Place = (() => {
     for (const o of L) { o.x += x; o.z += z; o.tx = null; } S.map = c.map; use(S); for (const w of S.staff) { w.act = null; w.job = null; w.path = []; w.wait = .4; w.home = 0; } S.wallsOf = null; const r = rect(c.map,k); S.ev.push({k:'puesto', id:k, x:(r.x0+r.x1)/2, z:(r.z0+r.z1)/2}); return true;
   }
   // ¿Está libre un punto de la finca? g: margen. Lo usan los adornos y sirve para plantar o para que alguien aparezca
-  function free(S,x,z,g=.6,pts=1) { const p = {x,z}; return inLand(S,{x0:x,x1:x,z0:z,z1:z})&&!FIX.some(f => inR(p,f,g*.5))&&!list(S).some(k => inR(p,rect(S.map,k),g))&&!(pts&&[...points(S,S.map),...fixedPts(S)].some(q => Math.hypot(q.x-x,q.z-z)<.7+g))&&!S.trees.some(t => Math.hypot(t.x-x,t.z-z)<g+.7); }
+  function free(S,x,z,g=.6,pts=1) { const p = {x,z}; return inLand(S,{x0:x,x1:x,z0:z,z1:z})&&!FIX.some(f => inR(p,f,g*.5))&&!list(S).some(k => inR(p,rect(S.map,k),g))&&!(pts&&[...points(S,S.map),...fixedPts(S)].some(q => Math.hypot(q.x-x,q.z-z)<.7+g))&&!plantado(S).some(t => Math.hypot(t.x-x,t.z-z)<g+.7); }
   // Plantar o mover un árbol: n es el que se mueve, si ya existía
   function tree(S,x,z,n=-1) { const o = {...S,trees:S.trees.filter((_,i) => i!==n)}; if (!inLand(S,{x0:x,x1:x,z0:z,z1:z})) return 'Fuera de tu terreno'; if (!free(o,x,z,.8)) return 'Ahí no cabe'; return P.reach({...o,trees:[...o.trees,{x,z}]},[...points(S,S.map),...fixedPts(S)],S) ? '' : 'Taparía un paso'; }
-  function treeSpot(S,p,n) { const L = []; for (let x=-14;x<EAST;x++) for (let z=-4;z<depth(S);z++) L.push([x,z,Math.hypot(x-p.x,z-p.z)]); L.sort((a,b) => a[2]-b[2]); for (const [x,z] of L) if (!tree(S,x,z,n)) return {x,z}; return null; }
+  // Poner o mover un adorno: mismas reglas que un árbol
+  function adorno(S,x,z,n=-1) { return tree({...S,v2:{...S.v2,puestos:S.v2.puestos.filter((_,i) => i!==n)}},x,z); }
+  function treeSpot(S,p,n,f=tree) { const L = []; for (let x=-14;x<EAST;x++) for (let z=-4;z<depth(S);z++) L.push([x,z,Math.hypot(x-p.x,z-p.z)]); L.sort((a,b) => a[2]-b[2]); for (const [x,z] of L) if (!f(S,x,z,n)) return {x,z}; return null; }
   // Una partida guardada con un reparto imposible vuelve al de siempre
   function clean(S) { const m = {}; for (const k in S.map) { const v = S.map[k]; if (UNIT[k]&&Array.isArray(v)&&v.length===2&&v.every(n => Number.isFinite(n)&&Math.abs(n)<90)&&(v[0]||v[1])) m[k] = [v[0],v[1]]; } S.map = Object.keys(m).some(k => !UNIT[k].fab&&here(S,k)&&clash(S,m,k,FABS)) ? {} : m; for (const k of FABS) if (here(S,k)) { if (m[k]) S.map[k] = m[k]; if (clash(S,S.map,k)) S.map = spot(S,S.map,k)||S.map; } }
-  return Object.assign(P,{first, tree, treeSpot, use, off, rect, built, here, list, check, put, free, clean, spot, clash, depth, home:() => use(null)});
+  return Object.assign(P,{first, tree, adorno, treeSpot, use, off, rect, built, here, list, check, put, free, clean, spot, clash, depth, home:() => use(null)});
 })();
 // Nidos del gallinero, pegados a la valla del fondo derecho: 3, 5 y 8 según lo ampliado que esté. En cada uno caben 5 huevos
 const NEST = {n:[3,5,8], per:5, at(S,i) { const c = DATA.coop[S.coop]; return {x:c.x1-.72, z:POS.henHouse.z+(S.coop>1?-.95:1.35)+i*.98}; }, slot(S,j) { const p = NEST.at(S,j/NEST.per|0), k = j%NEST.per, a = k*1.57+.6; return k<4 ? {x:p.x+Math.sin(a)*.17, z:p.z+Math.cos(a)*.17} : {x:p.x, z:p.z, up:1}; }};
@@ -330,7 +334,8 @@ const Sim = (() => {
     return wake(S);
   }
   // Lo que no se guarda
-  function wake(S) { modern(S); Casa.wake(S); S.map ||= {}; S.fab = {...freshFab(),...S.fab}; S.cura ||= {}; for (const g of KINDS) for (const k of ['st','pack','barn','shop']) S[k][g] ||= 0; for (const k of ['fab','vel','mueble','giant','azahar']) S.st[k] ||= 0; for (const w of S.staff||[]) for (const g of KINDS) w.pack[g] ||= 0; S.care ||= {}; S.cartas = (S.cartas||[]).filter(c => DATA.carta[c]); if (S.mano) { S.mano = [].concat(S.mano).filter(c => DATA.carta[c]&&!S.cartas.includes(c)); if (!S.mano.length) S.mano = null; } S.trees = (S.trees||[]).filter(t => DATA.tree.k[t.k]&&Number.isFinite(t.x+t.z)&&Math.abs(t.x)<60&&Math.abs(t.z)<90).slice(0,DATA.tree.cap); Place.clean(S); Place.use(S); for (const w of S.staff) if (w.k==='buey') w.ox = {g:1,m:0,r:0,k:0,pet:1,...w.ox}; // el buey que ara no se guardaba
+  const extra = () => typeof Extra==='undefined' ? null : Extra; // las sorpresas y los vecinos, en extra.js
+  function wake(S) { modern(S); const X = extra(); if (X) X.wake(S); Casa.wake(S); S.map ||= {}; S.fab = {...freshFab(),...S.fab}; S.cura ||= {}; for (const g of KINDS) for (const k of ['st','pack','barn','shop']) S[k][g] ||= 0; for (const k of ['fab','vel','mueble','giant','azahar']) S.st[k] ||= 0; for (const w of S.staff||[]) for (const g of KINDS) w.pack[g] ||= 0; S.care ||= {}; S.cartas = (S.cartas||[]).filter(c => DATA.carta[c]); if (S.mano) { S.mano = [].concat(S.mano).filter(c => DATA.carta[c]&&!S.cartas.includes(c)); if (!S.mano.length) S.mano = null; } S.trees = (S.trees||[]).filter(t => DATA.tree.k[t.k]&&Number.isFinite(t.x+t.z)&&Math.abs(t.x)<60&&Math.abs(t.z)<90).slice(0,DATA.tree.cap); Place.clean(S); Place.use(S); for (const w of S.staff) if (w.k==='buey') w.ox = {g:1,m:0,r:0,k:0,pet:1,...w.ox}; // el buey que ara no se guardaba
     if (lastHen(S)&&S.hens.length>=DATA.coop[DATA.coop.length-1].cap) { const h = S.hens.find(h => h.k<3)||S.hens[0]; if (h) { h.k = 3; meet(S,'hen',{r:2,x:h.x,z:h.z}); } }
     S.ev = []; for (const k in S.paid) S.cash += S.paid[k]; S.paid = {}; // antes se pagaba poco a poco: lo que estuviera a medias vuelve
     S.act = null; S.cool = 0; S.tick = 0; S.stand = {}; S.next = 2; S.away = 1; S.at0 = null; if (S.room) { S.room = null; S.p = {...S.out}; } S.folk = []; S.moving = 0; team.split(S); S.staff.forEach(team.wake); for (const o of S.sheep) meet(S,'sheep',o,1); for (const h of HERDS) for (const o of S.herd[h].a) meet(S,h,o,1); for (const h of S.hens) meet(S,'hen',{r:henR(h)},1); meet(S,'hen',{r:0},1); if (S.dog) { S.dog.egg = null; Object.assign(S.dog,{x:S.p.x+.8,z:S.p.z}); } sync(S); return S; }
@@ -680,7 +685,7 @@ const Sim = (() => {
     Place.use(S);
     const c = coop(S), g = POS.gate, h = POS.henHouse, r = (x0,x1,z0,z1) => ({x0,x1,z0,z1});
     return [r(c.x0,c.x1,c.z0,c.z0), r(c.x0,c.x1,c.z1,c.z1), r(c.x1,c.x1,c.z0,c.z1), r(c.x0,c.x0,c.z0,g.z0), r(c.x0,c.x0,g.z1,c.z1), r(h.x-h.w/2,h.x+h.w/2,h.z-h.d/2,h.z+h.d/2),
-      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), ...(S.tool.estante>0 ? [r(-9.9,-8.6,12,13.7)] : []), ...(S.tool.estante>1 ? [r(-10.2,-8.6,10.7,12)] : []), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...S.trees.map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(S.pen ? [r(PEN.x0,PEN.x1,PEN.z0,PEN.z0), r(PEN.x0,PEN.x1,PEN.z1,PEN.z1), r(PEN.x1,PEN.x1,PEN.z0,PEN.z1), r(PEN.x0,PEN.x0,PEN.z0,PEN.gz0), r(PEN.x0,PEN.x0,PEN.gz1,PEN.z1)] : [r(PEN.x0,PEN.x1,PEN.z0,PEN.z1)], ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(DATA.herd[h].pen,S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [r(DOOR.obrador.x-2.6,DOOR.obrador.x+2.6,DOOR.obrador.z-4,DOOR.obrador.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => { const r = Place.rect(S.map,k); return {...r,z1:r.z1-3}; }) : []);
+      r(POS.counter.x0,POS.counter.x1,-8.1,-7.4), r(-14.2,-7,-9.2,-6.2), r(-5.7,-.3,-9.2,-7.4), r(-8.7,-3.5,10.7,14), ...(S.tool.estante>0 ? [r(-9.9,-8.6,12,13.7)] : []), ...(S.tool.estante>1 ? [r(-10.2,-8.6,10.7,12)] : []), r(-13.8,-9.8,6.6,10.4), r(-7.1,-5.9,-8,-6.9), r(-3.4,-2.4,13.95,14.15), ...(S.este ? [r(14.5,34,-12,-4.7), ...(S.este2?[]:[r(14.5,34,16.5,36)]), ...(S.este3?[]:[r(14.5,34,35.5,60)])] : []), ...plantado(S).map(t => r(t.x-.16,t.x+.16,t.z-.16,t.z+.16)), ...S.bees.map((b,i) => r(BEES[i].x-.35,BEES[i].x+.35,BEES[i].z-.3,BEES[i].z+.3))].concat(S.pen ? [r(PEN.x0,PEN.x1,PEN.z0,PEN.z0), r(PEN.x0,PEN.x1,PEN.z1,PEN.z1), r(PEN.x1,PEN.x1,PEN.z0,PEN.z1), r(PEN.x0,PEN.x0,PEN.z0,PEN.gz0), r(PEN.x0,PEN.x0,PEN.gz1,PEN.z1)] : [r(PEN.x0,PEN.x1,PEN.z0,PEN.z1)], ...HERDS.filter(h => S[DATA.herd[h].land]).map(h => penWalls(DATA.herd[h].pen,S.herd[h].on)), S.dehesa ? OAKS.map(o => r(o.x-.12,o.x+.12,o.z-.12,o.z+.12)) : [], S.gourmet ? [r(10.2,14.4,-8.1,-7.4)] : [], S.sur&&S.obrador ? [r(DOOR.obrador.x-2.6,DOOR.obrador.x+2.6,DOOR.obrador.z-4,DOOR.obrador.z-.7)] : [], S.fab ? FABS.filter(k => S.fab[k].on).map(k => { const r = Place.rect(S.map,k); return {...r,z1:r.z1-3}; }) : []);
   }
   // Un recinto: cerrado del todo o con su puerta
   const penWalls = (p,on) => { const r = (x0,x1,z0,z1) => ({x0,x1,z0,z1}); if (!on) return [r(p.x0,p.x1,p.z0,p.z1)]; const o = p.gx===p.x0 ? p.x1 : p.x0; return [r(p.x0,p.x1,p.z0,p.z0), r(p.x0,p.x1,p.z1,p.z1), r(o,o,p.z0,p.z1), r(p.gx,p.gx,p.z0,p.gz0), r(p.gx,p.gx,p.gz1,p.z1)]; };
@@ -690,7 +695,7 @@ const Sim = (() => {
 
   // Lo que está haciendo el personaje, para que se vea. lock: no puede andar hasta terminar, y entonces pasa end
   const act = (S,k,l,o={}) => { if (S.act&&S.act.lock) return; S.act = {k,t:S.act&&S.act.k===k&&S.act.t<S.act.l ? S.act.t%S.act.l : 0,l,...o}; if (o.x!==undefined) { S.act.a = Math.atan2(o.x-S.p.x,o.z-S.p.z); } };
-  const farmKey = S => [Place.key,S.tool.estante,S.fab ? FABS.map(k => S.fab[k].on).join('') : '',S.este,S.este2,S.este3,S.coop,S.pen,S.sur,S.dehesa,S.gourmet,S.obrador,S.bees.length,S.trees.map(t => t.x+'_'+t.z),...HERDS.map(h => S.herd[h].on)].join();
+  const farmKey = S => [Place.key,S.tool.estante,S.fab ? FABS.map(k => S.fab[k].on).join('') : '',S.este,S.este2,S.este3,S.coop,S.pen,S.sur,S.dehesa,S.gourmet,S.obrador,S.bees.length,plantado(S).map(t => t.x+'_'+t.z),...HERDS.map(h => S.herd[h].on)].join();
   function step(S,dt,ix,iz) {
     Place.use(S); if (S.act) { const c = S.act; c.t += dt; if (c.lock) { ix = iz = 0; S.p.a = c.a??S.p.a; } if (c.t>=c.l) { S.act = null; if (c.end) c.end(); } }
     S.t += dt; const P = S.p, m = Math.min(1,hyp(ix,iz)), ev = S.ev;
@@ -705,7 +710,7 @@ const Sim = (() => {
     if (got(S,'siesta')) { S.hoy ||= today(S); const n = night(S); S.clock += dt; if (!n&&night(S)) S.ev.push({k:'noche', first:S.dia===1}); if (S.clock>=DAY) dawn(S); if (night(S)) S.orders.forEach(o => { if (o) o.t = (o.t??S.t)+dt; }); }
     crops(S,dt); hens(S,dt); flock(S,dt); herds(S,dt); flee(S,dt); vats(S,dt); fabs(S,dt); whistle(S); hives(S,dt); oaks(S,dt); trees(S,dt); team.step(S,dt); dog(S,dt); shop(S,dt); orders(S,dt);
     S.tick -= dt; if (S.tick<=0) { S.tick = Math.max(.035,.09-cap(S)*.0015)*(mile(S,'fuerza')?.5:1); S.room ? shelves(S) : hands(S); }
-    spots(S,dt); goals(S); masts(S);
+    spots(S,dt); goals(S); masts(S); { const X = extra(); if (X) X.step(S,dt); }
   }
   // Lo que llevaba ganado al empezar el día, para el resumen de la mañana siguiente
   const today = S => ({e:S.st.earned, s:S.st.sold, o:S.st.orders});
