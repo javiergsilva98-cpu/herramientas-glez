@@ -34,6 +34,10 @@ iPhone como si fuera una app independiente.
    una cuenta y guardar su progreso en los minijuegos. Desactiva **"Confirm
    email"** si no tienes un servidor de correo (SMTP) propio: el que trae
    Supabase no sirve para enviar a desconocidos.
+   Sin SMTP propio tampoco les llegan los correos de "He olvidado mi
+   contraseña" ni los enlaces de acceso. En **Authentication → URL
+   Configuration**, el **Site URL** tiene que ser la dirección de la web: es
+   adonde lleva el enlace si se envía desde el panel de Supabase.
 5. Ve a **Project Settings → API** y copia:
    - `Project URL`
    - `anon public` key
