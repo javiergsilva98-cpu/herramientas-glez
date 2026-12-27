@@ -1,7 +1,7 @@
 // Empleados: cada uno elige tarea, va andando hasta el sitio y la hace a la vista. Usa las mismas cantidades que el jugador.
 // Staff(k) recibe de sim.js lo que necesita y devuelve step(), hire() y teach().
 const Staff = k => {
-  const {use, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, owed, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, BEES, sum} = k;
+  const {miel, use, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, owed, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, BEES, sum} = k;
   const hyp = (x,z) => Math.sqrt(x*x+z*z), L = (w,f) => DATA.team[f][w.lvl], load = w => sum(w.pack), room = w => L(w,'cap')*(w.k==='comida'?2:1)-load(w), say = (S,e) => { if (!S.room) S.ev.push(e); };
   // Reserva: de cada cosa dejan siempre un poco en el granero para el jugador y, si hay un encargo, todo lo que pide
   const keep = (S,g) => Math.max(owed(S,g),DATA.keep[S.tool.estante]*(DATA.goods[g].gour ? .5 : 1)), spare = (S,g) => Math.floor(S.barn[g]-keep(S,g)), short = (S,g) => S.barn[g]<keep(S,g)&&!DATA.goods[g].raw;
@@ -60,7 +60,7 @@ const Staff = k => {
     else if (h==='sheep') { if (S.cur!=='racha') for (const o of S.sheep) if (o.wool>=1&&r>=most(o)) a.push({x:o.x,z:o.z,s:o}); }
     else if (h==='bee') { if (r>=beeOut(S)) S.bees.forEach((o,i) => { if (o.h>=1) a.push({...BEES[i],z:BEES[i].z+.95,y:o,i}); }); }
     // Los que se crían para carne: solo con el recinto lleno, el más corriente, dejando dos mayores para criar. Nunca los raros ni los jubilados
-    else if (Q.mode==='raise') { const big = P.a.filter(o => o.g>=1&&!o.old), o = P.a.length>=penCap(S,h)&&big.length>2&&big.filter(o => (o.r||0)<2).sort((a,b) => (a.r||0)-(b.r||0))[0]; if (o&&r>=most(o)) a.push({x:o.x,z:o.z,c:o}); }
+    else if (Q.mode==='raise') { const big = P.a.filter(o => o.g>=1&&!o.old), o = P.a.length>=penCap(S,h)&&big.length>2&&big.filter(o => (o.r||0)<2).sort((a,b) => (a.gi>=1)-(b.gi>=1)||(a.r||0)-(b.r||0)||(a.gi||0)-(b.gi||0))[0]; /* los gigantes, para ti */ if (o&&r>=most(o)) a.push({x:o.x,z:o.z,c:o}); }
     else for (const o of P.a) if (!o.free&&ready(h,o)&&r>=most(o)) a.push({x:o.x,z:o.z,m:o});
     for (let i=a.length;i--;) if (!(a[i].e&&a[i].e.gold)&&!useful(good)) a.splice(i,1);
     const t = best(w,a); w.idle = t ? 0 : (w.idle||0)+1; // con poca carga espera un rato antes de hacer el viaje
@@ -70,7 +70,7 @@ const Staff = k => {
     if (t.s) return {...t, r:1.05, k:'shear', l:1.5, face:t.s, hold:t.s, ok:() => t.s.wool>=1, begin() { t.s.wool = .999; t.s.w = 2; }, end() { t.s.wool = 0; t.s.jump = .5; S.st.shear++; got(S,w,'wool',most(t.s),{x:t.s.x,z:t.s.z,y:.8}); say(S,{k:'shorn', x:t.s.x, z:t.s.z}); }};
     if (t.c) return {...t, r:h==='ox'?1.6:1.2, k:'grab', l:1, face:t.c, hold:t.c, ok:() => P.a.includes(t.c)&&!t.c.old, end() { const n = most(t.c); P.a.splice(P.a.indexOf(t.c),1); S.st[{pig:'pig',iber:'iberico',ox:'ox'}[h]]++; got(S,w,Q.g,n,{x:t.c.x,z:t.c.z,y:.6}); say(S,{k:'shorn', x:t.c.x, z:t.c.z}); }};
     if (t.m) { const f = Q.mode==='flock'?'g':'m', bird = Q.mode==='flock'||Q.act; return {...t, r:h==='cow'?1.5:1.1, k:bird?'grab':'milk', l:bird?.7:1.8, face:t.m, hold:t.m, ok:() => ready(h,t.m)&&!t.m.free&&P.a.includes(t.m), begin() { t.m[f] = .999; t.m.w = 2.4; }, end() { const n = most(t.m)+(h==='perdiz'?covey(S,t.m,room(w)-most(t.m)):0); t.m[f] = 0; if (h==='goat'||h==='cow') S.st[h]++; S.st[Q.g] += n; got(S,w,Q.g,n,{x:t.m.x,z:t.m.z,y:.5}); }}; }
-    return {x:t.x, z:t.z, k:'smoke', l:1.6, face:BEES[t.i], ok:() => t.y.h>=1, begin() { t.y.h = .999; }, end() { t.y.h = 0; S.st.honey += beeOut(S); got(S,w,'honey',beeOut(S),{...BEES[t.i],y:.9}); }};
+    return {x:t.x, z:t.z, k:'smoke', l:1.6, face:BEES[t.i], ok:() => t.y.h>=1, begin() { t.y.h = .999; }, end() { t.y.h = 0; miel(S,t.i,beeOut(S)); S.st.honey += beeOut(S); got(S,w,'honey',beeOut(S),{...BEES[t.i],y:.9}); }};
   }
   // ¿Tiene ya ese animal en la granja?
   const owns = (S,h) => h==='hen'||(h==='tree' ? S.trees.length>0 : h==='sheep' ? S.pen>0 : h==='bee' ? S.bees.length>0 : S.herd[h].on>0), shut = (S,id) => { const h = DATA.staff[id].h; return DATA.staff[id].f ? !S.fab[DATA.staff[id].f].on : h ? !owns(S,h) : id==='repone' ? !has(S,'tienda') : id==='obrador' ? !S.obrador : id==='comida'&&!S.pen; };
