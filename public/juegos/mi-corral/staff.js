@@ -1,16 +1,18 @@
 // Empleados: cada uno elige tarea, va andando hasta el sitio y la hace a la vista. Usa las mismas cantidades que el jugador.
 // Staff(k) recibe de sim.js lo que necesita y devuelve step(), hire() y teach().
 const Staff = k => {
-  const {night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, owed, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, BEES, sum} = k;
+  const {use, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, owed, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, BEES, sum} = k;
   const hyp = Math.hypot, L = (w,f) => DATA.team[f][w.lvl], load = w => sum(w.pack), room = w => L(w,'cap')*(w.k==='comida'?2:1)-load(w), say = (S,e) => { if (!S.room) S.ev.push(e); };
   // Reserva: de cada cosa dejan siempre un poco en el granero para el jugador y, si hay un encargo, todo lo que pide
   const keep = (S,g) => Math.max(owed(S,g),DATA.keep[S.tool.estante]*(DATA.goods[g].gour ? .5 : 1)), spare = (S,g) => Math.floor(S.barn[g]-keep(S,g)), short = (S,g) => S.barn[g]<keep(S,g)&&!DATA.goods[g].raw;
   const has = (S,id) => S.staff.some(w => w.k===id), top = w => ({x:w.x,z:w.z,y:1.2});
 
   // ---- Caminos: cuadrícula de la finca con las vallas marcadas ----
-  const H = .4, X0 = -14.2, Z0 = -9.2, W = 72, D = 166; let grid = null, key = '';
+  const H = .4, X0 = -14.2, Z0 = -9.2, W = 109, D = 166; let grid = null, key = '';
   const cell = p => Math.max(0,Math.min(W-1,Math.round((p.x-X0)/H)))+W*Math.max(0,Math.min(D-1,Math.round((p.z-Z0)/H))), at = i => ({x:X0+i%W*H, z:Z0+(i/W|0)*H});
   function mark(S) { const n = farmKey(S); if (n===key) return; key = n; grid = new Uint8Array(W*D); const q = walls(S), zmax = S.dehesa?56.8:S.sur?35.2:16; for (let i=0;i<W*D;i++) { const p = at(i); if (p.z>zmax) grid[i] = 1; else for (const w of q) if (p.x>w.x0-.38&&p.x<w.x1+.38&&p.z>w.z0-.38&&p.z<w.z1+.38) { grid[i] = 1; break; } } }
+  // ¿Se llega a pie a todos estos puntos desde el camino central? Para no dejar nada encerrado al colocar
+  function reach(S,pts,back) { key = ''; mark(S); const seen = new Uint8Array(W*D), q = [closest({x:0,z:-4.6})]; seen[q[0]] = 1; for (let n=0;n<q.length;n++) { const c = q[n], x = c%W; for (const o of [1,-1,W,-W]) { const e = c+o; if (e<0||e>=W*D||(o===1&&x===W-1)||(o===-1&&!x)||grid[e]||seen[e]) continue; seen[e] = 1; q.push(e); } } key = ''; const ok = pts.every(p => { for (const a of [0,-H,H]) for (const b of [0,-H,H]) if (seen[cell({x:p.x+a,z:p.z+b})]) return true; return false; }); if (back) use(back); return ok; }
   const free = p => !grid[cell(p)], clear = (a,b) => { const d = hyp(b.x-a.x,b.z-a.z), n = Math.ceil(d/.2); for (let i=1;i<=n;i++) if (!free({x:a.x+(b.x-a.x)*i/n, z:a.z+(b.z-a.z)*i/n})) return false; return true; };
   const closest = p => { const c = cell(p); if (!grid[c]) return c; let b = -1, d = 9; for (let i=0;i<W*D;i++) if (!grid[i]) { const q = at(i), e = hyp(q.x-p.x,q.z-p.z); if (e<d) { d = e; b = i; } } return b; };
   // Devuelve los puntos por los que pasar, ya sin rodeos, o null si no se puede llegar
@@ -25,7 +27,7 @@ const Staff = k => {
   // job: {x,z,r: a qué distancia vale, k: gesto, l: segundos, face: a dónde mira, ok(): sigue haciendo falta, end(): lo que pasa. Si end devuelve true, repite}
   const barnDoor = {x:DOOR.barn.x, z:DOOR.barn.z+.35}, near = (w,o) => hyp(o.x-w.x,o.z-w.z), best = (w,a) => a.reduce((b,o) => !b||near(w,o)<near(w,b) ? o : b, null);
   const give = (S,w,g,to) => { w.pack[g]--; say(S,{k:'fly', g, from:top(w), to}); }, got = (S,w,g,n,from) => { w.pack[g] += n; for (let i=0;i<n;i++) say(S,{k:'fly', g, from, to:top(w)}); };
-  const troughs = S => [{h:'hen', f:() => S.trough, add:() => S.trough++, cap:troughCap(S), x:1.35, z:-2, tx:2.9, tz:-2}].concat(S.pen ? [{h:'sheep', f:() => S.trough2, add:() => S.trough2++, cap:foodCap(S,'sheep'), x:1.7, z:11, tx:3.3, tz:11}] : [], S.sur ? HERDS.filter(h => S.herd[h].on&&!DATA.herd[h].feed).map(h => { const q = DATA.herd[h], s = S.herd[h], l = q.pen.gx===q.pen.x0; return {h, f:() => s.food, add:() => s.food++, cap:foodCap(S,h), x:q.trough.x+(l?-1.55:1.55), z:q.trough.z, tx:q.trough.x, tz:q.trough.z}; }) : []);
+  const troughs = S => [{h:'hen', f:() => S.trough, add:() => S.trough++, cap:troughCap(S), x:POS.trough.x-1.55, z:POS.trough.z+.3, tx:POS.trough.x, tz:POS.trough.z+.3}].concat(S.pen ? [{h:'sheep', f:() => S.trough2, add:() => S.trough2++, cap:foodCap(S,'sheep'), x:POS.trough2.x-1.6, z:POS.trough2.z, tx:POS.trough2.x, tz:POS.trough2.z}] : [], S.sur ? HERDS.filter(h => S.herd[h].on&&!DATA.herd[h].feed).map(h => { const q = DATA.herd[h], s = S.herd[h], l = q.pen.gx===q.pen.x0; return {h, f:() => s.food, add:() => s.food++, cap:foodCap(S,h), x:q.trough.x+(l?-1.55:1.55), z:q.trough.z, tx:q.trough.x, tz:q.trough.z}; }) : []);
   // Guardar en el granero desde la puerta. Cada cosa ocupa como mucho una parte, para que quepa de todo
   const fits = (S,g) => S.barn[g]<barnCap(S), toBarn = (S,w,only) => { const g = KINDS.find(g => w.pack[g]&&fits(S,g)&&(!only||g===only)); return g&&{...barnDoor, k:'put', l:.24, face:{x:barnDoor.x,z:12}, ok:() => w.pack[g]>0&&fits(S,g), end() { give(S,w,g,{x:barnDoor.x,z:13.8,y:.8}); S.barn[g]++; return w.pack[g]>0; }}; };
   // El mostrador. Con alguien en el obrador, parte de la leche y la carne se guarda para él
@@ -69,7 +71,7 @@ const Staff = k => {
     const T = DATA.team.c, paid = 1000+T.slice(0,w.lvl).reduce((a,c) => a+c,0), worth = N.reduce((n,h) => { let v = DATA.staff['a_'+h].c; for (let l=0;l<w.lvl;l++) v += teachCost({k:'a_'+h,lvl:l}); return n+v; },0); if (worth<paid) S.cash += paid-worth; }
   const teachCost = w => { const c = DATA.staff[w.k].c; return DATA.staff[w.k].h ? DATA.team.k[w.lvl]===undefined ? undefined : Math.round(c*DATA.team.k[w.lvl]/10)*10 : DATA.team.c[w.lvl]; };
   // Donde esperan: junto a la entrada de su recinto
-  const rest = (S,w) => { if (w.k==='buey') return {x:-2.6,z:4.6}; const h = DATA.staff[w.k].h; if (!h) return REST[w.k]; if (h==='hen') { const c = coop(S); return {x:c.x0+1.5, z:c.z1-1}; } if (h==='sheep') return {x:PEN.x0+1.2, z:PEN.z1-.9}; if (h==='bee') return {x:BEES[0].x+1, z:BEES[0].z+1.4}; const p = DATA.herd[h].pen; return {x:p.gx+(p.gx===p.x0?1.2:-1.2), z:(p.gz0+p.gz1)/2}; };
+  const rest = (S,w) => { if (w.k==='buey') return {x:DATA.plots[0].x+5,z:DATA.plots[0].z+7}; const h = DATA.staff[w.k].h; if (!h) return REST[w.k]; if (h==='hen') { const c = coop(S); return {x:c.x0+1.5, z:c.z1-1}; } if (h==='sheep') return {x:PEN.x0+1.2, z:PEN.z1-.9}; if (h==='bee') return {x:BEES[0].x+1, z:BEES[0].z+1.4}; const p = DATA.herd[h].pen; return {x:p.gx+(p.gx===p.x0?1.2:-1.2), z:(p.gz0+p.gz1)/2}; };
 
   const PLAN = {
     // Buey al arado: siembra de una pasada las matas vacías más cercanas
@@ -101,14 +103,14 @@ const Staff = k => {
     },
     // Obrador: lleva leche y carne del granero y saca el queso y el chorizo a la tiendita
     obrador(S,w) {
-      if (!S.obrador) return null; const door = {x:DOOR.obrador.x, z:DOOR.obrador.z+.3}, V = DATA.vat, face = {x:door.x,z:28}, raw = Object.keys(V).find(v => w.pack[V[v].a]&&S.ob[v].a<vatMax(S));
-      if (raw) { const v = V[raw]; return {...door, k:'put', l:.26, face, ok:() => w.pack[v.a]>0&&S.ob[raw].a<vatMax(S), end() { give(S,w,v.a,{x:door.x,z:31,y:.8}); S.ob[raw].a++; return true; }}; }
+      if (!S.obrador) return null; const door = {x:DOOR.obrador.x, z:DOOR.obrador.z+.3}, V = DATA.vat, face = {x:door.x,z:door.z-4}, raw = Object.keys(V).find(v => w.pack[V[v].a]&&S.ob[v].a<vatMax(S));
+      if (raw) { const v = V[raw]; return {...door, k:'put', l:.26, face, ok:() => w.pack[v.a]>0&&S.ob[raw].a<vatMax(S), end() { give(S,w,v.a,{x:door.x,z:door.z-1.2,y:.8}); S.ob[raw].a++; return true; }}; }
       const out = Object.keys(V).filter(v => S.ob[v].b&&(wants(S,V[v].b)||fits(S,V[v].b))).sort((a,b) => S.ob[b].b-S.ob[a].b)[0], need = Object.keys(V).find(v => S.ob[v].a<8&&(DATA.goods[V[v].a].raw?S.barn[V[v].a]:spare(S,V[v].a))>=V[v].need);
-      if (out&&room(w)>0&&(near(w,door)<3||!load(w))&&(S.ob[out].b>=3||!need)) { const v = V[out]; return {...door, k:'grab', l:.26, face, ok:() => S.ob[out].b>0&&room(w)>0, end() { S.ob[out].b--; got(S,w,v.b,1,{x:door.x,z:31,y:.8}); return true; }}; }
+      if (out&&room(w)>0&&(near(w,door)<3||!load(w))&&(S.ob[out].b>=3||!need)) { const v = V[out]; return {...door, k:'grab', l:.26, face, ok:() => S.ob[out].b>0&&room(w)>0, end() { S.ob[out].b--; got(S,w,v.b,1,{x:door.x,z:door.z-1.2,y:.8}); return true; }}; }
       const lack = KINDS.find(g => w.pack[g]&&short(S,g)); if (load(w)) return (lack&&toBarn(S,w,lack))||toShop(S,w)||toBarn(S,w); return need ? fetch(S,w,V[need].a,DATA.goods[V[need].a].raw ? 99 : spare(S,V[need].a)) : null;
     },
   };
-  const REST = {campo:{x:-2.4,z:.4}, tienda:{x:5.4,z:-6.7}, comida:{x:-4.4,z:16.6}, obrador:{x:-5.6,z:33}};
+  const REST = {get campo() { return {x:DATA.plots[0].x+5.2,z:DATA.plots[0].z+2.8}; }, tienda:{x:5.4,z:-6.7}, comida:{x:-4.4,z:16.6}, get obrador() { return {x:DOOR.obrador.x+2,z:DOOR.obrador.z+1.1}; }};
 
   function go(S,w,j) { w.job = j; w.path = route(S,w,j); w.fresh = 0; if (!w.path) { w.job = null; w.wait = 2; return; } if (j.hold) j.hold.w = 14; }
   function step(S,dt) {
@@ -129,6 +131,6 @@ const Staff = k => {
   function teach(S,id) { const w = S.staff.find(w => w.k===id), c = w&&teachCost(w); if (!c||S.cash<k.cost(S,c)) return false; S.cash -= k.cost(S,c); w.lvl++; xp(S,30); return true; }
   // Lo que no se guarda: a mitad de tarea se vuelve a empezar
   function wake(w) { w.act = null; w.job = null; w.path = []; w.wait = .3; w.go = 0; w.home = 0; w.pack = {...k.zero(),...w.pack}; return w; }
-  return {step, hire, teach, wake, route, load, split, shut, teachCost};
+  return {reach, step, hire, teach, wake, route, load, split, shut, teachCost};
 };
 if (typeof module!=='undefined') module.exports = Staff;

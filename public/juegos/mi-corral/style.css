@@ -98,6 +98,10 @@ em[id^=pt]{position:absolute;min-width:24px;height:24px;padding:0 6px;border-rad
 textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px;background:#fff;font:600 13px/1.3 monospace;color:inherit;resize:none;word-break:break-all;user-select:text;-webkit-user-select:text}
 @media(min-width:800px){#how{margin:0;top:128px;left:12px;right:auto;width:360px}}@media(max-height:520px){#how{top:68px;left:170px;right:220px}}
 
+/* Colocar algo en la finca */
+#plan{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0002}#plan[hidden]{display:none}
+#plan div{flex:1 0 100%}#plan b{display:block;font-size:19px}#plan small{display:block;font-size:15px;color:#3f7d2c;font-weight:700}#plan.mal small{color:#b3372a}#plan .btn{flex:1;min-height:46px}
+
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #hud{top:calc(10px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr))}
@@ -112,3 +116,4 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
  /* iOS difumina lo que hay junto al reloj, salvo que arriba haya un elemento fijo, ancho y opaco */
  #reloj{display:block;position:fixed;inset:0 0 auto;height:var(--st);background-color:#8fd050;z-index:99}
 }
+#otro{position:absolute;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:#2b1f1499}#otro>div{width:100%;max-width:350px;padding:24px 22px;border-radius:28px;background:var(--card);text-align:center;display:grid;gap:12px}#otro h2{font-size:25px}#otro p{font-size:17px;line-height:1.4}
