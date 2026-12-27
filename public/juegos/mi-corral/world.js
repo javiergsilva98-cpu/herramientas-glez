@@ -23,8 +23,8 @@ const World = (() => {
       return this;
     }
     // y es la base de la pieza
-    box(w,h,d,x,y,z,c,o={}) { return this.add(rboxGeo(w,h,d,o.r??.08,o.s||3), xf(x,y+h/2,z,o.rx,o.ry,o.rz), c, o.dark||0); }
-    ball(r,x,y,z,c,o={}) { const g = Build.sph[o.lod||0] ||= new T.SphereGeometry(1,...[[14,10],[9,7],[20,14]][o.lod||0]); return this.add(g, xf(x,y,z,o.rx,o.ry,o.rz,r*(o.sx||1),r*(o.sy||1),r*(o.sz||1)), c, o.dark||0); }
+    box(w,h,d,x,y,z,c,o={}) { return this.add(rboxGeo(w,h,d,o.r??.08,o.s||(w+h+d-Math.max(w,h,d)<.42 ? 2 : 3)), xf(x,y+h/2,z,o.rx,o.ry,o.rz), c, o.dark||0); }
+    ball(r,x,y,z,c,o={}) { const l = r<=.1&&o.lod!==2 ? 3 : o.lod||0, g = Build.sph[l] ||= new T.SphereGeometry(1,...[[14,10],[9,7],[20,14],[6,4]][l]); return this.add(g, xf(x,y,z,o.rx,o.ry,o.rz,r*(o.sx||1),r*(o.sy||1),r*(o.sz||1)), c, o.dark||0); }
     cyl(r0,r1,h,x,y,z,c,o={}) { return this.add(new T.CylinderGeometry(r1,r0,h,o.n||12), xf(x,y+h/2,z,o.rx,o.ry,o.rz), c, o.dark||0); }
     flat(x,z,w,d,r,y,c) { const s = new T.Shape(), a = w/2, b = d/2; r = Math.min(r,a,b); s.moveTo(-a+r,-b); s.lineTo(a-r,-b); s.quadraticCurveTo(a,-b,a,-b+r); s.lineTo(a,b-r); s.quadraticCurveTo(a,b,a-r,b); s.lineTo(-a+r,b); s.quadraticCurveTo(-a,b,-a,b-r); s.lineTo(-a,-b+r); s.quadraticCurveTo(-a,-b,-a+r,-b); return this.add(new T.ShapeGeometry(s,6), xf(x,y,z,-Math.PI/2), c); }
     disc(x,z,r,y,c,sz=1) { return this.add(new T.CircleGeometry(r,28), xf(x,y,z,-Math.PI/2,0,0,1,sz,1), c); }
@@ -40,10 +40,17 @@ const World = (() => {
     mesh(m=mat,cast=true) { const g = new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(this.p,3)); g.setAttribute('normal',new T.Float32BufferAttribute(this.n,3)); g.setAttribute('color',new T.Float32BufferAttribute(this.c,3)); g.setIndex(this.i); const o = new T.Mesh(g,m); o.castShadow = cast; o.receiveShadow = true; return o; }
   }
   Build.sph = [];
+  // Lo fijo, partido en parcelas: así la gráfica solo dibuja las que se ven
+  Build.prototype.parts = function(cast=true) {
+    const G = new T.Group(), M = new Map(), p = this.p; for (let t=0;t<this.i.length;t+=3) { const [a,b,c] = [this.i[t],this.i[t+1],this.i[t+2]], k = Math.round((p[a*3]+p[b*3]+p[c*3])/30)*1000+Math.round((p[a*3+2]+p[b*3+2]+p[c*3+2])/24); let L = M.get(k); if (!L) M.set(k,L = []); L.push(a,b,c); }
+    for (const L of M.values()) { const b = new Build(), at = new Map(); for (const v of L) { let n = at.get(v); if (n===undefined) { at.set(v,n = at.size); for (const s of ['p','n','c']) b[s].push(this[s][v*3],this[s][v*3+1],this[s][v*3+2]); } b.i.push(n); } G.add(b.mesh(mat,cast)); } return G;
+  };
+  const drop = g => { farm.remove(g); g.children.forEach(o => o.geometry.dispose()); };
   class Many { constructor(b,n,cast=true) { const m = b.mesh(); this.o = new T.InstancedMesh(m.geometry,mat,n); this.o.castShadow = cast; this.o.receiveShadow = true; this.o.frustumCulled = false; this.o.setColorAt(0,col('#fff')); this.n = 0; this.max = n; this.o.count = 0; actors.add(this.o); }
-    put(m,c='#fff') { if (this.n>=this.max) return; this.o.setMatrixAt(this.n,m); this.o.setColorAt(this.n++,col(c)); }
+    put(m,c='#fff') { if (this.n>=this.max) return; const e = m.elements, z = e[14]-view.z; if (z>view.s||z<-view.n||Math.abs(e[12]-view.x)>view.w) return; // fuera de la vista no se dibuja
+      this.o.setMatrixAt(this.n,m); this.o.setColorAt(this.n++,col(c)); }
     at(x,y,z,s=1,c='#fff',ry=0,rx=0,rz=0) { this.put(xf(x,y,z,rx,ry,rz,s),c); }
-    end() { this.o.count = this.n; this.o.visible = this.n>0; if (this.n) { this.o.instanceMatrix.needsUpdate = true; this.o.instanceColor.needsUpdate = true; } this.n = 0; } }
+    end() { this.o.count = this.n; this.o.visible = this.n>0; if (this.n) for (const [a,k] of [[this.o.instanceMatrix,16],[this.o.instanceColor,3]]) { a.clearUpdateRanges(); a.addUpdateRange(0,this.n*k); a.needsUpdate = true; } this.n = 0; } }
   const rnd = (n => () => { n = (n*16807)%2147483647; return n/2147483647; })(4217), pick = a => a[Math.floor(rnd()*a.length)];
 
   // ---- Piezas que se repiten ----
@@ -51,7 +58,7 @@ const World = (() => {
   function parts() {
     const B = () => new Build();
     P.egg = new Many(B().ball(.15,0,.17,0,'#ffffff',{sy:1.25,dark:.12}),420);
-    P.corn = new Many(B().ball(.12,0,.22,0,'#ffcf33',{sy:1.8,dark:.15}).ball(.13,.03,.1,.02,'#6dbb3c',{sy:1.1,sx:.9}).ball(.09,-.07,.12,-.02,'#8bd04c',{sy:1.5}),260);
+    P.corn = new Many(B().ball(.12,0,.22,0,'#ffcf33',{lod:1,sy:1.8,dark:.15}).ball(.13,.03,.1,.02,'#6dbb3c',{lod:3,sy:1.1,sx:.9}).ball(.09,-.07,.12,-.02,'#8bd04c',{sy:1.5}),260);
     P.wool = new Many(B().ball(.17,0,.16,0,'#fff4e8',{lod:1}).ball(.12,.13,.13,.03,'#ffffff',{lod:1}).ball(.12,-.12,.15,-.02,'#ffffff',{lod:1}).ball(.11,.02,.25,.03,'#fff9f0',{lod:1}),260);
     P.milk = new Many(B().cyl(.1,.1,.24,0,0,0,'#ffffff',{n:10}).cyl(.1,.05,.09,0,.24,0,'#ffffff',{n:10}).cyl(.06,.06,.06,0,.32,0,'#3f9bbf',{n:9}).cyl(.104,.104,.09,0,.07,0,'#8fd6ee',{n:10}),200);
     P.gmilk = new Many(B().cyl(.1,.1,.24,0,0,0,'#fffaf0',{n:10}).cyl(.1,.05,.09,0,.24,0,'#fffaf0',{n:10}).cyl(.065,.065,.06,0,.32,0,'#ffc21f',{n:9}).cyl(.104,.104,.09,0,.07,0,'#7bd267',{n:10}),120); P.tail = new Many(B().ball(.13,0,.6,-.42,'#2f6f6a',{sy:1.7,sx:.6,rx:-.5}).ball(.11,0,.78,-.5,'#3f8f5a',{sy:1.5,sx:.5,rx:-.9}).ball(.09,0,.5,-.5,'#e2574c',{sx:.5,rx:-1.2}),1); P.plow = new Many(B().box(.08,.08,1.5,0,.62,-1.3,'#8a5a38',{r:.02}).box(.12,.62,.12,0,.05,-1.95,'#7c8696',{r:.03,rx:.5}).box(.07,.07,.8,-.16,.75,-2.2,'#a56b3f',{r:.02,rx:-.45}).box(.07,.07,.8,.16,.75,-2.2,'#a56b3f',{r:.02,rx:-.45}).box(1,.12,.14,0,1.25,.35,'#a56b3f',{r:.04}),1);
@@ -74,7 +81,7 @@ const World = (() => {
     P.nival = new Many(B().ball(.25,0,.32,0,'#ffffff',{sz:1.25,dark:.12}).ball(.15,0,.58,.2,'#ffffff').ball(.115,0,.53,.26,'#fff8ec',{sy:.9}).ball(.055,0,.57,.37,'#e2392f',{lod:1,sz:1.4}).ball(.05,-.1,.62,.26,'#e2392f',{lod:1}).ball(.05,.1,.62,.26,'#e2392f',{lod:1}).ball(.026,-.12,.63,.29,'#1d1614',{lod:1}).ball(.026,.12,.63,.29,'#1d1614',{lod:1}).box(.07,.2,.3,-.23,.24,.02,'#dfe8f0',{r:.03}).box(.07,.2,.3,.23,.24,.02,'#dfe8f0',{r:.03}).ball(.1,0,.36,-.32,'#ffffff',{lod:1,sz:1.5,sy:.6}),14);
     P.bee = new Many(B().ball(.06,0,0,0,'#ffc21f',{lod:1,sz:1.4}).ball(.055,0,0,.05,'#3a2a22',{lod:1,sz:.5}).ball(.05,-.06,.06,0,'#ffffff',{lod:1,sy:.25}).ball(.05,.06,.06,0,'#ffffff',{lod:1,sy:.25}),40,false);
     P.coin = new Many(B().cyl(.17,.17,.07,0,0,0,'#ffc93c',{n:14}).cyl(.12,.12,.085,0,0,0,'#ffe07a',{n:12}),110);
-    P.plant = new Many((() => { const b = B(); for (const [x,z,h,a] of [[-.27,-.2,1.25,0],[.26,-.08,1.4,1],[-.02,.28,1.15,2]]) { b.cyl(.05,.035,h,x,0,z,'#6fb83a',{n:6}); for (let k=0;k<4;k++) b.ball(.3,x+Math.cos(a+k*1.6)*.17,h*(.3+k*.19),z+Math.sin(a+k*1.6)*.17,k%2?'#7cc944':'#62ad35',{lod:1,sy:.2,sx:1,sz:.36,ry:-(a+k*1.6),rz:.6}); b.ball(.07,x,h+.05,z,'#e6c766',{lod:1,sy:1.8}); } return b; })(),40);
+    P.plant = new Many((() => { const b = B(); for (const [x,z,h,a] of [[-.27,-.2,1.25,0],[.26,-.08,1.4,1],[-.02,.28,1.15,2]]) { b.cyl(.05,.035,h,x,0,z,'#6fb83a',{n:6}); for (let k=0;k<4;k++) b.ball(.3,x+Math.cos(a+k*1.6)*.17,h*(.3+k*.19),z+Math.sin(a+k*1.6)*.17,k%2?'#7cc944':'#62ad35',{lod:3,sy:.2,sx:1,sz:.36,ry:-(a+k*1.6),rz:.6}); b.ball(.07,x,h+.05,z,'#e6c766',{lod:1,sy:1.8}); } return b; })(),40);
     P.cobs = new Many((() => { const b = B(); for (const [x,z,h] of [[-.27,-.2,1.25],[.26,-.08,1.4],[-.02,.28,1.15]]) b.ball(.12,x+.11,h*.62,z+.1,'#ffcf33',{lod:1,sy:1.9,rz:-.3}); return b; })(),40);
     // Personas: blanco donde cada una pone su color
     P.body = new Many(B().box(.56,.62,.4,0,.44,0,'#ffffff',{r:.18,s:5,dark:.12}),36);
@@ -124,7 +131,7 @@ const World = (() => {
     P.zzz = new Many(B().box(.3,.07,.05,0,.26,0,'#ffffff',{r:.02}).box(.3,.07,.05,0,0,0,'#ffffff',{r:.02}).box(.07,.34,.05,0,0,0,'#ffffff',{r:.02,rz:-.75}),8,false);
     P.bit = new Many(B().box(.12,.12,.03,0,0,0,'#ffffff',{r:.01}),90,false);
     P.arrow = new Many(B().cyl(0,.34,.42,0,0,0,'#ffb400',{n:16}).cyl(.13,.13,.36,0,.4,0,'#ffd24a',{n:12}),2,false);
-    const ch = new T.Shape(); ch.moveTo(0,.34); ch.lineTo(.3,-.2); ch.lineTo(0,-.06); ch.lineTo(-.3,-.2); P.point = new Many(B().add(new T.ShapeGeometry(ch),xf(0,0,0,-Math.PI/2),'#ffb400'),2,false);
+    const ch = new T.Shape(); ch.moveTo(0,.34); ch.lineTo(.3,-.2); ch.lineTo(0,-.06); ch.lineTo(-.3,-.2); P.point = new Many(B().add(new T.ShapeGeometry(ch),xf(0,0,0,-Math.PI/2),'#ffb400'),40,false);
     P.ring = new Many(B().add(new T.RingGeometry(.86,1,36),xf(0,0,0,-Math.PI/2),'#ffffff'),20,false);
     P.disc = new Many(B().add(new T.CircleGeometry(1,32),xf(0,0,0,-Math.PI/2),'#ffffff'),20,false);
     P.wing = new Many(B().box(.15,.015,.17,0,0,0,'#ffffff',{r:.006}),8,false);
@@ -159,7 +166,7 @@ const World = (() => {
     for (let i=0;i<9;i++) { const a = i*.7; b.ball(.2+rnd()*.14,-11.8+Math.cos(a)*2.3,.08,8.5+Math.sin(a)*2.1,pick(['#c9c6c0','#b7b4b0']),{lod:1,sy:.7}); }
     // Terreno de las ovejas, aún cerrado
     b.flat(7,12.5,9.2,5.8,.6,.03,'#a5da66'); 
-    farm.add(b.mesh(mat,false)); const d = new Build();
+    farm.add(b.parts(false)); const d = new Build();
     // Cierre exterior
     const F = '#f7efdc'; fence(d,-14.9,-9.8,-6.6,-9.8,F); fence(d,-14.9,-9.8,-14.9,16.7,F); fence(d,14.9,-9.8,14.9,16.7,F); 
     // Árboles
@@ -168,7 +175,7 @@ const World = (() => {
     for (const [x,z,f] of [[-13.4,-5,'#ffd84a'],[13.6,7.8,'#ff7fa5'],[-3,6.6,'#ffd84a'],[-8.6,8.2,'#ff7fa5'],[2.6,8.3,'#ffffff'],[-3,-4]]) bush(d,x,z,1,f);
     for (let i=0;i<60;i++) { const x = (rnd()-.5)*28, z = -5+rnd()*21; if (free(x,z)) flower(d,x,z,pick(['#ff7fa5','#ffffff','#ffd84a','#b48cf2'])); }
     for (let i=0;i<150;i++) { const x = (rnd()-.5)*36, z = -9+rnd()*27; if (free(x,z)) for (let k=0;k<3;k++) d.cyl(.05,0,.2+rnd()*.12,x+(k-1)*.09,0,z,'#76b93c',{n:3,rz:(1-k)*.25}); }
-    farm.add(d.mesh());
+    farm.add(d.parts());
   }
   const free = (x,z) => !(x>-2.6&&x<2&&z<17)&&!(z<-3.6)&&!(x>1.4&&x<13.6&&z>-4&&z<7.4)&&!(x>-14.2&&x<-3&&z>-3.4&&z<5.6)&&!(x>-9.4&&x<0&&z>6&&z<17)&&!(x<-9&&z>5.8&&z<11.4)&&!(x>2&&x<12&&z>9);
 
@@ -177,7 +184,7 @@ const World = (() => {
     b.box(6.2,.3,2.9,x,0,z,'#c9b8a4',{r:.06}); b.box(5.8,2.5,2.5,x,.2,z,'#fff3dd',{r:.12,dark:.12}); b.roof(6.7,3.7,1.7,x,2.55,z,'#e2574c',{wall:'#fff3dd'}); b.box(.6,1.3,.6,x+2,3.2,z-.4,'#d98f6a',{r:.05}); b.box(.75,.16,.75,x+2,4.45,z-.4,'#b9704f',{r:.04});
     b.box(1.25,1.75,.14,x,.2,z+1.24,'#ffffff',{r:.05}); b.box(1,1.6,.16,x,.2,z+1.27,'#3f8fbf',{r:.05}); b.ball(.07,x+.34,.95,z+1.38,'#ffd84a',{lod:1}); b.box(1.7,.16,.8,x,0,z+1.6,'#d8c7b1',{r:.05}); b.box(1.9,.12,1,x,2.05,z+1.6,'#e2574c',{rx:.25,r:.04});
     for (const s of [-1,1]) { windowAt(b,x+s*1.85,1,z+1.27,.85,.8); b.box(1.15,.22,.3,x+s*1.85,.68,z+1.4,'#a56b3f',{r:.05}); for (let i=0;i<4;i++) b.ball(.11,x+s*1.85-.42+i*.28,.98,z+1.44,['#ff7fa5','#ffd84a','#ff7fa5','#ffffff'][i],{lod:1}); }
-    farm.add(b.mesh());
+    farm.add(b.parts());
     // Granero
     const g = new Build(), X = -6.1, Z = 12.3, R = '#d8493f'; g.box(5,2.6,3.2,X,0,Z,R,{r:.06,dark:.18}); g.roof(5.8,3.9,1.9,X,2.5,Z,'#6e7887',{z:1,wall:R,in:.6});
     for (const s of [-1,1]) { g.box(.16,2.6,.1,X+s*2.44,0,Z+1.62,'#ffffff',{r:.03}); windowAt(g,X+s*1.75,1.05,Z+1.62,.6,.6); } g.box(5,.16,.1,X,2.45,Z+1.64,'#ffffff',{r:.03});
@@ -260,7 +267,7 @@ const World = (() => {
   let sails, gCoop, gStall, gPlots, gSouth, southTrees = null, sig = '';
   // Lo que cambia al ampliar
   function rebuild() {
-    const k = [S.coop,S.bees.length,S.pen,S.sur,S.dehesa,S.gourmet,Sim.got(S,'dehesa'),JSON.stringify(S.up),JSON.stringify(S.own),S.obrador,...HERDS.map(h => S.herd[h].on),Sim.KINDS.filter(g => Sim.sells(S,g)).length,S.stall,S.tiles.length,S.tool.comedero,S.tool.abono,S.tool.estante].join(); if (k===sig) return; sig = k; for (const g of [gCoop,gStall,gPlots,gSouth]) if (g) { farm.remove(g); g.geometry.dispose(); }
+    const k = [S.coop,S.bees.length,S.pen,S.sur,S.dehesa,S.gourmet,Sim.got(S,'dehesa'),JSON.stringify(S.up),JSON.stringify(S.own),S.obrador,...HERDS.map(h => S.herd[h].on),Sim.KINDS.filter(g => Sim.sells(S,g)).length,S.stall,S.tiles.length,S.tool.comedero,S.tool.abono,S.tool.estante].join(); if (k===sig) return; sig = k; for (const g of [gCoop,gStall,gPlots,gSouth]) if (g) { drop(g); }
     const c = DATA.coop[S.coop], g = POS.gate, h = POS.henHouse, b = new Build();
     b.flat((c.x0+c.x1)/2,(c.z0+c.z1)/2,c.x1-c.x0,c.z1-c.z0,.3,.035,'#e8d08e'); for (let i=0;i<(c.x1-c.x0)*(c.z1-c.z0)*.6;i++) { const x = c.x0+.5+rnd()*(c.x1-c.x0-1), z = c.z0+.5+rnd()*(c.z1-c.z0-1); b.box(.28,.02,.04,x,.04,z,pick(['#f6e3a3','#d6b566','#fff0b8']),{ry:rnd()*3,r:.005}); }
     fence(b,c.x0,c.z0,c.x1,c.z0); fence(b,c.x0,c.z1,c.x1,c.z1); fence(b,c.x1,c.z0,c.x1,c.z1); fence(b,c.x0,c.z0,c.x0,g.z0); fence(b,c.x0,g.z1,c.x0,c.z1);
@@ -268,15 +275,15 @@ const World = (() => {
     b.box(h.w,.2,h.d,h.x,.35,h.z,'#a56b3f'); for (const s of [-1,1]) for (const t of [-1,1]) b.box(.16,.4,.16,h.x+s*1.1,0,h.z+t*.65,'#8a5a38'); b.box(h.w-.1,1.25,h.d-.1,h.x,.5,h.z,'#ffc64d',{r:.08,dark:.15}); b.roof(h.w+.7,h.d+.8,.95,h.x,1.7,h.z,'#3f9bbf',{wall:'#ffc64d'}); b.box(.6,.72,.1,h.x-.6,.55,h.z+.8,'#5b3a29',{r:.05}); b.box(.55,.07,1.1,h.x-.6,.22,h.z+1.25,'#c98b4b',{rx:.55,r:.02}); windowAt(b,h.x+.55,.85,h.z+.8,.5,.45); for (let i=0;i<S.own.hen.ritmo;i++) b.ball(.11,h.x-1.2+i*.34,1.78,h.z+1.24,'#ff5c7a',{lod:1});
     const tl = [1.6,2.1,2.7,3.1][S.tool.comedero]; b.box(.62,.16,tl,2.9,.2,-2,'#a56b3f',{r:.04}); for (const s of [-1,1]) { b.box(.1,.36,tl,2.9+s*.31,.2,-2,'#c98b4b',{r:.04}); b.box(.62,.36,.1,2.9,.2,-2+s*tl/2,'#c98b4b',{r:.04}); }
     meadow(b); extras(b); for (const [x,z] of LAMPS) post(b,x,z); if (S.pen) { perks(b,'sheep',5.7,PEN.z0,POS.trough2,'#8fd6ee'); plaque(b,'sheep',3.6,PEN.z0+.45); } plaque(b,'hen',c.x0+1.2,c.z0+.45); if (S.bees.length) plaque(b,'bee',-13.4,3.2); for (let i=0;i<Math.min(3,Math.ceil(S.own.hen.ritmo/3));i++) { b.box(.5,.42,.55,h.x-h.w/2-.22,.55,h.z-.35+i*.7,'#e2574c',{r:.05}); b.box(.56,.08,.62,h.x-h.w/2-.22,.97,h.z-.35+i*.7,'#fff6e6',{r:.03}); } const n = POS.basket; b.cyl(.38,.52,.36,n.x,0,n.z,'#d9a04f',{n:14,dark:.25}); b.cyl(.48,.48,.05,n.x,.31,n.z,'#f6e3a3',{n:14});
-    gCoop = b.mesh(); farm.add(gCoop); const so = new Build(); south(so); gSouth = so.mesh(); farm.add(gSouth);
+    gCoop = b.parts(); farm.add(gCoop); const so = new Build(); south(so); gSouth = so.parts(); farm.add(gSouth);
     // Tiendita: el mostrador queda delante y los clientes detrás, de cara
     const s = new Build(), k0 = POS.counter, w = k0.x1-k0.x0, x = (k0.x0+k0.x1)/2, up = S.stall; s.box(w,.8,.7,x,0,k0.z,'#d99a55',{r:.06,dark:.2}); for (let i=0;i<8;i++) s.box(w/8-.06,.6,.06,k0.x0+w/8*(i+.5),.1,k0.z+.36,i%2?'#fff6e6':['#58b947','#3f9bbf','#e2574c','#8a5fc9','#d99a1c'][up],{r:.03}); s.box(w+.2,.12,.95,x,.78,k0.z,'#fff6e6',{r:.05}); for (const g of Sim.KINDS.filter(g => Sim.sells(S,g)&&!DATA.goods[g].gour).slice(1)) { const h = shelf(S,g); s.box(.06,.16,.85,h.x-h.w/2,.88,k0.z,'#d99a55',{r:.02}); }
     for (const t of [-1,1]) { s.box(.2,3,.2,x+t*(w/2+.2),0,-10.1,'#fffaf0',{r:.05}); } s.box(w+1.1,.95,.2,x,2.55,-10.1,['#58b947','#3f9bbf','#e2574c','#8a5fc9','#d99a1c'][up],{r:.14}); s.box(w+.75,.66,.22,x,2.7,-10.08,'#fff6e6',{r:.1});
     // letrero: un huevo y mazorcas, sin texto
     for (const [i,dx] of [-2.2,-1.1,0,1.1,2.2].entries()) i%2 ? (s.ball(.12,x+dx,3.03,-9.92,'#ffcf33',{sy:1.7,sz:.6}), s.ball(.11,x+dx,2.88,-9.9,'#6dbb3c',{sz:.6})) : s.ball(.2,x+dx,3.03,-9.92,i===2?'#ffc93c':'#ffffff',{sy:1.25,sz:.5});
     const um = (ux,c1) => { s.cyl(.05,.05,2,ux,0,-7.7,'#fffaf0',{n:8}); s.cyl(1,0,.55,ux,1.95,-7.7,c1,{n:10}); }; if (up) um(k0.x1+.45,'#ffc93c'); if (up>1) um(k0.x0-.45,'#ff7fa5'); if (up>2) for (let i=0;i<12;i++) s.ball(.09,k0.x0+.2+i*(w-.4)/11,2.45-Math.sin(i/11*Math.PI*3%Math.PI)*.18,-9.95,['#ffe9a3','#ff9ec0','#8fd6ee'][i%3],{lod:1}); if (up>3) for (const t of [-1,1]) { s.cyl(.04,.04,1.1,x+t*(w/2),3.4,-10.1,'#fffaf0',{n:6}); s.box(.7,.42,.04,x+t*(w/2)+.36,4.05,-10.1,'#ffd24a',{r:.02}); }
-    s.cyl(.55,.55,.1,POS.coins.x,.55,POS.coins.z-.55,'#c98b4b',{n:16}); s.cyl(.12,.2,.55,POS.coins.x,0,POS.coins.z-.55,'#8a5a38',{n:8}); gourmet(s); gStall = s.mesh(); farm.add(gStall);
-    const p = new Build(); DATA.plots.forEach((o,i) => { const cx = o.x+TILE*1.5, cz = o.z+TILE; if (i*12<S.tiles.length) { p.flat(cx,cz,TILE*4+.5,TILE*3+.5,.4,.03,['#8f5a36','#7a4728','#64371d','#583019','#4c2915','#402211'][S.tool.abono]); for (let r=0;r<3;r++) p.box(TILE*4+.1,.16,.72,cx,-.02,o.z+r*TILE,['#a86c42','#8f5631','#784423','#6b3c1f','#5e341b','#512c17'][S.tool.abono],{r:.08}); if (S.tool.abono) for (let r=0;r<10;r++) p.ball(.06,cx-2.2+r*.49,.15,o.z+(r%3)*TILE+.28,'#e3c98a',{lod:1,sy:.6}); } else if (Math.abs(cx)<14) { p.flat(cx,cz,TILE*4+.3,TILE*3+.3,.4,.028,'#a4d765'); for (const s of [-1,1]) for (const t of [-1,1]) p.box(.12,.5,.12,cx+s*2.4,0,cz+t*1.8,'#c98b4b',{r:.03}); } }); S.bees.forEach((_,i) => { const o = BEES[i], c = ['#ffd75e','#8fd6ee','#ffb3c8','#b9e58a'][i]; for (const s of [-1,1]) p.box(.1,.3,.5,o.x+s*.28,0,o.z,'#8a5a38',{r:.02}); p.box(.82,.42,.66,o.x,.28,o.z,c,{r:.05,dark:.15}); p.box(.78,.34,.62,o.x,.7,o.z,'#fff6e6',{r:.05}); const m = S.own.bee.mas; for (let j=0;j<m;j++) p.box(.8,.16,.64,o.x,1.04+j*.17,o.z,j%2?'#fff6e6':c,{r:.04}); p.box(.96,.1,.8,o.x,1.03+m*.17,o.z,'#8f98a8',{r:.04}); for (let j=0;j<S.own.bee.ritmo;j++) flower(p,o.x-.7+(j%4)*.45,o.z-.55-(j>>2)*.25,['#ffd84a','#ff7fa5','#b48cf2'][j%3]); p.box(.4,.07,.05,o.x,.36,o.z+.34,'#3a2a22',{r:.02}); p.box(.5,.04,.16,o.x,.3,o.z+.4,'#8a5a38',{r:.01}); for (let j=0;j<3;j++) flower(p,o.x-.6+j*.6,o.z+.75+(j%2)*.12,['#b48cf2','#ff7fa5','#ffffff'][j]); }); gPlots = p.mesh(); farm.add(gPlots);
+    s.cyl(.55,.55,.1,POS.coins.x,.55,POS.coins.z-.55,'#c98b4b',{n:16}); s.cyl(.12,.2,.55,POS.coins.x,0,POS.coins.z-.55,'#8a5a38',{n:8}); gourmet(s); gStall = s.parts(); farm.add(gStall);
+    const p = new Build(); DATA.plots.forEach((o,i) => { const cx = o.x+TILE*1.5, cz = o.z+TILE; if (i*12<S.tiles.length) { p.flat(cx,cz,TILE*4+.5,TILE*3+.5,.4,.03,['#8f5a36','#7a4728','#64371d','#583019','#4c2915','#402211'][S.tool.abono]); for (let r=0;r<3;r++) p.box(TILE*4+.1,.16,.72,cx,-.02,o.z+r*TILE,['#a86c42','#8f5631','#784423','#6b3c1f','#5e341b','#512c17'][S.tool.abono],{r:.08}); if (S.tool.abono) for (let r=0;r<10;r++) p.ball(.06,cx-2.2+r*.49,.15,o.z+(r%3)*TILE+.28,'#e3c98a',{lod:1,sy:.6}); } else if (Math.abs(cx)<14) { p.flat(cx,cz,TILE*4+.3,TILE*3+.3,.4,.028,'#a4d765'); for (const s of [-1,1]) for (const t of [-1,1]) p.box(.12,.5,.12,cx+s*2.4,0,cz+t*1.8,'#c98b4b',{r:.03}); } }); S.bees.forEach((_,i) => { const o = BEES[i], c = ['#ffd75e','#8fd6ee','#ffb3c8','#b9e58a'][i]; for (const s of [-1,1]) p.box(.1,.3,.5,o.x+s*.28,0,o.z,'#8a5a38',{r:.02}); p.box(.82,.42,.66,o.x,.28,o.z,c,{r:.05,dark:.15}); p.box(.78,.34,.62,o.x,.7,o.z,'#fff6e6',{r:.05}); const m = S.own.bee.mas; for (let j=0;j<m;j++) p.box(.8,.16,.64,o.x,1.04+j*.17,o.z,j%2?'#fff6e6':c,{r:.04}); p.box(.96,.1,.8,o.x,1.03+m*.17,o.z,'#8f98a8',{r:.04}); for (let j=0;j<S.own.bee.ritmo;j++) flower(p,o.x-.7+(j%4)*.45,o.z-.55-(j>>2)*.25,['#ffd84a','#ff7fa5','#b48cf2'][j%3]); p.box(.4,.07,.05,o.x,.36,o.z+.34,'#3a2a22',{r:.02}); p.box(.5,.04,.16,o.x,.3,o.z+.4,'#8a5a38',{r:.01}); for (let j=0;j<3;j++) flower(p,o.x-.6+j*.6,o.z+.75+(j%2)*.12,['#b48cf2','#ff7fa5','#ffffff'][j]); }); gPlots = p.parts(); farm.add(gPlots);
   }
 
   // ---- Interiores ----
@@ -393,7 +400,7 @@ const World = (() => {
       else for (const o of S.herd[h].a) { const mv = o.free ? !!o.go : o.w<=0&&o.tx!==null, ph = time*(h==='cow'?7:11)+o.pet, zz = !mv&&Sim.night(S), eat = !mv&&!zz&&(o.at||Math.sin(time*.8+o.pet*3)>.1), s = G.s*(raise?(h==='ox'?.45+o.g*.55:.5+o.g*.62):.5+o.g*.5), c = h==='goat'&&!o.r?['#ffffff','#d9c3ad'][o.k]:RAZA[h][o.r||0], sw = mv?Math.sin(ph)*.5:0, full = o.m>=1&&!raise;
       base.compose(_p.set(o.x,zz?-G.ly*s*.62:mv?Math.abs(Math.sin(ph))*.05:full?Math.abs(Math.sin(time*3+o.pet))*.05:0,o.z),_q.setFromEuler(_e.set(0,o.a,mv?Math.sin(ph)*.05:0,'YXZ')),_s.setScalar(s)); shine(o); if (zz) snore(o.x,G.hy*s+.3,o.z); part(G.b,c); part(G.h,c,0,zz?G.hy*.86:eat?G.hy*.55:G.hy,G.hz,eat?.6+Math.sin(time*6)*.08:0); if (o.old) part(P.bow,'#fff',0,G.hy+.33,G.hz); for (const [x,z,k] of LEGS) part(G.l,c,x*G.lx,G.ly,z*G.lz,sw*k);
       if (full||(raise&&o.g>=1&&!o.old)) P[full?'milk':DATA.herd[h].g].at(o.x,(h==='cow'?2.3:h==='ox'?2.8:1.75)+Math.sin(time*3+o.pet)*.07,o.z,1.1,'#fff',time*1.5); }
-      const q = DATA.herd[h].trough; for (let i=0;i<Math.ceil(S.herd[h].food);i++) P[DATA.herd[h].feed||'corn'].at(q.x-.12+(i%2)*.24,.3+Math.floor(i/16)*.12,q.z-.85+((i%16)>>1)*.24,.75,'#fff',i,1.4); }
+      const q = DATA.herd[h].trough; for (let i=0;i<Math.min(24,Math.ceil(S.herd[h].food));i++) P[DATA.herd[h].feed||'corn'].at(q.x-.12+(i%2)*.24,.3+Math.floor(i/16)*.12,q.z-.85+((i%16)>>1)*.24,.75,'#fff',i,1.4); }
   }
   // Perro: cada raza se monta una vez, en cinco mallas (cuerpo, cabeza, dos pares de patas y cola)
   const BREED = [
@@ -425,7 +432,7 @@ const World = (() => {
   function butterflies() { for (let i=0;i<4;i++) { const t = time*(.35+i*.05)+i*2.3, cx = Math.round((view.x+(i%2?4:-4))/6)*6, cz = Math.round((view.z+(i>1?4:-3))/6)*6, x = cx+Math.sin(t)*2.2+Math.sin(t*2.7)*.6, z = cz+Math.cos(t*1.3)*2, y = .9+Math.sin(t*3.1)*.35, a = t*1.5, f = Math.abs(Math.sin(time*11+i))*1.2; for (const s of [-1,1]) P.wing.at(x+Math.cos(a)*s*.1*Math.cos(f),y+Math.sin(f)*.1,z-Math.sin(a)*s*.1*Math.cos(f),1.35,FLY[i],a,0,s*f); } }
   const GOLD = '#ffc21f', hole = {x:0,y:0,z:0};
   function pile(g,n,x,y,z,cols,rows,dx,dz,dy=.2,max=40) { n = Math.min(n,max); for (let i=0;i<n;i++) { const l = Math.floor(i/(cols*rows)), k = i%(cols*rows); P[g].at(x+(k%cols-(cols-1)/2)*dx,y+l*dy,z+(Math.floor(k/cols)-(rows-1)/2)*dz,.9); } }
-  function draw(dt,aim,creator) {
+  function draw(dt,aim,creator,path) {
     time += dt; if (creator?.spin) S.p.a = Math.sin(time*.7)*.5; const p = S.p, room = S.room, sc = room ? rooms[room] : farm; if (actors.parent!==sc) sc.add(actors);
     fx.go += ((S.moving>.05?1:0)-fx.go)*Math.min(1,dt*12); fx.ph += dt*(11+S.moving*3)*Math.max(.2,S.moving);
     const L = heroLook(S.look); L.pack = !creator; L.bare = !!creator; L.pose = pose(S.act); L.sleep = S.act&&S.act.k==='sleep'; if (S.act&&S.act.lock) { fx.tk = (fx.tk||0)-dt; if (fx.tk<=0) { fx.tk = .55; if (L.sleep) fx.pop.push({k:'zzz',x:-2.5,y:1.5,z:-2.6,vx:.3,vy:.8,vz:0,t:0,l:1.5}); else if (S.act.k==='cook') fx.fly.push({g:'egg',a:{x:2.1,y:1.6,z:-2.3},to:{x:2.5,z:-2.4,y:1.6},t:0,l:.5}); else dust(S.p.x+Math.sin(S.act.a)*.9,S.p.z+Math.cos(S.act.a)*.9,5); } } L.cheer = fx.cheer>0; fx.cheer = Math.max(0,(fx.cheer||0)-dt); person(p.x,p.z,p.a,fx.ph,fx.go,L);
@@ -436,7 +443,7 @@ const World = (() => {
       dark = sky(); rebuild(); staff(); bees(); acorns(); hens(dt); cock(); flock(); herd(); for (const f of S.folk) person(f.x,f.z,f.a+(f.s==='wait'?Math.sin(time*.8+f.look)*.22:0),time*11+f.look,f.s==='wait'?0:1,{...guest(f.look),pose:f.s==='wait'&&f.w>8 ? {tw:Math.sin(time*2.2+f.look)*.12, y:Math.abs(Math.sin(time*6+f.look))*.05, r:[-1.9+Math.sin(time*9)*.25,.25], l:[-.2,-.15]} : f.s==='out'&&f.mood<0 ? {lean:.22, r:[.1,.08], l:[.1,-.08]} : null,cheer:f.mood>0&&f.z>-10.5,hold:f.got>0&&f.s!=='wait'&&f.z<=-10.5});
       const fat = 1+.07*S.tool.abono; S.tiles.forEach((g,i) => { if (g<0) return; const t = Sim.tileAt(i), near = Math.max(0,1-Math.hypot(t.x-p.x,t.z-p.z)/1.1), s = .12+.88*g; const w = Math.sin(time*1.6+t.x+t.z*.7)*.04, a = Math.atan2(t.x-p.x,t.z-p.z); P.plant.put(xf(t.x,.1,t.z,w+Math.cos(a)*near*.5,(i*1.7)%6,-Math.sin(a)*near*.5,Math.min(1,.4+s*.7)*fat,s*fat,Math.min(1,.4+s*.7)*fat)); if (g>=1) P.cobs.put(_m); });
       for (const e of S.eggs) { const k = Math.min(1,(S.t-e.t)*4), b = e.gold ? 1.3+Math.sin(time*5)*.08 : 1; P.egg.at(e.x,e.gold?.05+Math.abs(Math.sin(time*3))*.12:0,e.z,k*b,e.gold?GOLD:'#fff',0,0,.12); }
-      pile('egg',S.basket,POS.basket.x,.34,POS.basket.z,4,3,.21,.22,.18,30); const tl = [1.5,2,2.6,3][S.tool.comedero], tc = Math.ceil(S.trough); for (let i=0;i<Math.min(tc,60);i++) P.corn.at(2.78+(i%2)*.24,.3+Math.floor(i/16)*.12,-2-tl/2+.16+((i%16)/2|0)*(tl-.3)/7,.75,'#fff',i,1.4);
+      pile('egg',S.basket,POS.basket.x,.34,POS.basket.z,4,3,.21,.22,.18,30); const tl = [1.5,2,2.6,3][S.tool.comedero], tc = Math.ceil(S.trough); for (let i=0;i<Math.min(tc,24);i++) P.corn.at(2.78+(i%2)*.24,.3+Math.floor(i/16)*.12,-2-tl/2+.16+((i%16)/2|0)*(tl-.3)/7,.75,'#fff',i,1.4);
       for (const g of Sim.KINDS) if (S.shop[g]&&Sim.sells(S,g)) { const h = shelf(S,g), wo = g==='wool'||['jamon','buey','pavo','iberico'].includes(g), st = wo?.42:.35, c = Math.max(2,Math.floor((h.w-.15)/st)); pile(g,Math.min(S.shop[g],c*(wo?4:g==='milk'?6:12)),h.x,.9,POS.counter.z,c,wo?2:3,Math.min(st,(h.w-.1)/c),wo?.4:.26,g==='milk'?.34:wo?.3:g==='egg'||g==='corn'?.2:.15,44); }
       const nc = Math.min(40,Math.ceil(S.coins/3)); for (let i=0;i<nc;i++) { const a = i%7; P.coin.at(POS.coins.x+(a?Math.cos(a)*.32:0),.65+Math.floor(i/7)*.075,POS.coins.z-.55+(a?Math.sin(a)*.32:0),1); }
       S.orders.forEach((o,i) => { if (!o) return; const c = POS.crates[i]; let n = 0; for (const g in o.have) for (let j=0;j<Math.min(o.have[g],12);j++,n++) P[g].at(c.x-.42+(n%4)*.28,.2+Math.floor(n/12)*.18,c.z-1.2+(Math.floor(n/4)%3)*.26,.9); });
@@ -448,17 +455,17 @@ const World = (() => {
       if (room==='obrador') { const A = S.ob.quesera, B = S.ob.embutidora; pile('milk',A.a,-2.7,1.06,-2.55,4,3,.28,.28,.34,24); pile('cheese',A.b,-1.15,.96,-2.62,3,2,.38,.38,.15,30); pile('meat',B.a,1.55,1.72,-2.65,2,2,.2,.2,.12,12); for (let i=0;i<Math.min(8,S.ob.secadero.a);i++) P.iberico.at(4.4+(i%4)*.36,1.62-Math.floor(i/4)*.5,-2.6,.95,'#fff',0,0,1.57); pile('jamon',S.ob.secadero.b,4.95,.52,-2.6,2,2,.7,.35,.2,12); pile('chorizo',B.b,3.2,.96,-2.62,2,4,.5,.18,.14,30); for (const [v,x] of [[A,-2.7],[B,1.55],[S.ob.secadero,4.95]]) if (v.t>0&&Math.random()<dt*5) fx.pop.push({k:'puff',x:x+(Math.random()-.5)*.5,y:1.7,z:-2.5,vx:0,vy:2.2,vz:0,t:0,l:.8}); }
       for (const k in ROOMS[room].st) { const o = ROOMS[room].st[k]; P.ring.at(o.x,.03,o.z,.62,'#ffffff'); }
     }
-    dog(creator?null:S.dog);
-    if (aim) { const d = Math.hypot(aim.x-p.x,aim.z-p.z), y = 1.5+Math.abs(Math.sin(time*4))*.35; P.arrow.at(aim.x,y,aim.z,1,'#fff',time*2); if (d>3.2) { const a = Math.atan2(aim.x-p.x,aim.z-p.z); P.point.put(xf(p.x+Math.sin(a)*1.15,.11,p.z+Math.cos(a)*1.15,0,a+Math.PI,0,1+Math.sin(time*6)*.08)); } }
+    dog(creator?null:S.dog); if (focus&&((focus.t -= dt)<=0||S.moving>.05&&focus.t<1.4)) focus = null;
+    if (aim) { const d = Math.hypot(aim.x-p.x,aim.z-p.z), y = 1.5+Math.abs(Math.sin(time*4))*.35; P.arrow.at(aim.x,y,aim.z,1,'#fff',time*2); if (path) trail(p,path); else if (d>3.2) { const a = Math.atan2(aim.x-p.x,aim.z-p.z); P.point.put(xf(p.x+Math.sin(a)*1.15,.11,p.z+Math.cos(a)*1.15,0,a+Math.PI,0,1+Math.sin(time*6)*.08)); } }
     for (const f of fx.fly) { f.t += dt; if (f.t<0) continue; const k = Math.min(1,f.t/f.l), b = spot(f.to); P[f.g].at(f.a.x+(b.x-f.a.x)*k,f.a.y+(b.y-f.a.y)*k+Math.sin(k*Math.PI)*1.1,f.a.z+(b.z-f.a.z)*k,1,'#fff',k*5); } fx.fly = fx.fly.filter(f => f.t<f.l);
     for (const o of fx.pop) { o.t += dt; const k = o.t/o.l; if (o.k!=='heart'&&o.k!=='zzz') { o.vy -= dt*(o.k==='bit'?11:1); o.x += o.vx*dt; o.z += o.vz*dt; if (o.k==='puff') { o.vx *= .92; o.vz *= .92; } } o.y = Math.max(.05,o.y+o.vy*dt); if (o.k==='bit') P.bit.at(o.x,o.y,o.z,(o.s||1)*1.2*(1-k*k),o.c,o.r+o.t*5,o.t*8); else if (o.k==='puff') P.puff.at(o.x,o.y,o.z,1.4*(o.s||1)*(1-k)); else if (o.k==='zzz') P.zzz.at(o.x+Math.sin(o.t*4)*.1,o.y,o.z,(.5+k)*(k>.75?(1-k)*4:1),'#fff',0,-.5); else P.heart.at(o.x,o.y,o.z,.8*Math.min(1,k*6)*(k>.7?(1-k)/.3:1),'#fff',0,-.5); } fx.pop = fx.pop.filter(o => o.t<o.l);
     for (const k in P) P[k].end(); if (sails) sails.rotation.z = -time*.5;
     // Cámara
-    const por = W<H, wide = creator ? 3.5 : room ? 7.6 : 9, high = creator ? 4.6 : room ? 8.5 : 11.5, tan = Math.tan(cam.fov*Math.PI/360), dist = Math.max(wide/2/(tan*W/H), por ? 0 : high/2/tan), k = view.snap ? 1 : 1-Math.exp(-dt*(creator?4:7));
-    let tx = p.x+(S.moving>.05&&!room?Math.sin(p.a)*.7:0), tz = p.z+(S.moving>.05&&!room?Math.cos(p.a)*.7:0); if (room) { const r = ROOMS[room]; const hw = W/H*dist*tan; tx = hw>r.x+.4 ? 0 : Math.max(hw-r.x-.5,Math.min(r.x+.5-hw,tx)); tz = -.5+p.z*.3; } if (creator) { tx = p.x; tz = p.z+(por?3.1:0); }
-    view.x += (tx-view.x)*k; view.z += (tz-view.z)*k; view.d += (dist-view.d)*k; view.p += ((creator?.3:room?.86:.76)-view.p)*k; view.snap = 0; cam.position.set(view.x,(creator?.9:.6)+Math.sin(view.p)*view.d,view.z+Math.cos(view.p)*view.d); cam.lookAt(view.x,creator?.9:.6,view.z); cam.near = Math.max(.5,view.d-26); cam.far = view.d+45; cam.updateProjectionMatrix();
+    const por = W<H, wide = creator ? 3.5 : room ? 7.6 : 9, high = creator ? 4.6 : room ? 8.5 : 11.5, tan = Math.tan(cam.fov*Math.PI/360), dist = Math.max(wide/2/(tan*W/H), por ? 0 : high/2/tan), k = view.snap ? 1 : 1-Math.exp(-dt*(creator||focus?4:7));
+    let tx = p.x+(S.moving>.05&&!room?Math.sin(p.a)*.7:0), tz = p.z+(S.moving>.05&&!room?Math.cos(p.a)*.7:0); if (room) { const r = ROOMS[room]; const hw = W/H*dist*tan; tx = hw>r.x+.4 ? 0 : Math.max(hw-r.x-.5,Math.min(r.x+.5-hw,tx)); tz = -.5+p.z*.3; } if (creator) { tx = p.x; tz = p.z+(por?3.1:0); } if (focus&&!room) { tx = focus.x; tz = focus.z+.6; }
+    view.x += (tx-view.x)*k; view.z += (tz-view.z)*k; view.d += (dist-view.d)*k; view.p += ((creator?.3:room?.86:.76)-view.p)*k; view.snap = 0; view.w = Math.max(6,tan*W/H*view.d*1.4+2.5); { const y = Math.sin(view.p)*view.d, c = Math.cos(view.p)*view.d, h = cam.fov*Math.PI/360; view.s = c-y/Math.tan(Math.min(1.5,view.p+h))+2.2; view.n = Math.min(45,y/Math.tan(Math.max(.12,view.p-h))-c+2.5); } cam.position.set(view.x,(creator?.9:.6)+Math.sin(view.p)*view.d,view.z+Math.cos(view.p)*view.d); cam.lookAt(view.x,creator?.9:.6,view.z); cam.near = Math.max(.5,view.d-26); cam.far = view.d+45; cam.updateProjectionMatrix();
     if (!room) { const g = .5, sx = Math.round(view.x/g)*g, sz = Math.round((view.z-1)/g)*g; sun.position.set(sx+9,24,sz+9); sun.target.position.set(sx,0,sz); sun.target.updateMatrixWorld(); }
-    ren.render(sc,cam);
+    ren.shadowMap.autoUpdate = !half; if (half) ren.shadowMap.needsUpdate = ++tick%2===0||sc!==farm; ren.render(sc,cam);
   }
   // ---- Día y noche ----
   let hemi, pools, panes, fire; const LAMPS = [[1.75,5.3],[-9.2,-3.6],[-3.4,16.2],[9.4,-4.7]], LAMPS2 = [[1.75,17.4],[-3.1,26],[1.8,34.6]], LAMPS3 = [[-3,46.8],[1.8,44.7],[-3,55.4]];
@@ -479,15 +486,18 @@ const World = (() => {
     for (let i=0;i<12;i++) { const t = time*(.25+i*.02)+i*1.9, cx = Math.round((view.x+(i%4-1.5)*3.4)/3)*3, cz = Math.round((view.z+(Math.floor(i/4)-1)*5)/3)*3; fire.setMatrixAt(i,xf(cx+Math.sin(t)*1.6,.7+Math.sin(t*2.3)*.4,cz+Math.cos(t*1.2)*1.6,0,0,0,k*Math.max(0,Math.sin(time*1.4+i*2.1))*1.2+.001)); } fire.instanceMatrix.needsUpdate = true; return k;
   }
   const post = (d,x,z) => { d.cyl(.09,.06,1.7,x,0,z,'#5a5f6e',{n:8}); d.box(.34,.08,.34,x,1.66,z,'#4a4f5c',{r:.03}); d.box(.26,.28,.26,x,1.72,z,'#fff3c9',{r:.04}); d.cyl(.28,.04,.2,x,2,z,'#4a4f5c',{n:8}); };
-  let dark = 0; const view = {x:0,z:0,d:30,p:.76,snap:1};
+  // Guía: la cámara enseña el sitio un momento y las flechas del suelo marcan el camino hasta él
+  let focus = null; function trail(p,path) { let x = p.x, z = p.z, left = 1.1-(time*1.6%1.1)+.5, n = 0; for (const q of path) { let d = Math.hypot(q.x-x,q.z-z); const a = Math.atan2(q.x-x,q.z-z); while (d>left&&n<36) { x += Math.sin(a)*left; z += Math.cos(a)*left; d -= left; left = 1.1; n++; P.point.put(xf(x,.11,z,0,a+Math.PI,0,.75)); } left -= d; x = q.x; z = q.z; } }
+  let dark = 0; const view = {x:0,z:0,d:30,p:.76,snap:1,w:11,s:11,n:18};
   function init(canvas) {
     cv = canvas; ren = new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; mat = new T.MeshLambertMaterial({vertexColors:true}); cam = new T.PerspectiveCamera(28,1,1,90); farm = new T.Scene(); farm.background = new T.Color('#8fd050'); actors = new T.Group();
-    hemi = new T.HemisphereLight('#f4fbff','#a6b27a',1.75); farm.add(hemi); lights(); sun = new T.DirectionalLight('#fff1d2',2.35); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera,{left:-15,right:15,top:19,bottom:-17,near:1,far:60}); sun.shadow.normalBias = .04; sun.shadow.bias = -.0005; farm.add(sun,sun.target);
+    hemi = new T.HemisphereLight('#f4fbff','#a6b27a',1.75); farm.add(hemi); lights(); sun = new T.DirectionalLight('#fff1d2',2.35); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera,{left:-13,right:13,top:19,bottom:-15,near:1,far:60}); sun.shadow.normalBias = .04; sun.shadow.bias = -.0005; farm.add(sun,sun.target);
     parts(); ground(); house(); interiors();
   }
   function resize(w,h) { W = w; H = h; ren.setPixelRatio(Math.min(devicePixelRatio||1,dpr)); ren.setSize(w,h,false); cam.aspect = w/h; view.snap = 1; }
   // Si el móvil no llega, baja primero la nitidez y después las sombras
-  function lighter() { if (dpr>1.5) dpr = 1.5; else if (dpr>1.1) dpr = 1.1; else if (ren.shadowMap.enabled) { ren.shadowMap.enabled = false; farm.traverse(o => { if (o.isLight) o.castShadow = false; }); for (const k in rooms) rooms[k].traverse(o => { if (o.isLight) o.castShadow = false; }); mat.needsUpdate = true; } else return false; resize(W,H); return true; }
+  let half = 0, tick = 0; // con half, las sombras se rehacen una imagen sí y otra no
+  function lighter() { if (dpr>1.5) dpr = 1.5; else if (dpr>1.1) dpr = 1.1; else if (!half) half = 1; else if (ren.shadowMap.enabled) { ren.shadowMap.enabled = false; farm.traverse(o => { if (o.isLight) o.castShadow = false; }); for (const k in rooms) rooms[k].traverse(o => { if (o.isLight) o.castShadow = false; }); mat.needsUpdate = true; } else return false; resize(W,H); return true; }
   const toScreen = (x,y,z) => { _v.set(x,y,z).project(cam); return {x:(_v.x+1)/2*W, y:(1-_v.y)/2*H, ok:Math.abs(_v.x)<1.15&&Math.abs(_v.y)<1.1}; };
-  return {dogReset:() => { dogK = -1; }, init, resize, draw, event, toScreen, lighter, burst, cheer:() => { fx.cheer = 1.1; }, snap:() => { view.snap = 1; fx.fly = []; fx.pop = []; }, use:s => { S = s; sig = ''; }, SKIN, HAIR, SHIRT, info:() => ren.info.render};
+  return {look:o => { focus = {x:o.x,z:o.z,t:2.1}; }, dogReset:() => { dogK = -1; }, init, resize, draw, event, toScreen, lighter, burst, cheer:() => { fx.cheer = 1.1; }, snap:() => { view.snap = 1; fx.fly = []; fx.pop = []; }, use:s => { S = s; sig = ''; }, SKIN, HAIR, SHIRT, info:() => ren.info.render};
 })();
