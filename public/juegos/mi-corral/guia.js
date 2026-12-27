@@ -14,6 +14,7 @@ const Guia = (() => {
     const t = Sim.target(S), btn = BTN[g.id], eur = n => Math.ceil(n).toLocaleString('es-ES')+' €';
     if (g.tab) return g.id==='precio' ? 'Elige Barato o Caro y mira cómo cambian los clientes.' : 'Pulsa +1 en la habilidad que más te guste.';
     if (S.room&&g.room!==S.room&&t&&!same(t,ROOMS.house.st.cama)) return 'Sal por la puerta y sigue la flecha.'; if (t===ROOMS.house.st.cama&&g.st!=='nap'||t===DOOR.house&&!g.room) return 'De noche no vienen clientes. Duerme en la cama de tu casa para pasar a la mañana.';
+    { const w = S.room==='barn'&&Sim.wanted(S); if (w) return `Párate en el círculo amarillo y coge ${DATA.goods[w].n.toLowerCase()}.`; }
     if (g.room&&S.room!==g.room) return `Ve hasta la puerta de ${{house:'tu casa',barn:'el granero',obrador:'el obrador'}[g.room]} y entra.`.replace('de el','del');
     if (t===DOOR.barn&&['orders','big'].includes(g.st)) return 'Lo que te piden está en el granero. Entra y cógelo.';
     if (btn) {

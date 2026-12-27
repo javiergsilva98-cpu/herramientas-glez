@@ -139,7 +139,7 @@ const PADS = {}; for (const k in SITES) for (const p of SITES[k].pads) PADS[p] =
 const DOOR = {house:{x:-10.6,z:-5.75,n:'Casa'}, barn:{x:-6.1,z:14.6,n:'Granero'}, obrador:{x:-7.6,z:31.9,n:'Obrador'}};
 const ROOMS = {
   house:{n:'Tu casa', x:4, z:3.2, st:{cama:{x:-2.1,z:-1.2,n:'Cama'}, espejo:{x:.2,z:-2.2,n:'Espejo'}, cocina:{x:2.6,z:-1.7,n:'Cocina'}, album:{x:2.7,z:1.1,n:'Álbum'}}},
-  barn:{n:'Granero', x:5, z:3.6, st:{guardar:{x:-3.1,z:.4,n:'Guardar todo'}, huevos:{x:-1.7,z:-1.9,n:'Coger huevos'}, maiz:{x:.2,z:-1.9,n:'Coger maíz'}, lana:{x:2.1,z:-1.9,n:'Coger lana'}, banco:{x:3.6,z:.2,n:'Banco de trabajo'}, resto:{x:3.8,z:-2,n:'Otros'}}},
+  barn:{n:'Granero', x:5, z:3.6, st:{guardar:{x:-2.7,z:.4,n:'Descargar'}, resto:{x:.2,z:-1.7,n:'Coger'}, banco:{x:2.8,z:.4,n:'Mejoras'}}},
   obrador:{n:'Obrador', x:6.2, z:3.2, st:{quesera:{x:-2.2,z:-1.3,n:'Quesera'}, embutidora:{x:2.2,z:-1.3,n:'Embutidora'}, secadero:{x:4.9,z:-1.3,n:'Secadero'}}},
 };
 // ---- Colocación libre ----
@@ -421,8 +421,8 @@ const Sim = (() => {
   // ---- La flecha ----
   // Solo señala sitios donde ahora mismo se puede hacer algo: con la mochila llena manda a descargar y, si falta género, a por él.
   // Devuelve un punto de la finca o {go:habitación, st:punto de dentro}
-  const roomy = S => cap(S)-load(S), IN = (go,st) => ({go,st}), ROW = {egg:'huevos',corn:'maiz',wool:'lana'};
-  const stockAt = (S,g) => S.barn[g]&&open.barn(S) ? IN('barn',ROW[g]||'resto') : null, vatOf = g => Object.keys(DATA.vat).find(k => DATA.vat[k].b===g);
+  const roomy = S => cap(S)-load(S), IN = (go,st,g) => ({go,st,g});
+  const stockAt = (S,g) => S.barn[g]&&open.barn(S) ? IN('barn','resto',g) : null, vatOf = g => Object.keys(DATA.vat).find(k => DATA.vat[k].b===g);
   // Dónde soltar lo que llevas: una caja que lo pide, un comedero con sitio, un mostrador o el granero
   function unpack(S) {
     const i = S.orders.findIndex(o => o&&fitsIn(S,o)); if (i>=0) return POS.crates[i]; const G = KINDS.filter(g => S.pack[g]);
@@ -467,6 +467,8 @@ const Sim = (() => {
     if (/^surtido/.test(g.id)) { const L = KINDS.filter(k => sells(S,k)&&!S.shop[k]&&(!DATA.goods[k].gour||S.gourmet)), k = L.find(k => S.pack[k]); if (k) return sellAt(S,[k]); for (const k of L) { const a = source(S,k); if (a) return a; } }
     return g.room ? IN(g.room,g.spot) : g.at(S);
   }
+  // Qué hay que coger del granero para la misión de ahora, si es que está ahí
+  const wanted = S => { const g = GOALS[S.goal], t = g&&!g.tab ? spotOf(S,g) : null; return t&&t.go==='barn'&&t.g||null; };
   function target(S) {
     const g = GOALS[S.goal]; if (!g||g.tab) return null; const exit = S.room&&{x:0,z:ROOMS[S.room].z-.35};
     if (night(S)&&!g.room&&(['sold','cash','gourmet'].includes(g.st)||g.st==='wool'&&S.pack.wool)) return S.room==='house' ? ROOMS.house.st.cama : exit||DOOR.house;
@@ -556,7 +558,7 @@ const Sim = (() => {
   }
   // Un recinto: cerrado del todo o con su puerta
   const penWalls = (p,on) => { const r = (x0,x1,z0,z1) => ({x0,x1,z0,z1}); if (!on) return [r(p.x0,p.x1,p.z0,p.z1)]; const o = p.gx===p.x0 ? p.x1 : p.x0; return [r(p.x0,p.x1,p.z0,p.z0), r(p.x0,p.x1,p.z1,p.z1), r(o,o,p.z0,p.z1), r(p.gx,p.gx,p.z0,p.gz0), r(p.gx,p.gx,p.gz1,p.z1)]; };
-  const inside = room => { const {x,z} = ROOMS[room]; return room==='house' ? [{x0:-x,x1:-1.9,z0:-z,z1:-1.7},{x0:1.6,x1:x,z0:-z,z1:-2.4},{x0:3.4,x1:x,z0:.2,z1:2}] : room==='obrador' ? [{x0:-x,x1:x,z0:-z,z1:-2.1}] : [{x0:-x,x1:-3.9,z0:-2.6,z1:1.6},{x0:-2.6,x1:3,z0:-z,z1:-2.7},{x0:4.4,x1:x,z0:-1.2,z1:1.6}]; };
+  const inside = room => { const {x,z} = ROOMS[room]; return room==='house' ? [{x0:-x,x1:-1.9,z0:-z,z1:-1.7},{x0:1.6,x1:x,z0:-z,z1:-2.4},{x0:3.4,x1:x,z0:.2,z1:2}] : room==='obrador' ? [{x0:-x,x1:x,z0:-z,z1:-2.1}] : [{x0:-x,x1:-3.9,z0:-2.6,z1:1.6},{x0:-3,x1:3.4,z0:-z,z1:-2.7},{x0:4.4,x1:x,z0:-1.2,z1:1.6}]; };
   function push(p,w,r) { const x = clamp(p.x,w.x0,w.x1), z = clamp(p.z,w.z0,w.z1), dx = p.x-x, dz = p.z-z, d = hyp(dx,dz); if (d>=r) return; if (d>1e-5) { p.x = x+dx/d*r; p.z = z+dz/d*r; return; }
     const o = [[p.x-w.x0,-1,0],[w.x1-p.x,1,0],[p.z-w.z0,0,-1],[w.z1-p.z,0,1]].sort((a,b) => a[0]-b[0])[0]; p.x += o[1]*(o[0]+r); p.z += o[2]*(o[0]+r); }
 
@@ -598,12 +600,11 @@ const Sim = (() => {
   }
   // El obrador trabaja solo mientras tenga materia prima y sitio
   function vats(S,dt) { for (const k in DATA.vat) { const V = DATA.vat[k], v = S.ob[k]; if (v.a<V.need||v.b>=vatMax(S)) continue; v.t += dt*pace(S)/DATA.pen.obrador.v[S.up.obrador]; if (v.t>=V.t) { v.t = 0; v.a -= V.need; v.b++; S.st[V.b]++; xp(S,4); if (S.room==='obrador') S.ev.push({k:'made', id:k}); } } }
-  function take(S,g) { const n = Math.min(S.barn[g],cap(S)-load(S)); if (n<=0) return; S.barn[g] -= n; S.pack[g] += n; act(S,'grab',.4); }
+  function take(S,g,q=1e9) { const n = Math.min(q,S.barn[g],cap(S)-load(S)); if (n<=0) return; S.barn[g] -= n; S.pack[g] += n; act(S,'grab',.4); }
   function shelves(S) {
     if (S.room==='obrador'&&DATA.vat[S.at0]) { const V = DATA.vat[S.at0], v = S.ob[S.at0], p = ROOMS.obrador.st[S.at0]; if (S.pack[V.a]&&v.a<vatMax(S)) { S.pack[V.a]--; v.a++; act(S,'put',.22,{x:p.x,z:-3}); S.ev.push({k:'fly', g:V.a, from:'me', to:{x:p.x-.5,z:-2.6,y:1.2}}); } else if (v.b&&load(S)<cap(S)) { v.b--; S.pack[V.b]++; act(S,'grab',.22); S.ev.push({k:'fly', g:V.b, from:{x:p.x+1,z:-2.5,y:1.1}, to:'me'}); } else if (v.a>=V.need&&S.moving<.05) act(S,'stir',.6,{x:p.x-.3,z:-3}); return; }
-    if (S.room!=='barn'||!S.at0) return; const at = S.at0, st = ROOMS.barn.st;
+    if (S.room!=='barn'||!S.at0) return; const at = S.at0;
     if (at==='guardar') { const g = KINDS.find(g => S.pack[g]&&S.barn[g]<barnCap(S)); if (g) { S.pack[g]--; S.barn[g]++; S.st.store++; act(S,'put',.22,{x:-4.4,z:0}); S.ev.push({k:'fly', g, from:'me', to:{x:-4.4,z:0,y:1}}); } }
-    const g = {huevos:'egg',maiz:'corn',lana:'wool'}[at]; if (g&&S.barn[g]&&load(S)<cap(S)) { S.barn[g]--; S.pack[g]++; act(S,'grab',.22); S.ev.push({k:'fly', g, from:{x:st[at].x,z:-3,y:1}, to:'me'}); }
   }
   // Mazorca doble, según la semilla de esa tierra
   const twin = (S,i) => R()*100<DATA.tierra.semilla.v[S.tierra[i/12|0].semilla];
@@ -822,6 +823,6 @@ const Sim = (() => {
   }
   function save(S,now) { S.at = now; const {from,ev,act,cool,tick,stand,next,folk,moving,serve,walls:a,wallsOf,pend,sales,at0,inT,said,away:b,...d} = S; return JSON.parse(JSON.stringify({...d, sales:[], staff:d.staff.map(({k,lvl,x,z,a,pack,ox}) => ({k,lvl,x,z,a,pack,ox}))})); }
   const cost = (S,c) => Math.round(c*(1-sk(S,'obra')/100)), team = (typeof Staff!=='undefined' ? Staff : require('./staff.js'))({twin, closed:shut, night, penCap, PEN, coop, foodCap, yields, beeOut, streak, covey, DATA, OAKS, ready, POS, DOOR, HERDS, KINDS, BEES, ow, sells, stall, vatMax, barnCap, tileAt, troughCap, walls, farmKey, gain, xp, sum, zero, cost, shelf, owed, use:Place.use}); Place.reach = team.reach;
-  return {deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
+  return {wanted, deal, takeCard, has, mile, don, shut, landUp, twin, plant, replant, treeCost, modern, ow, mast, mastInfo, ownInfo, ownUp, yoke, yoked, has1, beeOut, basketCap, vatMax, owed, gather, night, sleep, DAY, sites, buy, upgrade, penCap, foodCap, yields, worth, sellBeast, toSell, rank, folkOf, found, ready, clerk, team, cost, fresh, wake, step, pads, goal, GOALS, zero, take, pigFate, retired, IX, got, sells, KINDS, sum, hearts, adopt, target, open, on, train, buyTool, setPrice, nap, meal, album, claim, enter, leave, stored, barnCap, layTime, growTime, dropOrder, away, save, cap, load, coop, stall, troughCap, price, tileAt, perMin, near};
 })();
 if (typeof module!=='undefined') module.exports = {NEST, Place, UNIT, Sim, DATA, POS, PADS, SITES, DOOR, ROOMS, PEN, HERDS, BEES, OAKS};
