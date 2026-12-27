@@ -80,14 +80,16 @@ create table if not exists public.juegos_encargos (
   de_a jsonb not null default '{}',
   de_b jsonb not null default '{}',
   acabado boolean not null default false,
+  dejado boolean not null default false,
+  -- Con el premio cobrado o, si se dejó a medias, con lo suyo recuperado.
   cobrado_a boolean not null default false,
   cobrado_b boolean not null default false,
   created_at timestamptz not null default now(),
   foreign key (juego, a, b) references public.juegos_amistades (juego, a, b) on delete cascade
 );
--- Solo uno sin acabar por pareja.
+-- Solo uno a medias por pareja.
 create unique index if not exists juegos_encargos_abierto
-  on public.juegos_encargos (juego, a, b) where not acabado;
+  on public.juegos_encargos (juego, a, b) where not acabado and not dejado;
 
 -- Sin políticas a propósito: desde la app nadie llega a las tablas.
 alter table public.juegos_jugadores enable row level security;
@@ -262,7 +264,7 @@ begin
       join public.juegos_jugadores j on j.user_id = m.de and j.juego = m.juego
       where m.para = yo and m.juego = p_juego and not m.visto order by m.id limit 100) x),
     'encargos', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', c.id, 'con', j.codigo, 'nombre', j.nombre, 'motivo', c.motivo, 'pide', c.pide, 'acabado', c.acabado,
+        'id', c.id, 'con', j.codigo, 'nombre', j.nombre, 'motivo', c.motivo, 'pide', c.pide, 'acabado', c.acabado, 'dejado', c.dejado,
         'mio', case when c.a = yo then c.de_a else c.de_b end,
         'suyo', case when c.a = yo then c.de_b else c.de_a end) order by c.id), '[]'::jsonb)
       from public.juegos_encargos c
@@ -341,7 +343,7 @@ declare
   r bigint;
 begin
   select id into r from public.juegos_encargos
-    where juego = p_juego and a = least(yo, el) and b = greatest(yo, el) and not acabado;
+    where juego = p_juego and a = least(yo, el) and b = greatest(yo, el) and not acabado and not dejado;
   if r is not null then return r; end if;
   if not public.juegos__lista_ok(p_pide, 999) or p_motivo is null or p_motivo not between 0 and 99 then
     raise exception 'datos_no_validos';
@@ -359,7 +361,7 @@ declare yo uuid := auth.uid(); c public.juegos_encargos; falta integer; n intege
 begin
   select * into c from public.juegos_encargos where id = p_id and yo in (a, b) for update;
   if not found then raise exception 'encargo_no_existe'; end if;
-  if c.acabado or p_n is null or p_n < 1 or p_cosa is null or not c.pide ? p_cosa then return 0; end if;
+  if c.acabado or c.dejado or p_n is null or p_n < 1 or p_cosa is null or not c.pide ? p_cosa then return 0; end if;
   falta := (c.pide->>p_cosa)::int - coalesce((c.de_a->>p_cosa)::int, 0) - coalesce((c.de_b->>p_cosa)::int, 0);
   n := least(p_n, falta);
   if n < 1 then return 0; end if;
@@ -376,12 +378,23 @@ begin
 end;
 $$;
 
--- Marcar que ya tienes el premio de un encargo acabado.
+-- Dejar un encargo a medias. Cada uno recupera en su granja lo que había puesto.
+-- Devuelve false si ya estaba acabado o dejado.
+create or replace function public.juegos_encargo_dejar(p_id bigint)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update public.juegos_encargos set dejado = true
+    where id = p_id and auth.uid() in (a, b) and not acabado and not dejado;
+  return found;
+end;
+$$;
+
+-- Marcar que ya tienes el premio de un encargo acabado, o lo tuyo si se dejó.
 create or replace function public.juegos_encargo_cobrado(p_id bigint)
 returns void language sql security definer set search_path = '' as $$
   update public.juegos_encargos
   set cobrado_a = cobrado_a or a = auth.uid(), cobrado_b = cobrado_b or b = auth.uid()
-  where id = p_id and acabado and auth.uid() in (a, b);
+  where id = p_id and (acabado or dejado) and auth.uid() in (a, b);
 $$;
 
 -- ---- Permisos ----
@@ -396,7 +409,7 @@ begin
       and (p.proname like 'juegos\_\_%' or p.proname in ('juegos_alta', 'juegos_amigo_pedir',
         'juegos_amigo_aceptar', 'juegos_amigo_quitar', 'juegos_panorama', 'juegos_escaparate_guardar',
         'juegos_escaparate_ver', 'juegos_enviar', 'juegos_recibido', 'juegos_encargo_abrir',
-        'juegos_encargo_aportar', 'juegos_encargo_cobrado'))
+        'juegos_encargo_aportar', 'juegos_encargo_dejar', 'juegos_encargo_cobrado'))
   loop
     execute format('revoke execute on function %s from public, anon, authenticated', f);
     if f::text not like '%juegos\_\_%' then

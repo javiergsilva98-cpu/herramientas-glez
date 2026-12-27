@@ -62,6 +62,10 @@ const ACCIONES: Record<
     rpc: "juegos_encargo_aportar",
     args: (_juego, b) => ({ p_id: b.id, p_cosa: b.cosa, p_n: b.n }),
   },
+  dejar: {
+    rpc: "juegos_encargo_dejar",
+    args: (_juego, b) => ({ p_id: b.id }),
+  },
   cobrado: {
     rpc: "juegos_encargo_cobrado",
     args: (_juego, b) => ({ p_id: b.id }),
