@@ -57,8 +57,10 @@ em[id^=pt]{position:absolute;min-width:24px;height:24px;padding:0 6px;border-rad
 #card{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:#2b1f1480;z-index:5}#card>div{width:100%;max-width:350px;padding:24px 22px 22px;border-radius:28px;background:var(--card);text-align:center;display:grid;gap:10px;justify-items:center;animation:pop .35s}#ci{width:84px;height:84px}#ch{font-size:27px}#cp{font-size:17px;font-weight:600;line-height:1.4}#cb{width:100%;min-height:54px;margin-top:6px;border-radius:18px;background:var(--green);box-shadow:0 5px 0 var(--green2);color:#fff;font-size:20px;font-weight:800}
 #cx{display:flex;gap:16px;font-size:20px;font-weight:800}#cx:empty{display:none}#cx span{display:flex;gap:5px;align-items:center}#cx i{width:28px;height:28px}
 #wipe{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#5dbb46;color:#fff;text-align:center;clip-path:circle(150% at 50% 50%);transition:clip-path .38s ease-in}#wipe.off{clip-path:circle(0% at 50% 50%);pointer-events:none;visibility:hidden;transition:clip-path .38s ease-out,visibility 0s .4s}#wi{width:104px;height:104px;margin:0 auto 8px;animation:hop .5s infinite alternate ease-out}@keyframes hop{to{transform:translateY(-14px)}}#wt{font-size:44px;font-weight:800;line-height:1.05}#wp{font-size:18px}
-@media(min-width:800px){#avisos{margin:0;top:calc(66px + var(--st,0px));left:calc(12px + var(--sl,0px));max-width:360px}#nav{margin:0;left:auto;width:430px}}
-@media(max-height:520px){#avisos{top:calc(8px + var(--st,0px));left:calc(170px + var(--sl,0px));right:calc(220px + var(--sr,0px))}#sheet{max-height:92%}}
+@media(min-width:800px){#avisos{margin:0;top:calc(66px + var(--st,0px));left:calc(12px + var(--sl,0px));max-width:360px}}
+/* En horizontal los pulgares van en las dos esquinas: botones centrados y más pequeños, y nada que tocar en los lados de abajo */
+@media(max-height:520px){body #nav{left:0;right:0;width:312px;bottom:calc(8px + var(--sb,0px)*.4);gap:6px}#nav button{height:46px;border-radius:15px;font-size:12px;line-height:1.1;gap:0}#nav button i{width:22px;height:22px}#bagn{font-size:13px}body #deco{left:0;right:0;width:max-content;margin:0 auto;bottom:calc(64px + var(--sb,0px)*.4)}.ban{padding:8px 18px;font-size:18px}
+#avisos{top:calc(8px + var(--st,0px));left:calc(170px + var(--sl,0px));right:calc(220px + var(--sr,0px))}#sheet{max-height:92%}}
 @media(prefers-reduced-motion:reduce){#wi,.ban,#goal.new{animation-duration:.01s;animation-iteration-count:1}.ban{animation:none}}
 
 /* Pedido especial: el precio a la vista */
@@ -136,7 +138,6 @@ textarea{width:100%;padding:10px;border:3px solid var(--line);border-radius:14px
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #hud{top:calc(10px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr))}
 #nav{bottom:calc(14px + var(--sb)*.6)}#deco{right:calc(14px + var(--sr));bottom:calc(88px + var(--sb)*.6)}#sb{padding-bottom:calc(26px + var(--sb))}
-@media(min-width:800px){#nav{right:calc(12px + var(--sr))}}
 #reloj{display:none}
 @media (display-mode:standalone){
  /* iOS abre la app con una página más baja que la pantalla, justo lo que mide la barra del reloj, y dejaría un hueco abajo */
