@@ -13,7 +13,7 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
   // Muebles. w, d: lo que ocupan. h: puntos de hogar. f: fase desde la que se venden. pared: se cuelga al fondo. suelo: se pisa. fijo: no se vende
   const M = {
     cama:{n:'Cama', w:2, d:2.4, h:0, fijo:1}, espejo:{n:'Espejo', w:1.2, d:.35, h:0, fijo:1}, cocina:{n:'Cocina', w:2.4, d:.9, h:0, fijo:1}, album:{n:'Álbum', w:1.8, d:.65, h:0, fijo:1},
-    planta:{n:'Planta', w:.8, d:.8, c:60, h:1, f:1}, silla:{n:'Silla', w:.7, d:.7, c:80, h:1, f:1}, mesa:{n:'Mesa', w:1.4, d:1, c:140, h:2, f:1}, alfombra:{n:'Alfombra', w:2.4, d:1.6, c:180, h:2, f:1, suelo:1}, cuadro:{n:'Cuadro', w:1, d:.15, c:220, h:2, f:1, pared:1}, lampara:{n:'Lámpara', w:.6, d:.6, c:260, h:2, f:1}, cojin:{n:'Cama del perro', w:1, d:.9, c:300, h:2, f:1},
+    planta:{n:'Planta', w:.8, d:.8, c:60, h:1, f:1}, silla:{n:'Silla', w:.7, d:.7, c:80, h:1, f:1}, mesa:{n:'Mesa', w:1.4, d:1, c:140, h:2, f:1}, alfombra:{n:'Alfombra', w:2.4, d:1.6, c:180, h:2, f:1, suelo:1}, cuadro:{n:'Cuadro', w:1, d:.15, c:220, h:2, f:1, pared:1}, retrato:{n:'Retrato de raza', w:1.05, d:.15, c:1500, h:4, f:1, pared:1, raza:1}, lampara:{n:'Lámpara', w:.6, d:.6, c:260, h:2, f:1}, cojin:{n:'Cama del perro', w:1, d:.9, c:300, h:2, f:1},
     flores:{n:'Jarrón con flores', w:.6, d:.6, c:450, h:2, f:2}, sillon:{n:'Sillón', w:1.1, d:1, c:700, h:3, f:2}, estante:{n:'Librería', w:1.5, d:.5, c:900, h:3, f:2}, redonda:{n:'Alfombra redonda', w:2.4, d:2.4, c:1100, h:3, f:2, suelo:1}, armario:{n:'Armario', w:1.4, d:.7, c:1400, h:3, f:2}, reloj:{n:'Reloj de cuco', w:.9, d:.15, c:1800, h:3, f:2, pared:1}, baul:{n:'Baúl', w:1.1, d:.7, c:2200, h:3, f:2},
     sofa:{n:'Sofá', w:2.2, d:1, c:6000, h:5, f:3}, chimenea:{n:'Chimenea', w:1.8, d:.7, c:9000, h:6, f:3}, tocadiscos:{n:'Tocadiscos', w:.9, d:.7, c:12000, h:5, f:3}, rueca:{n:'Rueca', w:1.3, d:.5, c:14000, h:5, f:3}, tapiz:{n:'Tapiz', w:1.6, d:.15, c:16000, h:5, f:3, pared:1},
     comedor:{n:'Mesa de comedor', w:2, d:1.8, c:35000, h:7, f:4}, acuario:{n:'Acuario', w:1.6, d:.7, c:45000, h:7, f:4}, banera:{n:'Bañera', w:2, d:1.1, c:50000, h:7, f:4}, tele:{n:'Televisor', w:1.5, d:.7, c:60000, h:7, f:4},
@@ -25,11 +25,13 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
   const P = {
     papel:{n:'Paredes', c:['#a8dcd1','#ffd9a8','#f7b9c4','#bcd7f2','#d9c8f2','#c9e3a6','#fff0d2','#e98f7a']},
     suelo:{n:'Suelo', c:['#e2a868','#b9763f','#f0d3a0','#8a5a38','#cfd6dc','#e8b7a0']},
+    dibujo:{n:'Dibujo de la pared', c:['Rayas','Liso','Lunares','Flores','Rombos','Madera'], txt:1},
+    losa:{n:'Tipo de suelo', c:['Tablas','Baldosas','Ajedrez','Espiga'], txt:1},
     pared:{n:'Fachada', c:['#fff3dd','#ffd9a8','#f7b9c4','#bfe0f5','#cfe8b4','#e9dcff','#f2a27c','#ffffff'], fuera:1},
     techo:{n:'Tejado', c:['#e2574c','#3f8fbf','#4f9d3c','#7657ad','#6e7887','#e8903c','#ff8fb4','#8a5a38'], fuera:1},
     puerta:{n:'Puerta', c:['#3f8fbf','#e2574c','#4f9d3c','#ffc93c','#7657ad','#8a5a38'], fuera:1},
   };
-  const NEW = () => ({f:0, v:0, d:{}, g:[], p:{papel:0,suelo:0,pared:0,techo:0,puerta:0}, m:[{k:'cama',x:-2.9,z:-2,r:0,c:0},{k:'espejo',x:.2,z:-3,r:0,c:3},{k:'cocina',x:2.75,z:-2.75,r:0,c:0},{k:'album',x:3.65,z:1.1,r:3,c:0}]});
+  const NEW = () => ({f:0, v:0, d:{}, g:[], p:{papel:0,suelo:0,dibujo:0,losa:0,pared:0,techo:0,puerta:0}, m:[{k:'cama',x:-2.9,z:-2,r:0,c:0},{k:'espejo',x:.2,z:-3,r:0,c:3},{k:'cocina',x:2.75,z:-2.75,r:0,c:0},{k:'album',x:3.65,z:1.1,r:3,c:0}]});
   const FIJOS = Object.keys(M).filter(k => M[k].fijo);
   // Una partida antigua, o con algo raro, se completa sola
   function wake(S) {

@@ -116,6 +116,7 @@ const Pincel = ({T,Build,Many,P,farm,fx,view,cam,ren,xf,enLuz}) => {
       if (!o||circ.some(c => Math.abs(c.x-o.x)<.85&&Math.abs(c.z-o.z)<.85)) continue; const M = xf(o.x,.02,o.z,0,o.a,0,o.s); if (o.f) { if (m<160) { flores.setMatrixAt(m,M); flores.setColorAt(m++,_c.set(['#ffffff','#ffe3ec','#fff3b0'][o.c])); } } else if (n<1100) prado.setMatrixAt(n++,M); }
     prado.count = n; flores.count = m; prado.instanceMatrix.needsUpdate = flores.instanceMatrix.needsUpdate = flores.instanceColor.needsUpdate = true;
   }
+  const vuelo = {n:-1,x:0,z:0};
   function vivo(S,dt,time,room,circ,plan) {
     tiempo = time; U.uT.value = time%6283; ren.getDrawingBufferSize(U.uRes.value); U.uCuarto.value = room ? 1 : 0; const dia = !Sim.night(S); if (room) { for (const k in cuartos) cuartos[k].sol.visible = dia; if (room==='house') ventanas(S); return; }
     hierba(S,circ,plan); if (plan) return; const N = U.uNoche.value;
@@ -123,7 +124,9 @@ const Pincel = ({T,Build,Many,P,farm,fx,view,cam,ren,xf,enLuz}) => {
     if (N>.5||nivel()<1) return;
     if (S.casa.f&&(humo -= dt)<=0) { humo = .38; if (Math.abs(view.x+8.6)<view.w&&view.z<12) fx.pop.push({k:'puff',s:.9,x:-8.6,y:S.casa.f>3?6.8:4.8,z:-8.1,vx:.5,vy:1.7,vz:.1,t:0,l:2.6}); }
     if (Extra.lluvia(S)>.3) return; // con lluvia ni pájaros ni pétalos
-    for (let i=0;i<5;i++) { const u = (time*.055+.35)%1, x = view.x-16+u*34+[0,-1.3,-1.4,-2.7,-2.6][i], z = view.z+3-u*9+[0,1,-1.1,1.9,-2.2][i], w = Math.sin(time*9+i)*.4; P.pajaro.at(x,4.6,z,.85,'#ffffff',1.85); P.alas.at(x,4.6,z,.85,'#fff',1.85,0,w); P.alas.at(x,4.6,z,.85,'#fff',1.85+Math.PI,0,w); }
+    // Cada vuelo sale de donde se mira en ese momento y sigue su camino por la finca, sin acompañar a quien anda
+    const vu = time*.055+.35, u = vu%1; if (Math.floor(vu)!==vuelo.n) Object.assign(vuelo,{n:Math.floor(vu),x:view.x,z:view.z});
+    for (let i=0;i<5;i++) { const x = vuelo.x-16+u*34+[0,-1.3,-1.4,-2.7,-2.6][i], z = vuelo.z+3-u*9+[0,1,-1.1,1.9,-2.2][i], w = Math.sin(time*9+i)*.4; P.pajaro.at(x,4.6,z,.85,'#ffffff',1.85); P.alas.at(x,4.6,z,.85,'#fff',1.85,0,w); P.alas.at(x,4.6,z,.85,'#fff',1.85+Math.PI,0,w); }
     for (let i=0;i<9;i++) { const v = time*.09+hz(i,1), u = v%1, s = Math.floor(v), px = hz(i,4+s)*22, pz = hz(i,7+s)*26, x = px+22*Math.round((view.x-px)/22)+u*3+Math.sin(time+i)*.4, z = pz+26*Math.round((view.z-pz)/26); P.bit.at(x,3.4*(1-u)+.08,z,.85*Math.min(1,u*8,(1-u)*8),['#ffb5d0','#ffd3e4','#f2cf74'][i%3],time+i,time*1.4+i); }
   }
 
@@ -135,7 +138,7 @@ const Pincel = ({T,Build,Many,P,farm,fx,view,cam,ren,xf,enLuz}) => {
   function brillos(room,textura) {
     if (!halos) { halos = new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({map:textura,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),40); halos.frustumCulled = false; farm.add(halos); }
     const k = room ? 0 : U.uNoche.value; halos.visible = k>.03; if (!halos.visible) return; halos.material.opacity = k*.5; let n = 0; const put = (x,y,z,r) => { if (n<40) halos.setMatrixAt(n++,_m.compose(_p.set(x,y,z),cam.quaternion,_s.setScalar(r))); };
-    for (const v of U.uL.value) if (v.w>1.45&&v.y>1.7&&v.y<2) put(v.x,1.86,v.z,1); if (nivel()) for (let i=0;i<30;i++) { const t = tiempo*(.2+hz(i,3)*.2)+i*1.9, cx = Math.round((view.x+(i%6-2.5)*2.4)/3)*3, cz = Math.round((view.z+(Math.floor(i/6)-2)*3)/3)*3; put(cx+Math.sin(t)*1.8+hz(i,8),.6+Math.sin(t*2.3)*.4,cz+Math.cos(t*1.2)*1.8,.24*Math.max(0,Math.sin(tiempo*1.3+i*2.1))+.001); }
+    for (const v of U.uL.value) if (v.w>1.45&&v.y>1.7&&v.y<2) put(v.x,1.86,v.z,1); if (nivel()) for (let i=0;i<30;i++) { const t = tiempo*(.2+hz(i,3)*.2)+i*1.9, bx = hz(i,5)*18, bz = hz(i,6)*18, cx = bx+18*Math.round((view.x-bx)/18), cz = bz+18*Math.round((view.z-bz)/18); put(cx+Math.sin(t)*1.8+hz(i,8),.6+Math.sin(t*2.3)*.4,cz+Math.cos(t*1.2)*1.8,.24*Math.max(0,Math.sin(tiempo*1.3+i*2.1))+.001); }
     halos.count = n; halos.instanceMatrix.needsUpdate = true;
   }
 
