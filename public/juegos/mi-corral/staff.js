@@ -37,7 +37,7 @@ const Staff = k => {
   // Con algún taller, animales, huerto y frutales llenan primero el granero hasta aquí (meta); lo que pasa de ahí va a la tiendita, y si tampoco cabe, al granero hasta arriba
   const meta = (S,g) => { if (!S.obrador&&!FABS.some(f => S.fab[f].on)) return 0; const G = DATA.goods[g]; if (hecho(g)) return Math.min(DATA.llena.hecho,barnCap(S)*DATA.llena.taller); return barnCap(S)*(used(S,g) ? DATA.llena.taller : G.gour ? DATA.llena.gour : DATA.llena.otro); };
   const need1 = (S,g) => used(S,g)&&spare(S,g)<8; // primero, que el taller tenga con qué trabajar
-  const space = (S,g) => DATA.goods[g].gour ? DATA.gourmet.cap : stall(S).cap, wants = (S,g) => sells(S,g)&&S.shop[g]<space(S,g);
+  const space = (S,g) => DATA.goods[g].gour ? k.gourmet(S).cap : stall(S).cap, wants = (S,g) => sells(S,g)&&S.shop[g]<space(S,g);
   const toShop = (S,w) => { const g = KINDS.find(g => w.pack[g]&&wants(S,g)); const s = g&&(DATA.goods[g].gour ? POS.gourmet : POS.stall); return g&&{x:s.x+({tienda:1.2,repone:-.9,repone2:-2,repone3:2.3}[w.k]||0), z:s.z, k:'put', l:.24, face:{x:s.x,z:-9}, ok:() => w.pack[g]>0&&wants(S,g), end() { give(S,w,g,{x:k.shelf(S,g).x,z:POS.counter.z,y:1.1}); S.shop[g]++; S.st.put++; return w.pack[g]>0; }}; };
   // Lo que gasta un taller, al granero hasta su meta. Lo demás: un mínimo en el granero, luego que el mostrador no esté pelado, y luego la meta
   const urge = (S,g) => short(S,g)||need1(S,g)||S.barn[g]<meta(S,g)&&(used(S,g)||S.barn[g]<meta(S,g)*.35||!(wants(S,g)&&S.shop[g]<space(S,g)*.25));
@@ -145,7 +145,7 @@ const Staff = k => {
   function falta(S,w,f) {
     const F = k.fab, s = S.fab[f], hang = DATA.fab[f].hang, R = recetas(S,f), mucho = g => S.barn[g]>=barnCap(S)*DATA.llena.otro;
     for (const r of R) { const I = Object.keys(r.in), tope = g => mucho(g) ? 99 : r.in[g]*Math.max(4,F.trays(S,f)*2), hay = g => (s.in[g]||0)+w.pack[g];
-      const g = I.filter(g => F.takes(S,f,g)&&!(hang&&w.pack[g])&&!w.pack[g]&&spare(S,g)>=(hang ? 1 : Math.min(r.in[g],Math.max(1,r.in[g]-hay(g))))&&(hang||hay(g)+r.in[g]<=Math.min(tope(g),F.hold(S,f)))&&(r===R[0]||mucho(g))).sort((a,b) => hay(a)/r.in[a]-hay(b)/r.in[b])[0];
+      const g = I.filter(g => F.takes(S,f,g)&&!(hang&&w.pack[g])&&!w.pack[g]&&spare(S,g)>=(hang ? 1 : Math.min(r.in[g],Math.max(1,r.in[g]-hay(g))))&&(hang||hay(g)+r.in[g]<=Math.min(tope(g),F.hold(S,f)))&&(r===R[0]||mucho(g)||I.every(g => DATA.goods[g].gour)&&I.some(mucho))).sort((a,b) => hay(a)/r.in[a]-hay(b)/r.in[b])[0];
       if (g) return [g,Math.min(spare(S,g),hang ? F.trays(S,f)-s.hang.length : Math.min(tope(g),F.hold(S,f))-hay(g),Math.ceil(L(w,'cap')*carga(w.k)/I.length))]; }
     return null;
   }
@@ -188,6 +188,6 @@ const Staff = k => {
   function teach(S,id) { const w = S.staff.find(w => w.k===id), c = w&&teachCost(w); if (!c||S.cash<k.cost(S,c)) return false; S.cash -= k.cost(S,c); w.lvl++; w.tr = null; xp(S,30); return true; }
   // Lo que no se guarda: a mitad de tarea se vuelve a empezar
   function wake(w) { w.act = null; w.job = null; w.path = []; w.wait = .3; w.go = 0; w.home = 0; w.pack = {...k.zero(),...w.pack}; return w; }
-  return {trabajo, spare, carga, reach, step, hire, teach, wake, route, load, split, shut, teachCost};
+  return {trabajo, keep, spare, carga, reach, step, hire, teach, wake, route, load, split, shut, teachCost};
 };
 if (typeof module!=='undefined') module.exports = Staff;

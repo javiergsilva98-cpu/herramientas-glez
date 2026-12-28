@@ -32,7 +32,7 @@ const Amigos = (() => {
   }
 
   // ---- Lo que te mandan ----
-  const PESO = {egg:20,corn:20,wool:8,milk:12,meat:10,cheese:8,chorizo:6,honey:8,gmilk:4,qegg:12,perdiz:4,pavo:4,buey:3,jamon:2,apple:10,orange:10,lemon:8,cherry:8,olive:8,hogaza:5,bizcocho:3,tarta:2,zumo:5,mermelada:4,aceite:3,yogur:6,monte:3,curado:3,reserva:1,jersey:2,manta:2}; // tope por regalo
+  const PESO = {egg:20,corn:20,wool:8,milk:12,meat:10,cheese:8,chorizo:6,honey:8,gmilk:4,qegg:12,perdiz:4,pavo:4,buey:3,jamon:2,apple:10,orange:10,lemon:8,cherry:8,olive:8,hogaza:5,bizcocho:3,tarta:2,zumo:5,mermelada:4,aceite:3,yogur:6,monte:3,curado:3,reserva:1,escabeche:2,jersey:2,manta:2}; // tope por regalo
   const regalable = S => Object.keys(PESO).filter(g => DATA.goods[g]&&S.barn[g]>0);
   // Aplica un favor. Solo puede mejorar la granja, nunca quitar
   function favor(S,f) {
