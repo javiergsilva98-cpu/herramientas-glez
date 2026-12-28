@@ -39,7 +39,7 @@ const ExtraDib = k => {
   };
   const Q = {}, NP = {zorroP:4, cinta:12, cintaC:12, pajaro:6, bigote:4, gafas:4, gorra:3, monton:3, hoyo:3}, ADO = ['farol','veleta','enano','fuente','banco','molinillo','espanta','bebedero']; for (const id in X) Q[id] = P['x_'+id] = M(X[id],NP[id]||(ADO.includes(id)||['veletaG','aspasM'].includes(id)?12:2));
   const FIJO = ['bigote','lazo','pamela','boina','gafas','gorra','chistera','banda']; // lo que ya trae su color
-  const adorno = (id,x,z,t) => { const o = Q[id]; if (!o) return; o.at(x,0,z,1); if (id==='veleta') Q.veletaG.at(x,1.62,z,1,'#fff',Math.sin(t*.35+x)*1.1+Math.sin(t*1.1)*.15); else if (id==='molinillo') Q.aspasM.at(x,1.12,z+.06,1.15,'#fff',0,0,-t*2.6-x);
+  const adorno = (id,x,z,t) => { let o = Q[id]; if (!o) { if (!Decora.vale(id)) return; o = Q[id] = P['x_'+id] = new Many(k.deco.pieza(id),1); } o.at(x,0,z,1); if (id==='veleta') Q.veletaG.at(x,1.62,z,1,'#fff',Math.sin(t*.35+x)*1.1+Math.sin(t*1.1)*.15); else if (id==='molinillo') Q.aspasM.at(x,1.12,z+.06,1.15,'#fff',0,0,-t*2.6-x);
     else if (id==='bebedero') { const u = (t*.12+x*.37)%1; if (u<.62) Q.pajaro.at(x+.2,.76,z+.12,1,'#5cb8ec',2.2+Math.sin(t*.9)*.6,Math.sin(t*5)>.6?.45:0); } else if (id==='fuente'&&Math.random()<.22&&Math.abs(x-view.x)<view.w) fx.pop.push({k:'bit',s:.5,x,y:1.05,z,vx:(Math.random()-.5)*1.3,vy:2,vz:(Math.random()-.5)*1.3,t:0,l:.6,c:'#bfe9fb',r:0}); };
 
   // ---- Lluvia: una sola malla de rayitas que baja y vuelve a empezar ----

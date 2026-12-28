@@ -33,7 +33,8 @@ const Extra = (() => {
 
   const fresh = () => ({v:1, dia:0, prox:0, ult:'', ev:null, feria:null, cintas:{}, adornos:{}, hist:{}, cap:null, visita:0, vista:{}, tot:{}, puestos:[]});
   // Lo que estaba a medias en la pantalla no se guarda; los capítulos, sí
-  function wake(S) { const f = fresh(); S.v2 = {...f,...S.v2}; const v = S.v2; v.ev = null; v.arco = 0; v.puestos = (Array.isArray(v.puestos)?v.puestos:[]).filter(o => o&&Object.hasOwn(DATOS.adornos,o.k)&&Number.isFinite(o.x+o.z)&&Math.abs(o.x)<60&&Math.abs(o.z)<90).slice(0,40); { const c = {}, h = {}; for (const k in v.cintas) if (Object.hasOwn(DATOS.feriaT,k)&&[1,2,3].includes(v.cintas[k])) c[k] = v.cintas[k]; for (const k in v.hist) if (Object.hasOwn(HIST,k)) h[k] = clamp(v.hist[k]|0,0,3); v.cintas = c; v.hist = h; } if (v.feria&&!Object.hasOwn(DATOS.feriaT,v.feria.h)) v.feria = null; if (v.hoy&&!['tormenta','zorro','vendedor','feria'].includes(v.hoy.k)) v.hoy = null; if (v.cap&&(!HIST[v.cap.who]||!HIST[v.cap.who].pasos[v.cap.i])) v.cap = null; if (v.cap&&v.cap.ok===2) v.cap = null; if (v.cap) { v.cap.pj = null; v.cap.otros = null; } return S; }
+  const vale = k => Object.hasOwn(DATOS.adornos,k)||typeof Decora!=='undefined'&&Decora.vale(k), nombre = k => DATOS.adornos[k]||Decora.nombre(k); // los del vendedor y los que se compran
+  function wake(S) { if (typeof Decora!=='undefined') Decora.wake(S); const f = fresh(); S.v2 = {...f,...S.v2}; const v = S.v2; v.ev = null; v.arco = 0; v.puestos = (Array.isArray(v.puestos)?v.puestos:[]).filter(o => o&&vale(o.k)&&Number.isFinite(o.x+o.z)&&Math.abs(o.x)<60&&Math.abs(o.z)<90).slice(0,120); { const c = {}, h = {}; for (const k in v.cintas) if (Object.hasOwn(DATOS.feriaT,k)&&[1,2,3].includes(v.cintas[k])) c[k] = v.cintas[k]; for (const k in v.hist) if (Object.hasOwn(HIST,k)) h[k] = clamp(v.hist[k]|0,0,3); v.cintas = c; v.hist = h; } if (v.feria&&!Object.hasOwn(DATOS.feriaT,v.feria.h)) v.feria = null; if (v.hoy&&!['tormenta','zorro','vendedor','feria'].includes(v.hoy.k)) v.hoy = null; if (v.cap&&(!HIST[v.cap.who]||!HIST[v.cap.who].pasos[v.cap.i])) v.cap = null; if (v.cap&&v.cap.ok===2) v.cap = null; if (v.cap) { v.cap.pj = null; v.cap.otros = null; } return S; }
 
   const ev = (S,id,o={}) => S.ev.push({k:'v2', id, ...o}), cuenta = (S,k) => { S.v2.tot[k] = (S.v2.tot[k]||0)+1; };
   // Premio acorde con lo avanzada que va la granja
@@ -89,7 +90,7 @@ const Extra = (() => {
   // Solo una compra por visita
   function compra(S,i) {
     const v = S.v2, e = v.ev, o = e&&e.k==='vendedor'&&!e.hecho&&e.of[i]; if (!o) return false; if (o.dar ? S.pack[o.dar.g]<o.dar.n : S.cash<o.c) return false;
-    if (o.k==='cria') { const L = o.h==='sheep'?S.sheep:S.herd[o.h].a; if (L.length>=Sim.penCap(S,o.h)||!L.length) return false; const b = L.find(q => !q.free)||L[0]; const n = {x:b.x, z:b.z, a:b.a, tx:null, tz:null, w:1, k:0, pet:1, g:0, r:o.r}; if (o.h==='sheep') n.wool = 0; else n.m = 0; L.push(n); if (!S.found.includes(o.h+o.r)) S.found.push(o.h+o.r); }
+    if (o.k==='cria') { const L = o.h==='sheep'?S.sheep:S.herd[o.h].a; if (L.length>=Sim.penCap(S,o.h)||!L.length) return false; const b = L.find(q => !q.free)||L[0]; const n = {x:b.x, z:b.z, a:b.a, tx:null, tz:null, w:1, k:0, pet:1, g:0, r:o.r}; if (o.h==='sheep') n.wool = 0; else n.m = 0; L.push(n); if (!S.found.includes(o.h+o.r)) S.found.push(o.h+o.r); Sim.sexar(S,o.h); }
     if (o.k==='saco') { if (S.barn.corn>=Sim.barnCap(S)) return false; S.barn.corn = Math.min(Sim.barnCap(S),S.barn.corn+o.cuanto); }
     if (o.dar) S.pack[o.dar.g] -= o.dar.n; else S.cash -= o.c;
     if (o.k==='adorno') v.adornos[o.id] = (v.adornos[o.id]||0)+1; if (o.k==='empuje') S.buff.speed = Math.max(S.buff.speed||0,S.t+DATA.nap.long);
@@ -181,6 +182,6 @@ const Extra = (() => {
     const v = S.v2, c = v&&v.cap, p = c&&capPaso(S); if (!c||!c.pj||!c.ok||c.ok===2) return null; const sum = o => Object.values(o).reduce((a,b) => a+b,0);
     if (p.tipo==='llevar') return {t:p.t, x:c.pj.x, z:c.pj.z, have:sum(c.hay), n:sum(p.pide)}; const falta = c.otros&&c.otros.find(o => !c.visto.includes(o.who)), fin = p.tipo==='buscar'?c.tengo:!falta, q = fin||!falta ? c.pj : falta; return {t:p.t, x:q.x, z:q.z, have:c.visto.length, n:p.tipo==='repartir'?p.a.length:p.n};
   }
-  return {DATOS, HIST, fresh, wake, step, actors, lluvia, meta, compra, presenta, pon, quita, activa, listo, candidatos, puntos, mimosF, acepta, capPaso, premio, empieza, azar:f => { R = f; }};
+  return {vale, nombre, DATOS, HIST, fresh, wake, step, actors, lluvia, meta, compra, presenta, pon, quita, activa, listo, candidatos, puntos, mimosF, acepta, capPaso, premio, empieza, azar:f => { R = f; }};
 })();
 if (typeof module!=='undefined') module.exports = {Extra};
