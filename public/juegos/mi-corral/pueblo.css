@@ -1,0 +1,19 @@
+/* Mi corral: el pueblo */
+.enpueblo #nav,.enpueblo #goal,.enpueblo #how,.enpueblo #deco,.enpueblo #dia,.enpueblo #buffs{display:none!important}
+#pbar{position:absolute;left:12px;right:12px;bottom:calc(14px + var(--sb,0px)*.6);max-width:430px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pbar button{height:60px;border-radius:18px;background:var(--card);box-shadow:0 4px 0 #0002;font-size:14px;font-weight:700;display:grid;justify-items:center;align-content:center;gap:1px}#pbar button:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}#pbar i{width:28px;height:28px}
+#pmeta{pointer-events:auto;display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px 7px 10px;border-radius:18px;background:var(--card);box-shadow:0 4px 0 #0002;text-align:left}#pmeta i{width:30px;height:30px}#pmeta b{flex:1;font-size:16px;font-weight:700;line-height:1.15}#pmeta em{font-weight:800;color:var(--soft);white-space:nowrap}
+.pin.charla{white-space:normal;width:max-content;max-width:230px;text-align:center}
+@media(max-height:520px){#pbar{width:270px;bottom:calc(8px + var(--sb,0px)*.4)}#pbar button{height:46px;font-size:12px}#pbar i{width:22px;height:22px}}
+/* Ordenar el prado */
+#pbar.cuatro{grid-template-columns:repeat(4,1fr)}#pbar button[hidden]{display:none}
+#pcapa{position:absolute;inset:0;touch-action:none}#pcapa[hidden],#ptaller[hidden]{display:none}
+.ordenando #pbar,.ordenando #pmeta,.ordenando #pins,.ordenando #stick,.ordenando #lvl,.ordenando #gear{display:none!important}
+#ptaller{position:absolute;left:8px;right:8px;bottom:calc(10px + var(--sb,0px)*.6);max-width:520px;margin:0 auto;display:grid;gap:9px;padding:12px;border-radius:22px;background:var(--card);box-shadow:0 4px 0 #0002}
+#ptaller .cab b{display:block;font-size:18px;line-height:1.15}#ptaller .cab small{display:block;font-size:14.5px;font-weight:700;color:#3f7d2c}#ptaller .cab small.mal{color:#b3372a}#ptaller .nota{font-size:13.5px;color:var(--soft)}#ptaller p{font-size:15px}
+#ptaller .cab.con{display:flex;align-items:center;gap:10px}#ptaller .cab.con>div{flex:1}#ptaller .tabs{display:grid;grid-template-columns:repeat(6,auto);gap:4px}#ptaller .tabs button{min-height:42px;padding:0 2px;border-radius:12px;background:#f3ead6;font-size:13.5px;font-weight:800;letter-spacing:-.2px}#ptaller .tabs button.on{background:var(--sun);box-shadow:0 3px 0 var(--sun2)}
+#ptaller .tira{display:flex;gap:7px;overflow-x:auto;touch-action:pan-x;margin:0 -12px;padding:2px 12px 4px;scrollbar-width:none}#ptaller .tira::-webkit-scrollbar{display:none}
+#ptaller .tira button{flex:0 0 auto;min-width:78px;min-height:58px;padding:6px 10px;border-radius:15px;background:#f7efdc;font-size:14px;font-weight:700;line-height:1.15;display:grid;justify-items:center;align-content:center;gap:2px}#ptaller .tira b{font-weight:800}#ptaller .tira em{font-style:normal;font-size:13px;color:var(--soft);font-weight:700}#ptaller .tira i{width:26px;height:26px}#ptaller .tira i.pt{height:18px;border-radius:6px;box-shadow:inset 0 0 0 2px #0002}#ptaller .tira button.on{background:#dff3c4;box-shadow:inset 0 0 0 2.5px #58b947}#ptaller .tira.igual button{flex:1;min-width:0;min-height:44px;padding:4px}
+#ptaller .pie{display:flex;flex-wrap:wrap;gap:8px}#ptaller .pie .btn{flex:1 1 auto;padding:0 10px;font-size:15.5px}#ptaller .btn.on{background:var(--sun);box-shadow:0 4px 0 var(--sun2)}
+.pest{display:flex;flex-wrap:wrap;gap:7px}.pest button{min-height:44px;padding:4px 14px;border-radius:14px;background:#f3ead6;font-weight:700}.pest button.on{background:var(--sun);box-shadow:0 3px 0 var(--sun2)}
+@media(max-height:520px){#ptaller{left:auto;right:8px;width:360px;gap:7px;padding:9px;max-height:calc(100% - 16px);overflow-y:auto}#ptaller .tira button{min-height:46px}#ptaller .tabs button{min-height:36px}}

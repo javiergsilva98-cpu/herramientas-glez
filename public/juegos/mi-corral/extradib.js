@@ -89,5 +89,5 @@ const ExtraDib = k => {
     // Flecha del capítulo, rosa, cuando el sitio no está a la vista
     const m = !plan&&Extra.meta(S); if (m) { const d = Math.hypot(m.x-S.p.x,m.z-S.p.z); Q.flecha.at(m.x,2.75+Math.abs(Math.sin(t*4))*.3,m.z,.8,'#ff8fb4',t*2); if (d>3.2) { const a = Math.atan2(m.x-S.p.x,m.z-S.p.z); Q.punta.put(xf(S.p.x+Math.sin(a)*1.55,.115,S.p.z+Math.cos(a)*1.55,0,a+Math.PI,0,.85),'#ff8fb4'); } }
   }
-  return {draw, nubes, luz:S => S.v2 ? S.v2.puestos.filter(o => o.k==='farol') : [], GENTE};
+  return {draw, nubes, luz:S => S.v2 ? S.v2.puestos.filter(o => o.k==='farol') : [], GENTE, vecino};
 };

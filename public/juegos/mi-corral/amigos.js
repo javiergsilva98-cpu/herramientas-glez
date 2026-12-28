@@ -17,7 +17,7 @@ const Amigos = (() => {
 
   // ---- Visitas ----
   // Lo que ven los amigos: la granja, sin dinero, sin lo que llevas encima ni tus misiones
-  const FUERA = ['cash','coins','paid','sales','pack','orders','ordWait','goal','cur','done','seen','base','buff','album','points','xp','amigo','folk','v2','hoy','gran','reset','amigos'];
+  const FUERA = ['cash','coins','paid','sales','pack','orders','ordWait','goal','cur','done','seen','base','buff','album','points','xp','amigo','folk','v2','hoy','gran','reset','amigos','pueblo'];
   function foto(S) { const d = Sim.save(S,S.at||0), o = {}; for (const k in d) if (!FUERA.includes(k)) o[k] = d[k]; const v = S.v2; if (v) o.v2 = {cintas:v.cintas, adornos:{}, puestos:v.puestos, hist:v.hist}; return JSON.parse(JSON.stringify(o,(k,x) => typeof x==='number' ? Math.round(x*100)/100 : x)); }
   // Mismas reglas que los enlaces para pasar la partida: nada de etiquetas, claves raras ni textos largos
   function segura(d) { let n = 40000; const ok = (v,p) => --n>0&&p<8&&(v===null||typeof v==='boolean'||typeof v==='number'&&Math.abs(v)<1e13||typeof v==='string'&&v.length<=160&&!/[<>&"'`]/.test(v)||typeof v==='object'&&Object.entries(v).every(([k,x]) => /^[\p{L}\p{N}_ -]{1,30}$/u.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&ok(x,p+1))); return !!d&&typeof d==='object'&&!Array.isArray(d)&&ok(d,0); }

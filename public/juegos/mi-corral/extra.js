@@ -83,7 +83,7 @@ const Extra = (() => {
     const cambio = Sim.KINDS.filter(g => Sim.sells(S,g)&&!DATA.goods[g].gour&&g!=='gmilk'), g = pick(cambio); // unas veces pide dinero y otras un cambio
     L.push({k:'adorno', id:a, n:DATOS.adornos[a], ...(R()<.5 ? {dar:{g, n:clamp(Math.round(p*2/DATA.goods[g].p),1,Math.min(20,Sim.cap(S)))}} : {c:p*2})});
     L.push({k:'saco', n:'Saco de maíz para el granero', cuanto:20, c:Math.max(20,Math.round(p*.3/5)*5)});
-    const raza = animales(S).filter(h => h!=='hen'&&Sim.folkOf(S,h).length<Sim.penCap(S,h)), h = pick(raza); L.push(h ? {k:'cria', h, r:1, n:`${DATA.breeds[h][1]} (cría)`, c:p*5} : {k:'empuje', n:'Empanada de viaje', c:Math.max(15,Math.round(p*.4/5)*5)});
+    const raza = animales(S).filter(h => h!=='hen'&&Sim.folkOf(S,h).length<Sim.penCap(S,h)), h = pick(raza), nv = R()<.03 ? 3 : R()<.25 ? 2 : 1, rz = h ? pick(DATA.breeds[h].map((_,r) => r).filter(r => Sim.tier(r)===nv)) : 0; L.push(h ? {k:'cria', h, r:rz, n:`${DATA.breeds[h][rz]} ${'★'.repeat(nv)} (cría)`, c:p*[0,5,12,60][nv]} : {k:'empuje', n:'Empanada de viaje', c:Math.max(15,Math.round(p*.4/5)*5)});
     return L;
   }
   // Solo una compra por visita
@@ -103,7 +103,7 @@ const Extra = (() => {
   // Feria: puntos de raza, nivel del animal y mimos dados desde el aviso
   const candidatos = (S,h) => Sim.folkOf(S,h).filter(o => presentable(h,o)).sort((a,b) => Sim.rank(h,b)-Sim.rank(h,a));
   const mimosF = S => S.v2.feria ? clamp(S.st.pets-S.v2.feria.mimos,0,10) : 0;
-  const puntos = (S,h,o) => 20+Sim.rank(h,o)*20+Sim.mast(S,h)*3+mimosF(S)*3;
+  const puntos = (S,h,o) => 20+Math.min(2,Sim.tier(Sim.rank(h,o)))*20+Sim.mast(S,h)*3+mimosF(S)*3;
   function presenta(S,i) {
     const v = S.v2, e = v.ev; if (!e||e.k!=='feria'||e.hecho) return null; const o = candidatos(S,e.h)[i]; if (!o) return null;
     const mio = puntos(S,e.h,o), n = v.ganadas||0, r1 = Math.min(95,34+n*8)+R()*14, r2 = r1-8-R()*10, puesto = mio>=r1?1:mio>=r2?2:3, din = premio(S,[0,3,1.5,.6][puesto]);
