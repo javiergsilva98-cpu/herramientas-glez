@@ -6,8 +6,8 @@ type Context = { params: Promise<{ juego: string }> };
 
 const MAX_BYTES = 200_000;
 
-// Cada acción es una función de la migración 015, que es quien comprueba la
-// amistad y los límites del día. Aquí solo se eligen los datos que le llegan.
+// Cada acción es una función de la migración 015 o de la 016 (el pueblo), que
+// son quienes comprueban la amistad y los límites. Aquí solo se eligen los datos que le llegan.
 const ACCIONES: Record<
   string,
   { rpc: string; args: (juego: string, b: Record<string, unknown>) => object }
@@ -70,6 +70,48 @@ const ACCIONES: Record<
     rpc: "juegos_encargo_cobrado",
     args: (_juego, b) => ({ p_id: b.id }),
   },
+  pueblos: {
+    rpc: "juegos_pueblos_mios",
+    args: (p_juego) => ({ p_juego }),
+  },
+  pueblofundar: {
+    rpc: "juegos_pueblo_fundar",
+    args: (p_juego, b) => ({ p_juego, p_codigo: b.codigo }),
+  },
+  pueblover: {
+    rpc: "juegos_pueblo_ver",
+    args: (_juego, b) => ({ p_id: b.id, p_yo: b.yo ?? null }),
+  },
+  pueblofase: {
+    rpc: "juegos_pueblo_fase",
+    args: (_juego, b) => ({
+      p_id: b.id,
+      p_n: b.n,
+      p_clave: b.clave,
+      p_pide: b.pide,
+      p_cada: b.cada,
+      p_precio: b.precio,
+      p_dura: b.dura,
+    }),
+  },
+  puebloentregar: {
+    rpc: "juegos_pueblo_entregar",
+    args: (_juego, b) => ({
+      p_id: b.id,
+      p_entrega: b.entrega,
+      p_n: b.n,
+      p_cosas: b.cosas,
+      p_eur: b.eur,
+    }),
+  },
+  puebloayudar: {
+    rpc: "juegos_pueblo_ayudar",
+    args: (_juego, b) => ({ p_id: b.id, p_n: b.n }),
+  },
+  pueblodecidir: {
+    rpc: "juegos_pueblo_decidir",
+    args: (_juego, b) => ({ p_id: b.id, p_que: b.que, p_valor: b.valor }),
+  },
 };
 
 // Los errores que las funciones lanzan a propósito. El juego los explica.
@@ -83,6 +125,7 @@ const AVISOS = new Set([
   "limite_del_dia",
   "datos_no_validos",
   "encargo_no_existe",
+  "pueblo_no_existe",
   "reintentar",
 ]);
 
