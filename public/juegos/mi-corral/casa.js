@@ -1,5 +1,5 @@
 // La casa: empieza en ruinas, se restaura por fases y se amuebla. Reglas y dibujo de los muebles; no toca la pantalla.
-// S.casa = {f: fase, m: muebles puestos [{k,x,z,r,c}], g: guardados [{k,c}], p: colores elegidos, v: sube con cada cambio}
+// S.casa = {f: fase, m: muebles puestos [{k,x,z,r,c}], g: guardados [{k,c}], p: colores elegidos, d: lo ya dejado para la siguiente obra {producto: cuánto}, v: sube con cada cambio}
 if (typeof Casa==='undefined') globalThis.Casa = (() => {
   // Cada fase dice cómo es la casa y qué cuesta llegar a ella. x y z: medidas por dentro
   const F = [
@@ -29,11 +29,11 @@ if (typeof Casa==='undefined') globalThis.Casa = (() => {
     techo:{n:'Tejado', c:['#e2574c','#3f8fbf','#4f9d3c','#7657ad','#6e7887','#e8903c','#ff8fb4','#8a5a38'], fuera:1},
     puerta:{n:'Puerta', c:['#3f8fbf','#e2574c','#4f9d3c','#ffc93c','#7657ad','#8a5a38'], fuera:1},
   };
-  const NEW = () => ({f:0, v:0, g:[], p:{papel:0,suelo:0,pared:0,techo:0,puerta:0}, m:[{k:'cama',x:-2.9,z:-2,r:0,c:0},{k:'espejo',x:.2,z:-3,r:0,c:3},{k:'cocina',x:2.75,z:-2.75,r:0,c:0},{k:'album',x:3.65,z:1.1,r:3,c:0}]});
+  const NEW = () => ({f:0, v:0, d:{}, g:[], p:{papel:0,suelo:0,pared:0,techo:0,puerta:0}, m:[{k:'cama',x:-2.9,z:-2,r:0,c:0},{k:'espejo',x:.2,z:-3,r:0,c:3},{k:'cocina',x:2.75,z:-2.75,r:0,c:0},{k:'album',x:3.65,z:1.1,r:3,c:0}]});
   const FIJOS = Object.keys(M).filter(k => M[k].fijo);
   // Una partida antigua, o con algo raro, se completa sola
   function wake(S) {
-    const n = NEW(), c = S.casa = {...n,...S.casa}; c.f = Math.max(0,Math.min(F.length-1,c.f|0)); c.p = {...n.p,...c.p}; const ok = o => o&&M[o.k];
+    const n = NEW(), c = S.casa = {...n,...S.casa}; c.f = Math.max(0,Math.min(F.length-1,c.f|0)); c.p = {...n.p,...c.p}; const ok = o => o&&M[o.k]; { const q = (F[c.f+1]||{}).need||{}, d = c.d&&typeof c.d==='object' ? c.d : {}; c.d = {}; for (const g in q) { const n = Math.min(q[g],Math.floor(d[g])||0); if (n>0) c.d[g] = n; } }
     c.g = (c.g||[]).filter(o => ok(o)&&!M[o.k].fijo); c.m = (c.m||[]).filter(o => ok(o)&&Number.isFinite(o.x+o.z)); for (const k of FIJOS) if (!c.m.some(o => o.k===k)) c.m.push(n.m.find(o => o.k===k)); return c;
   }
   const size = o => { const m = M[o.k], t = (o.r||0)%2; return t ? [m.d,m.w] : [m.w,m.d]; }, rect = o => { const [w,d] = size(o); return {x0:o.x-w/2,x1:o.x+w/2,z0:o.z-d/2,z1:o.z+d/2}; };
