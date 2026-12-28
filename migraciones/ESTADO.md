@@ -21,4 +21,4 @@ pregúntame y te digo cuál es el último marcado como ejecutado.
 | 012 | [`012_jara_precio_lugar.sql`](./012_jara_precio_lugar.sql) | Jara: columnas `price`/`place` en `jara_health_events` | ✅ Ejecutado |
 | 013 | [`013_juegos.sql`](./013_juegos.sql) | Minijuegos: tabla `juegos_partidas` con el progreso de cada persona + RLS (cada una solo ve el suyo) | ✅ Ejecutado |
 | 014 | [`014_familia.sql`](./014_familia.sql) | Tabla `familia`: solo la familia ve compra, garaje y Jara; protege los perfiles de gastos. Ejecutar antes de abrir el registro | ✅ Ejecutado |
-| 015 | [`015_juegos_amigos.sql`](./015_juegos_amigos.sql) | Minijuegos: jugar con amigos (código de amigo, visitas, regalos, favores y encargos entre dos). Tablas cerradas; todo pasa por funciones | ⏳ Pendiente |
+| 015 | [`015_juegos_amigos.sql`](./015_juegos_amigos.sql) | Minijuegos: jugar con amigos (código de amigo, visitas, regalos, favores y encargos entre dos). Tablas cerradas; todo pasa por funciones | ✅ Ejecutado |
