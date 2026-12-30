@@ -117,3 +117,47 @@ export function detailedDebts(
   }
   return transactions;
 }
+
+export type SplitMismatch = {
+  expenseId: string;
+  description: string;
+  amount: number;
+  splitSum: number;
+  diff: number;
+};
+
+/**
+ * Detecta gastos cuyo reparto no suma el importe total (por ejemplo, un
+ * reparto "importes exactos" cuyos números no cuadraban, o filas de
+ * reparto duplicadas). Estos gastos desequilibran el balance general sin
+ * que se note en la deuda simplificada de cada par de personas.
+ */
+export function findSplitMismatches(
+  expenses: Expense[],
+  splits: ExpenseSplit[],
+): SplitMismatch[] {
+  const sumByExpense = new Map<string, number>();
+  for (const split of splits) {
+    sumByExpense.set(
+      split.expense_id,
+      (sumByExpense.get(split.expense_id) ?? 0) + Number(split.amount),
+    );
+  }
+
+  const mismatches: SplitMismatch[] = [];
+  for (const expense of expenses) {
+    const splitSum =
+      Math.round((sumByExpense.get(expense.id) ?? 0) * 100) / 100;
+    const diff = Math.round((expense.amount - splitSum) * 100) / 100;
+    if (Math.abs(diff) > 0.01) {
+      mismatches.push({
+        expenseId: expense.id,
+        description: expense.description,
+        amount: expense.amount,
+        splitSum,
+        diff,
+      });
+    }
+  }
+  return mismatches;
+}

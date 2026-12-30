@@ -174,6 +174,56 @@ export async function deleteExpense(roomId: string, expenseId: string) {
   revalidatePath(`/gastos/${roomId}`);
 }
 
+export async function fixExpenseSplit(roomId: string, expenseId: string) {
+  const supabase = await createClient();
+
+  const { data: expense } = await supabase
+    .from("expenses")
+    .select("amount")
+    .eq("id", expenseId)
+    .single();
+  if (!expense) return;
+
+  const { data: existingSplits } = await supabase
+    .from("expense_splits")
+    .select("member_id")
+    .eq("expense_id", expenseId);
+
+  let memberIds = [...new Set((existingSplits ?? []).map((s) => s.member_id))];
+
+  if (memberIds.length === 0) {
+    // No había ningún reparto: repartimos entre todos los miembros de la sala.
+    const { data: members } = await supabase
+      .from("room_members")
+      .select("id")
+      .eq("room_id", roomId);
+    memberIds = (members ?? []).map((m) => m.id);
+  }
+  if (memberIds.length === 0) return;
+
+  const entries: SplitInput[] = memberIds.map((memberId) => ({
+    memberId,
+    value: 0,
+  }));
+  const splits = computeSplitAmounts("equal", expense.amount, entries);
+
+  await supabase.from("expense_splits").delete().eq("expense_id", expenseId);
+  await supabase.from("expense_splits").insert(
+    splits.map((s) => ({
+      expense_id: expenseId,
+      member_id: s.memberId,
+      amount: s.amount,
+      share_value: s.shareValue,
+    })),
+  );
+  await supabase
+    .from("expenses")
+    .update({ split_type: "equal" })
+    .eq("id", expenseId);
+
+  revalidatePath(`/gastos/${roomId}`);
+}
+
 export async function recordSettlement(formData: FormData) {
   const roomId = String(formData.get("room_id") ?? "");
   const fromMemberId = String(formData.get("from_member_id") ?? "");
