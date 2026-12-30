@@ -7,13 +7,13 @@ import { SubmitButton } from "@/components/submit-button";
 import { ToolHeader } from "@/components/tool-header";
 import { getTool } from "@/lib/tools";
 import type { Expense, ExpenseSplit, RoomMember, Settlement } from "@/lib/types/gastos";
-import { computeBalances, detailedDebts, simplifyDebts } from "@/lib/gastos/balances";
+import { computeBalances, detailedDebts, findSplitMismatches, simplifyDebts } from "@/lib/gastos/balances";
 import { expenseCategoryLabel } from "../constants";
 import { AddMemberForm } from "./add-member-form";
 import { AddExpenseButton } from "./add-expense-button";
 import { EditExpenseButton } from "./edit-expense-button";
 import { RecordPaymentButton } from "./record-payment-button";
-import { deleteExpense, deleteSettlement, recordSettlement } from "./actions";
+import { deleteExpense, deleteSettlement, fixExpenseSplit, recordSettlement } from "./actions";
 
 type Tab = "resumen" | "gastos" | "miembros";
 
@@ -128,6 +128,7 @@ export default async function RoomPage({
   );
   const simplified = simplifyDebts(balances);
   const detailed = detailedDebts(expenses, splits);
+  const mismatches = findSplitMismatches(expenses, splits);
 
   const feed: FeedEntry[] = [
     ...expenses.map((e) => ({
@@ -174,6 +175,46 @@ export default async function RoomPage({
       </ToolHeader>
 
       <main className="mx-auto max-w-md p-6 pb-24">
+        {mismatches.length > 0 && (
+          <div className="mb-6 flex flex-col gap-2 rounded-lg border border-red-300 bg-red-50 p-4 text-sm dark:border-red-900 dark:bg-red-950/40">
+            <p className="font-medium text-red-700 dark:text-red-400">
+              {mismatches.length === 1
+                ? "Hay un gasto cuyo reparto no cuadra con su importe"
+                : `Hay ${mismatches.length} gastos cuyo reparto no cuadra con su importe`}
+            </p>
+            <p className="text-red-700/80 dark:text-red-400/80">
+              Esto descuadra el balance total aunque las deudas de cada
+              persona parezcan correctas. Puedes recalcular el reparto a
+              partes iguales entre quien ya estuviera metido.
+            </p>
+            <ul className="flex flex-col gap-2">
+              {mismatches.map((m) => (
+                <li
+                  key={m.expenseId}
+                  className="flex items-center justify-between gap-2 rounded-md border border-red-200 bg-white px-3 py-2 dark:border-red-900 dark:bg-neutral-900"
+                >
+                  <span>
+                    <span className="font-medium">{m.description}</span>
+                    <span className="block text-xs text-red-700/80 dark:text-red-400/80">
+                      Importe {m.amount.toFixed(2)} € · reparto suma{" "}
+                      {m.splitSum.toFixed(2)} € ({m.diff > 0 ? "faltan" : "sobran"}{" "}
+                      {Math.abs(m.diff).toFixed(2)} €)
+                    </span>
+                  </span>
+                  <form action={fixExpenseSplit.bind(null, roomId, m.expenseId)}>
+                    <SubmitButton
+                      pendingText="Arreglando…"
+                      className="whitespace-nowrap text-xs text-red-700 underline underline-offset-2 dark:text-red-400"
+                    >
+                      Recalcular
+                    </SubmitButton>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="mb-6 flex gap-2 text-sm">
           <TabLink roomId={roomId} tab="resumen" active={tab === "resumen"}>
             Resumen
