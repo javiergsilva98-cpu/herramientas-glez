@@ -50,7 +50,7 @@ body #acc{bottom:calc(26px + var(--sb,0px)*.6)}
 /* Reservas por habitación, misiones a elegir, letreros con icono y resumen del día */
 #fama span{display:block;line-height:1;text-align:left}#fama b{display:block}#hc{display:block;color:#d99a12;font-size:11px;letter-spacing:1px;line-height:1}#hc s{color:#dccdae;text-decoration:none}
 #mv{color:var(--soft);font-size:12px;font-weight:800;white-space:nowrap}
-#metas{pointer-events:auto;display:flex;flex-direction:column;gap:6px;width:100%}#metas button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 14px;border-radius:18px;background:var(--card);box-shadow:0 2px 8px #2b1a0a33;text-align:left;font-size:15px;line-height:1.15}#metas em{color:var(--green2);font-weight:800;white-space:nowrap}
+#metas,#plista{pointer-events:auto;display:flex;flex-direction:column;gap:6px;width:100%}#metas button,#plista button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 14px;border-radius:18px;background:var(--card);box-shadow:0 2px 8px #2b1a0a33;text-align:left;font-size:15px;line-height:1.15}#metas em{color:var(--green2);font-weight:800;white-space:nowrap}
 .cal.hab{grid-template-columns:30px repeat(5,1fr)}.cal .n{background:none;font-weight:800;font-size:15px;color:var(--soft)}.cal button{height:44px;border-radius:9px;background:#a9cfe0;font-size:13px;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 5px}.cal button.ya{background:#c9dcb8}.cal.hab div{height:44px}.cal.hab .h{height:20px}
 .pin{display:flex;align-items:center;gap:5px}.pin i{font-size:17px;line-height:1}.pin.ico{padding:6px;border-radius:50%;width:34px;height:34px;justify-content:center}.pin.ico span{display:none}
 .res{text-align:left;margin:10px 0 16px}.res div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}.res div:first-child{border:0}.res b{font-weight:800;white-space:nowrap}.res h3{padding:12px 0 2px}.res p{margin:0!important;padding:3px 0}
@@ -60,6 +60,8 @@ body #acc{bottom:calc(26px + var(--sb,0px)*.6)}
 #noche.apagon{opacity:.38;transition:opacity .4s}#noche.apagon.on,#noche.apagon.sube{opacity:1}
 #meta em,#mv,#metas em{flex:none}
 #mini:not([hidden])~#noche.apagon{opacity:0}
+.pop.dice{animation:dice 2.9s ease-out forwards;-webkit-text-stroke:0;font-size:15px;line-height:1.15;color:var(--ink)}.pop.dice b{padding:6px 12px;border-radius:15px;background:#fffdf7;box-shadow:0 2px 7px #2b1a0a33;font-weight:700}@keyframes dice{0%{opacity:0;margin-top:8px}8%,85%{opacity:1;margin-top:0}100%{opacity:0;margin-top:-6px}}
+#pend{pointer-events:auto;display:flex;align-items:center;gap:9px;min-height:40px;padding:4px 13px;border-radius:20px;background:#fffdf7f2;box-shadow:0 2px 8px #2b1a0a33,inset 0 0 0 2px var(--sun);font-size:18px;line-height:1}#pend b{font-size:15px;font-weight:800;margin-left:3px}#pend.salta{animation:salta .5s}@keyframes salta{30%{transform:scale(1.18)}60%{transform:scale(.95)}}
 
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
