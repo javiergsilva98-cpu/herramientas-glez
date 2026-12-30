@@ -55,6 +55,11 @@ body #acc{bottom:calc(26px + var(--sb,0px)*.6)}
 .pin{display:flex;align-items:center;gap:5px}.pin i{font-size:17px;line-height:1}.pin.ico{padding:6px;border-radius:50%;width:34px;height:34px;justify-content:center}.pin.ico span{display:none}
 .res{text-align:left;margin:10px 0 16px}.res div{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--line)}.res div:first-child{border:0}.res b{font-weight:800;white-space:nowrap}.res h3{padding:12px 0 2px}.res p{margin:0!important;padding:3px 0}
 .req{display:block;font-size:15px;line-height:1.35}
+.cal .h.fi,#hd.fi{color:#a36b00!important}.cal .h.pu,#hd.pu{color:#c9573f!important;font-weight:800}
+.opc.varias{flex-wrap:wrap;padding-top:8px}
+#noche.apagon{opacity:.38;transition:opacity .4s}#noche.apagon.on,#noche.apagon.sube{opacity:1}
+#meta em,#mv,#metas em{flex:none}
+#mini:not([hidden])~#noche.apagon{opacity:0}
 
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
