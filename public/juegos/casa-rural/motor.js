@@ -227,7 +227,7 @@ const Motor = (() => {
   }
   function init(canvas) {
     ren = new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'}); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap; cam = new T.PerspectiveCamera(28,1,4,110); scene = new T.Scene(); scene.background = new T.Color('#8fd050'); actors = new T.Group(); scene.add(actors); mat = pintura(); cielos(); acabado();
-    hemi = new T.HemisphereLight('#dcebff','#b3a27a',.5); sun = new T.DirectionalLight('#fff1d2',3.1); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera,{left:-11,right:11,top:19,bottom:-13,near:1,far:60}); sun.shadow.normalBias = .035; sun.shadow.bias = -.0005; scene.add(hemi,sun,sun.target); piezas();
+    hemi = new T.HemisphereLight('#dcebff','#b3a27a',.5); sun = new T.DirectionalLight('#fff1d2',3.1); sun.castShadow = true; sun.shadow.mapSize.setScalar(2048); Object.assign(sun.shadow.camera,{left:-11,right:11,top:19,bottom:-13,near:1,far:60}); sun.shadow.normalBias = .035; sun.shadow.bias = -.0005; scene.add(hemi,sun,sun.target); piezas(); guardaSombras();
   }
   // h: hora del día, de 0 a 24
   function cielo(h) {
@@ -240,12 +240,22 @@ const Motor = (() => {
     W = w; H = h; ren.setPixelRatio(Math.min(devicePixelRatio||1,dpr)); ren.setSize(w,h,false); cam.aspect = w/h; view.snap = 1; const r = ren.getPixelRatio(), a = Math.max(1,Math.floor(w*r)), b = Math.max(1,Math.floor(h*r)); rtE?.dispose(); rtF.forEach(x => x.dispose());
     const ok = ren.extensions.has('EXT_color_buffer_float')||ren.extensions.has('EXT_color_buffer_half_float'), o = {type:ok?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false}; rtE = new T.WebGLRenderTarget(a,b,{type:o.type,samples:4}); rtF = [4,4,16,16].map(k => new T.WebGLRenderTarget(Math.max(1,a/k|0),Math.max(1,b/k|0),o));
   }
+  // La sombra de lo que no se mueve se guarda y solo se rehace si cambia algo; encima se dibuja, a cada imagen, la de la gente. Se ve igual y cuesta mucho menos
+  let quieta = null, llaveS = NaN, hechaS = 0; function guardaSombras() {
+    const sm = ren.shadowMap, f0 = sm.render, gl = ren.getContext(), fb = t => ren.properties.get(t).__webglFramebuffer, copia = (de,a) => { gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fb(de)); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fb(a)); gl.blitFramebuffer(0,0,2048,2048,0,0,2048,2048,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST); };
+    sm.render = (L,s,c) => {
+      if (!sm.enabled||!sm.needsUpdate||L[0]!==sun) return f0.call(sm,L,s,c);
+      let k = sun.position.x*7+sun.position.y*131+sun.position.z*1777; for (const o of s.children) if (o!==actors&&o.isObject3D) k = (k*1.0000931+o.id*(o.visible?3:1)*.137+o.scale.y*2.71+o.position.y*.93)%1e7;
+      if (k!==llaveS||!quieta) { hechaS++; actors.visible = false; f0.call(sm,L,s,c); actors.visible = true; const map = sun.shadow.map; if (!quieta) { quieta = new T.WebGLRenderTarget(2048,2048,{minFilter:map.texture.minFilter,magFilter:map.texture.magFilter}); quieta.texture.generateMipmaps = false; } const rt = ren.getRenderTarget(); ren.setRenderTarget(quieta); ren.setRenderTarget(map); copia(map,quieta); gl.bindFramebuffer(gl.FRAMEBUFFER,fb(map)); ren.setRenderTarget(rt); llaveS = k; sm.needsUpdate = true; }
+      const v = s.children.map(o => o.visible); for (const o of s.children) if (o!==actors&&!o.isLight) o.visible = false; ren.clear = () => { const map = sun.shadow.map; copia(quieta,map); gl.bindFramebuffer(gl.FRAMEBUFFER,fb(map)); }; try { f0.call(sm,L,s,c); } finally { delete ren.clear; if (ren.clear!==limpia) ren.clear = limpia; } s.children.forEach((o,i) => { o.visible = v[i]; });
+    }; const limpia = ren.clear;
+  }
   let tick = 0, media = 0;
   function dibuja(dt,fx,fz,zoom=1) {
     time += dt; U.uT.value = time; const k = view.snap ? 1 : 1-Math.exp(-dt*6); view.snap = 0; view.x += (fx-view.x)*k; view.z += (fz-view.z)*k;
-    const t = Math.tan(14*Math.PI/180), D = Math.max(23,Math.min(44,9.2/2/(t*cam.aspect)))*zoom, a = .9; view.D ||= D; view.D += (D-view.D)*k; const d = view.D;
-    view.w = d*t*cam.aspect+3.5; view.n = d*.42+4; view.s = d*.36+4; cam.position.set(view.x,Math.sin(a)*d,view.z+Math.cos(a)*d); cam.lookAt(view.x,.4,view.z); cam.updateProjectionMatrix();
-    const sx = Math.round(view.x*2)/2, sz = Math.round(view.z*2)/2; sun.position.set(sx-9-bajo*3,19-bajo*5,sz+8); sun.target.position.set(sx,0,sz); for (const m of Many.all) m.end();
+    const t = Math.tan(14*Math.PI/180), D = Math.max(23,Math.min(44,9.2/2/(t*cam.aspect)))*zoom; view.o = (view.o||0)+((view.out?1:0)-(view.o||0))*(view.snap2 ? 1 : 1-Math.exp(-dt*4)); view.snap2 = 0; const o = view.o, a = .9-.37*o; view.D ||= D; view.D += (D-view.D)*k; const d = view.D;
+    view.w = d*t*cam.aspect+3.5; view.n = d*(.42+.75*o)+4; view.s = d*.36+4; cam.position.set(view.x,Math.sin(a)*d,view.z+Math.cos(a)*d); cam.lookAt(view.x,.4,view.z); cam.updateProjectionMatrix();
+    const sx = Math.round(view.x*2)/2, sz = Math.round(view.z*2)/2; const bj = Math.round(bajo*160)/160; sun.position.set(sx-9-bj*3,19-bj*5,sz+8); sun.target.position.set(sx,0,sz); for (const m of Many.all) m.end();
     if (pide) hornea(); ren.shadowMap.autoUpdate = false; if (media===0||++tick%2===0) ren.shadowMap.needsUpdate = true; ren.setRenderTarget(rtE); ren.render(scene,cam);
     const F = tela.fin.uniforms; if (flor) { const B = tela.brillo.uniforms, G = tela.borra.uniforms, bl = (a,b,x,y) => { G.t.value = a.texture; G.d.value.set(x/b.width,y/b.height); pasa(tela.borra,b); }; B.t.value = rtE.texture; B.d.value.set(1/rtE.width,1/rtE.height); pasa(tela.brillo,rtF[0]); bl(rtF[0],rtF[1],1,0); bl(rtF[1],rtF[0],0,1); bl(rtF[0],rtF[2],1,0); bl(rtF[2],rtF[3],0,1); bl(rtF[3],rtF[2],1,0); bl(rtF[2],rtF[3],0,1); F.b1.value = rtF[0].texture; F.b2.value = rtF[3].texture; }
     F.t.value = rtE.texture; F.f.value = flor; F.g.value = time%7; pasa(tela.fin,null);
@@ -263,5 +273,5 @@ const Motor = (() => {
   function posan(L,c,w,h,o) { for (const m of Many.all) m.n = 0; const v = {...view}, t0 = time; Object.assign(view,{x:0,z:0,w:50,n:50,s:50}); time = 1; for (const [k,x,a,s,q] of L) persona(x,0,0,a||0,0,0,{...k,s:s||k.s,...q}); for (const m of Many.all) m.end(); scene.remove(actors); const r = foto([actors],c,w,h,o); scene.add(actors); Object.assign(view,v); time = t0; return r; }
   let escalon = 0; function aligera() { const E = [() => { dpr = 1.6; },() => { media = 1; },() => { for (const o of prados) o.count = o.userData.n>>1; },() => { dpr = 1.3; },() => { flor = 0; },() => { for (const o of prados) o.visible = false; dpr = 1.1; },() => { mat.defines.NIVEL = 0; mat.needsUpdate = true; },() => { ren.shadowMap.enabled = false; mat.needsUpdate = true; }]; if (escalon>=E.length) return; E[escalon++](); resize(W,H); }
   const pantalla = (x,y,z) => { _v.set(x,y,z).project(cam); return {x:(_v.x+1)/2*W,y:(1-_v.y)/2*H,v:_v.z<1}; };
-  return {prados,foto,posan,T,Build,Many,P,xf,col,rnd,pick,view,init,resize,dibuja,cielo,luces,persona,gente,pantalla,aligera,ocluye,cesped,U,tree,pine,bush,flower,fence,windowAt,rboxGeo,SKIN,HAIR,PANTS,get scene() { return scene; },get mat() { return mat; },get time() { return time; },get noche() { return noche; },get ren() { return ren; }};
+  return {prados,foto,posan,T,Build,Many,P,xf,col,rnd,pick,view,init,resize,dibuja,cielo,luces,persona,gente,pantalla,aligera,ocluye,cesped,U,tree,pine,bush,flower,fence,windowAt,rboxGeo,SKIN,HAIR,PANTS,get scene() { return scene; },get mat() { return mat; },get time() { return time; },get noche() { return noche; },get hechaS() { return hechaS; },get ren() { return ren; }};
 })();
