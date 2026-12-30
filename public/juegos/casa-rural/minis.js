@@ -2,12 +2,12 @@
 const Mini = (() => {
   const {T,Build} = Motor, $ = s => document.querySelector(s), W = 360, H = 400, cl = (v,a=0,b=1) => Math.max(a,Math.min(b,v)), lerp = (a,b,k) => a+(b-a)*k;
   // ---- Fotos de los muebles, hechas con el mismo modelo 3D ----
-  let est = null; const fotos = {}, urls = {};
+  let est = null; const esf = {}, fotos = {}, urls = {};
   function foto(t,c,raro,viejo,N=360) {
     const id = [t,c,raro,viejo,N].join(); if (fotos[id]) return fotos[id]; const ren = Motor.ren;
-    if (!est) { const s = new T.Scene(); s.add(new T.HemisphereLight('#fff8ee','#c2a58c',2.1)); const l = new T.DirectionalLight('#fff0d8',2.2); l.position.set(-3,6,5); s.add(l); est = {s,cam:new T.PerspectiveCamera(24,1,.1,60),m:new T.MeshLambertMaterial({vertexColors:true})}; }
-    const o = Mundo.mueble(t,c,raro,viejo).mesh(est.m,false); est.s.add(o); o.geometry.computeBoundingSphere(); const B = o.geometry.boundingSphere, d = B.radius/Math.sin(12*Math.PI/180)*.98; est.cam.position.set(B.center.x+d*.38,B.center.y+d*.36,B.center.z+d*.86); est.cam.lookAt(B.center);
-    const rt = new T.WebGLRenderTarget(N,N,{samples:4}), px = new Uint8Array(N*N*4), ca = ren.getClearAlpha(), au = ren.shadowMap.autoUpdate; ren.shadowMap.autoUpdate = false; ren.setClearAlpha(0); ren.setRenderTarget(rt); ren.clear(); ren.render(est.s,est.cam); ren.readRenderTargetPixels(rt,0,0,N,N,px); ren.setRenderTarget(null); ren.setClearAlpha(ca); ren.shadowMap.autoUpdate = au; rt.dispose(); est.s.remove(o); o.geometry.dispose();
+    if (!est) { const s = new T.Scene(); s.add(new T.HemisphereLight('#fff8ee','#c2a58c',.9)); const l = new T.DirectionalLight('#fff0d8',2.5); l.position.set(-3,6,5); s.add(l); est = {s,cam:new T.PerspectiveCamera(24,1,.1,60),m:Motor.mat}; s.environment = Motor.scene.environment; }
+    const o = Mundo.mueble(t,c,raro,viejo).mesh(est.m,false); est.s.add(o); const B = esf[t] ||= (() => { const q = Mundo.mueble(t,c,1,0).mesh(est.m,false).geometry; q.computeBoundingSphere(); const b = q.boundingSphere; q.dispose(); return b; })(), d = B.radius/Math.sin(12*Math.PI/180)*.98; est.cam.position.set(B.center.x+d*.38,B.center.y+d*.36,B.center.z+d*.86); est.cam.lookAt(B.center);
+    const rt = new T.WebGLRenderTarget(N,N,{samples:4}), px = new Uint8Array(N*N*4), ca = ren.getClearAlpha(), au = ren.shadowMap.autoUpdate; U = Motor.U, n0 = U.uN.value, e0 = est.m.envMapIntensity; U.uFoto.value = 1; U.uN.value = 0; est.m.envMapIntensity = .75; ren.shadowMap.autoUpdate = false; ren.setClearAlpha(0); ren.setRenderTarget(rt); ren.clear(); ren.render(est.s,est.cam); ren.readRenderTargetPixels(rt,0,0,N,N,px); ren.setRenderTarget(null); U.uFoto.value = 0; U.uN.value = n0; est.m.envMapIntensity = e0; ren.setClearAlpha(ca); ren.shadowMap.autoUpdate = au; rt.dispose(); est.s.remove(o); o.geometry.dispose();
     const cv = lienzo(N,N), x = cv.getContext('2d'), im = x.createImageData(N,N), lut = lut0 ||= Uint8Array.from({length:256},(_,i) => Math.round(255*Math.pow(i/255,1/2.2)));
     for (let y=0;y<N;y++) for (let i=0;i<N;i++) { const a = (y*N+i)*4, b = ((N-1-y)*N+i)*4, al = px[b+3]; for (let k=0;k<3;k++) im.data[a+k] = lut[al ? Math.min(255,Math.round(px[b+k]*255/al)) : 0]; im.data[a+3] = al; } x.putImageData(im,0,0); return fotos[id] = cv;
   }
@@ -50,7 +50,7 @@ const Mini = (() => {
 
   // ---- Restaurar: lijar, reparar y dar color. b: ventaja por descansar bien ----
   const restaura = (p,b,FIN) => abre(async () => {
-    const viejo = foto(p.t,'#7d6c5c',0,1), lijado = foto(p.t,'#d8b88c',0,0), im = c => (x,m) => { x.drawImage(m,10,5,340,340); }; const di = m => x => im()(x,m), seg = 13+b*2;
+    const viejo = foto(p.t,'#7d6c5c',0,1), lijado = foto(p.t,'#d8b88c',0,2), im = c => (x,m) => { x.drawImage(m,10,5,340,340); }; const di = m => x => im()(x,m), seg = 13+b*2;
     const mug = x => { im()(x,viejo); x.globalCompositeOperation = 'source-atop'; for (let i=0;i<26;i++) { const a = Math.sin(i*7.3+p.semilla)*.5+.5, c = Math.sin(i*3.1+p.semilla*2)*.5+.5; x.fillStyle = i%2?'#4a3a2c44':'#a8a39a55'; x.beginPath(); x.ellipse(20+a*320,20+c*310,14+i%4*7,7+i%3*5,i,0,7); x.fill(); } x.globalCompositeOperation = 'source-over'; };
     const q1 = await frota({titulo:'Lija la madera',ayuda:'Frota con el dedo hasta quitar toda la mugre',abajo:() => { banco(); di(lijado)(g); },arriba:mug,radio:25+b*2,seg,color:'#c9a77c',util:'lija'}); if (q1===null) return null;
     let k = 0, s = 0, flash = 0; const N = 4, P = [[120,120],[240,150],[130,235],[225,265]], o = {titulo:'Clava lo que está suelto',ayuda:'Toca cuando la aguja pase por el verde',down() { if (k>=N) return; const v = Math.abs(mar()), a = .17+b*.025, r = v<a ? 1 : v<a*2.1 ? .6 : .15; s += r; flash = .5; o.msg = r===1?'¡Perfecto!':r>.5?'Bien':'Uy'; Son(r>.5?'clavo':'mal'); chispas(P[k][0],P[k][1],r===1?'#ffc93c':'#b8b0a4',r===1?14:5); k++; if (k>=N) o.fin(s/N); },
