@@ -1,14 +1,14 @@
-// Reglas del juego, sin pantalla: habitaciones, muebles, reservas, desayuno, huerto y tu casa.
+// Reglas del juego, sin pantalla: habitaciones, muebles, reservas, desayuno, huerto, gallinero, álbum y tu casa.
 const R = (() => {
   const rand = (a,b) => a+Math.random()*(b-a), ri = (a,b) => Math.floor(rand(a,b+1)), pick = a => a[Math.floor(Math.random()*a.length)], cl = (v,a,b) => Math.max(a,Math.min(b,v));
   const MUEBLE = {
-    silla:{n:'Silla',p:22,taller:0,esp:{n:'Mecedora del abuelo',t:'Los senderistas descansan de lujo',to:'senderista'}},
-    mesilla:{n:'Mesilla',p:20,taller:0,esp:{n:'Mesilla con cajón secreto',t:'Las propinas suben un 30 %',tip:.3}},
-    lampara:{n:'Lámpara',p:26,taller:0,esp:{n:'Lámpara modernista',t:'La habitación vale 6 € más por noche',eur:6}},
-    espejo:{n:'Espejo',p:30,taller:0,esp:{n:'Espejo dorado',t:'A las parejas les encanta',to:'pareja'}},
-    comoda:{n:'Cómoda',p:46,taller:1,esp:{n:'Cómoda de la bisabuela',t:'A las familias les cabe todo',to:'familia'}},
-    escritorio:{n:'Escritorio',p:52,taller:1,esp:{n:'Escritorio de notario',t:'Quien teletrabaja no quiere irse',to:'tele'}},
-    cama:{n:'Cama antigua',p:64,taller:2,esp:{n:'Cama con dosel',t:'Las parejas sueñan con ella',to:'pareja'}},
+    silla:{n:'Silla',p:22,taller:0,esp:{n:'Mecedora del abuelo',t:'Los senderistas descansan de lujo',to:'senderista'},esp2:{n:'Silla de enea pintada',t:'Los artistas la dibujan una y otra vez',to:'artista'}},
+    mesilla:{n:'Mesilla',p:20,taller:0,esp:{n:'Mesilla con cajón secreto',t:'Las propinas suben un 30 %',tip:.3},esp2:{n:'Mesilla del farero',t:'La habitación vale 5 € más por noche',eur:5}},
+    lampara:{n:'Lámpara',p:26,taller:0,esp:{n:'Lámpara modernista',t:'La habitación vale 6 € más por noche',eur:6},esp2:{n:'Quinqué de la mina',t:'Los senderistas leen el mapa a su luz',to:'senderista'}},
+    espejo:{n:'Espejo',p:30,taller:0,esp:{n:'Espejo dorado',t:'A las parejas les encanta',to:'pareja'},esp2:{n:'Espejo de la feria',t:'Las familias se parten de risa',to:'familia'}},
+    comoda:{n:'Cómoda',p:46,taller:1,esp:{n:'Cómoda de la bisabuela',t:'A las familias les cabe todo',to:'familia'},esp2:{n:'Cómoda de la botica',t:'Los ciclistas guardan aquí de todo',to:'ciclista'}},
+    escritorio:{n:'Escritorio',p:52,taller:1,esp:{n:'Escritorio de notario',t:'Quien teletrabaja no quiere irse',to:'tele'},esp2:{n:'Mesa de dibujo',t:'Los artistas trabajan en ella hasta tarde',to:'artista'}},
+    cama:{n:'Cama antigua',p:64,taller:2,esp:{n:'Cama con dosel',t:'Las parejas sueñan con ella',to:'pareja'},esp2:{n:'Cama del carretero',t:'Los ciclistas duermen como troncos',to:'ciclista'}},
   };
   // comoda y escritorio comparten sitio: ahí se decide para quién es la habitación
   const HUECO = {silla:'silla',mesilla:'mesilla',lampara:'lampara',espejo:'espejo',comoda:'grande',escritorio:'grande',cama:'cama'};
@@ -16,15 +16,68 @@ const R = (() => {
     senderista:{n:'Senderista',pers:1,p:24,like:['silla','cama'],pide:['Vengo molido de la ruta','Solo quiero una buena silla y dormir']},
     pareja:{n:'Pareja',pers:2,p:36,like:['espejo','lampara'],pide:['Queremos algo con encanto','Celebramos nuestro aniversario']},
     familia:{n:'Familia',pers:3,p:46,like:['comoda','mesilla'],pide:['Traemos ropa para un regimiento','Los niños lo tocan todo, aviso']},
+    ciclista:{n:'Ciclistas',pers:2,p:38,like:['cama','comoda'],pide:['Cien kilómetros y dos puertos hoy','¿Las bicis pueden dormir dentro?']},
+    artista:{n:'Artista',pers:1,p:36,like:['lampara','silla'],pide:['Busco buena luz y calma','Aquí se me ocurrirá algo, seguro']},
     tele:{n:'Teletrabajo',pers:1,p:32,like:['escritorio','silla'],pide:['Necesito un escritorio y silencio','Tengo reunión a primera hora']},
   };
   const COLOR = [['Crema','#f6e7c8'],['Salvia','#b9cfae'],['Cielo','#a9cfe0'],['Rosa','#efc3bd'],['Mostaza','#efcf7d'],['Lavanda','#cbbfe3']];
+  const MURO = [['Cal','#fff6e6'],['Crema','#f6e3b8'],['Melocotón','#f0c3a0'],['Salvia','#c9d8b8'],['Cielo','#bcd9e4'],['Rosa','#eec4bf'],['Ocre','#e0b05c']], TEJA = [['Terracota','#d0704a'],['Vino','#a04a42'],['Pizarra','#66707c'],['Verde','#5f8a6a']], POSTIGO = [['Verde','#4f8f7a'],['Azul','#4f7fa5'],['Rojo','#c9573f'],['Miel','#c98b4b'],['Lavanda','#9a86c4'],['Blanco','#fffaf0']];
   const FIN = [['Nogal','#8a5a38'],['Miel','#c98b4b'],['Blanco roto','#efe6d2'],['Verde salvia','#7fa386'],['Azul añil','#4f7fa5'],['Rojo teja','#c9573f']];
-  const COMIDA = {pan:{n:'Pan',p:1},cafe:{n:'Café',p:1},tomate:{n:'Tomates',p:2},fresa:{n:'Fresas',p:2}};
-  const NOM = {senderista:['Paco','Nuria','Iker','Lola','Mateo','Greta'],pareja:['Ana y Luis','Marta e Inés','Hugo y Leo','Clara y Tomás','Rosa y Pepe'],familia:['Los Ruiz','Los Vega','Los Ferrer','Los Molina','Los Prado'],tele:['Sofía','Bruno','Aitana','Dani','Elsa']};
-  const OBRA = [0,150,320], COLCHON = [70,190], BANO = [110,280], DORM = [110,320,700], TALLER = [140,420], HUERTO = [70,160];
+  const COMIDA = {pan:{n:'Pan',p:1},cafe:{n:'Café',p:1},tomate:{n:'Tomates',p:2},fresa:{n:'Fresas',p:2},huevo:{n:'Huevos',p:2},dulce:{n:'Bizcocho',p:0}};
+  // A quién se dedica una habitación, con tres mejoras que se ven dentro
+  const TEMA = {
+    senderista:{n:'Refugio del caminante',c:'#7fa386',lv:['Mapas y perchero de botas','Banco para la mochila','Estufa de leña']},
+    pareja:{n:'Nido de enamorados',c:'#e98a7c',lv:['Guirnalda de luces','Banco con flores y cava','Chimenea de piedra']},
+    familia:{n:'Cuarto de aventuras',c:'#ffc93c',lv:['Banderines y estrellas','Baúl de juguetes','Cama tienda para los niños']},
+    tele:{n:'Estudio tranquilo',c:'#7fb6d6',lv:['Corcho y reloj','Archivador e impresora','Librería hasta el techo']},
+    ciclista:{n:'Parada de ciclistas',c:'#c9573f',lv:['Medallas y maillot','Banco de herramientas','Soporte para la bici']},
+    artista:{n:'Estudio de artista',c:'#b48cf2',lv:['Cuadros del pueblo','Baúl de pinturas','Caballete junto a la luz']},
+  };
+  const PTEMA = [90,210,420], VISTA = [85,190], COLEC = {1:'Herencia de la tía',2:'Artesanía del pueblo'};
+  // Los huéspedes: [nombre, tipo, cara, quién es, qué te cuenta cuando ya es amigo, regalo, condición]. cara%4 en 2 o 3: pelo largo
+  // Regalo: un mueble especial (tipo y colección), una gallina o dinero
+  const GENTE = [
+    ['Paco','senderista',0,'Cartero jubilado. Anda más ahora que cuando repartía.','Guarda todas las postales que nunca encontraron dueño. Te ha escrito una.',['m','silla',1]],
+    ['Nuria','senderista',6,'Cuenta pájaros para una revista. Va por el 312.','El pájaro 313 lo vio desde tu huerto y le ha puesto el nombre de la casa.',['e',60]],
+    ['Iker','senderista',12,'Hace el camino por una apuesta que perdió en 2009.','Resulta que la apuesta la ganó. Le gusta tanto andar que no lo dijo.',['m','lampara',2]],
+    ['Lola','senderista',22,'Viaja con un bastón que talló su abuelo.','Ha añadido una muesca al bastón por cada noche que durmió aquí.',['m','cama',1]],
+    ['Mateo','senderista',28,'Geólogo. Llena la mochila de piedras y luego se queja.','La piedra de tu puerta tiene cien millones de años. Dice que no la muevas.',['e',70]],
+    ['Greta','senderista',35,'Va descalza siempre que puede. En enero también.','Te regala sus botas, sin estrenar. Le hacían daño a la vista.',['m','silla',2]],
+    ['Ana y Luis','pareja',2,'Se conocieron en un ascensor averiado.','Han llamado Avería a su perra. Vendrán con ella.',['m','espejo',1]],
+    ['Marta e Inés','pareja',7,'Se casan en junio y no se ponen de acuerdo en la tarta.','Al final, tu bizcocho. Quieren la receta para doscientos.',['m','mesilla',1]],
+    ['Hugo y Leo','pareja',13,'Uno madruga y el otro trasnocha. Se ven para comer.','Aquí han desayunado juntos por primera vez en años.',['m','lampara',1]],
+    ['Clara y Tomás','pareja',18,'Celebran su aniversario cada mes, por si acaso.','Ya van por el aniversario 214. El 215 también lo quieren aquí.',['e',90]],
+    ['Rosa y Pepe','pareja',26,'Cincuenta años juntos y siguen discutiendo el mapa.','Pasaron su luna de miel en esta casa, con tu tía. Era la habitación 1.',['m','cama',1]],
+    ['Los Ruiz','familia',4,'Vienen con una niña que lo pregunta todo.','La niña quiere ser hotelera. Te ha hecho un plano de la casa con tobogán.',['m','comoda',1]],
+    ['Los Vega','familia',11,'El pequeño solo come cosas rojas.','Tu huerto de tomates y fresas les ha salvado las vacaciones.',['g']],
+    ['Los Ferrer','familia',16,'Llevan parchís, dominó y tres barajas.','Te han dejado un parchís con tu color ya elegido: el amarillo.',['m','espejo',2]],
+    ['Los Molina','familia',25,'Han perdido una tortuga en cada viaje. Siempre vuelve.','La tortuga se quedó tres semanas en tu huerto. Volvió más gorda.',['m','mesilla',2]],
+    ['Los Prado','familia',30,'Mellizos y un padre que duerme de pie.','El padre durmió once horas seguidas. Llora al recordarlo.',['e',100]],
+    ['Sofía','tele',3,'Programadora. Habla con un pato de goma.','El pato lleva una pegatina de tu casa. Dice que ahora le da mejores ideas.',['m','escritorio',1]],
+    ['Bruno','tele',9,'Traduce manuales de lavadora a cinco idiomas.','En la página 43 de un manual ha escondido tu dirección.',['e',70]],
+    ['Aitana','tele',14,'Hace crucigramas para el periódico.','Ocho letras, donde mejor se duerme: tu casa salió el domingo.',['m','lampara',2]],
+    ['Dani','tele',21,'Tiene reuniones con gente que está desayunando en Japón.','Su jefa ha visto tu huerto por la cámara. Viene en primavera.',['m','escritorio',2]],
+    ['Elsa','tele',38,'Escribe una novela de crímenes en un pueblo tranquilo.','En la novela nadie muere en tu casa. Lo ha puesto por escrito.',['m','silla',1]],
+    ['Nico y Sara','ciclista',8,'Van en tándem. Deciden los dos, frena uno.','Te confiesan que Sara no pedalea en las cuestas. Nico ya lo sabía.',['m','comoda',2]],
+    ['Eva y Marcos','ciclista',34,'Coleccionan puertos de montaña y agujetas.','Han puesto a la cuesta de tu camino el nombre de tu tía.',['m','cama',2]],
+    ['Las Gemelas Rubio','ciclista',15,'Compiten hasta para subir la escalera.','Empataron. Es la primera vez y no saben qué hacer.',['e',110]],
+    ['Vera','artista',10,'Pinta solo puertas. La tuya le parece muy seria.','Tu puerta cuelga ahora en una galería, sonriendo.',['m','silla',2]],
+    ['Teo','artista',20,'Compone con los ruidos de las casas viejas.','El crujido de tu escalera es el estribillo de su última canción.',['m','escritorio',2]],
+    ['Olga','artista',27,'Hace cerámica y rompe la mitad a propósito.','Te ha hecho una taza. Entera.',['e',90]],
+    ['Doña Remedios','pareja',42,'La mejor amiga de tu tía. Trae a su hermana y muchas opiniones.','Tu tía ganó la casa al mus. Ella le debía la revancha y nunca se la dio.',['m','cama',1],['Quiere ver el salón de tu casa bien arreglado',S => S.casa.salon>1]],
+    ['Chef Amaya','artista',31,'Cocinera famosa que viaja de incógnito con el gorro puesto.','Ha puesto en su carta «Huevos como los de aquella casa».',['e',200],['Ha oído hablar de tu bizcocho',S => S.st.bizcocho>1]],
+    ['El Conde de Pega','tele',17,'Dice que es conde. Lleva la corona en la maleta.','No es conde. Es actor y lleva doce años ensayando el papel.',['m','espejo',1],['Solo duerme en casas con buena fachada',S => S.casa.fach.lv>1]],
+    ['Los Trotamundos','familia',44,'Tres generaciones, una furgoneta y ningún plan.','Llevan una foto tuya en el salpicadero, junto a las de la familia.',['g'],['Buscan una casa donde ya tengas buenos amigos',S => Object.values(S.album).filter(a => a.c>2).length>3]],
+  ].map(([n,tipo,cara,bio,sec,reg,cond]) => ({n,tipo,cara,bio,sec,reg,cond})), QUIEN = Object.fromEntries(GENTE.map(g => [g.n,g]));
+  const HITOS = [[8,80],[14,150],[20,260],[26,400],[GENTE.length,800]];
+  const OBRA = [0,150,320,650,950,1350], ESCALERA = 600, ALA = 380, FACH = [120,300,650], COCINA = [160,340,650], DESP = [150,320,600], SALON = [140,320,620], GAL = {p:[170,260,420],cap:[0,3,5,8],ave:22}, COLCHON = [70,190], BANO = [110,280], DORM = [110,320,700], TALLER = [140,420], HUERTO = [70,160];
   const DORMN = ['Colchón en el suelo','Cama de verdad','Dormitorio acogedor','Suite de la casa'], TALLERN = ['Rincón con un banco','Taller con herramientas','Taller de ebanista'];
 
+  const COCINAN = ['Una habitación con polvo','Cocina con fogones','Cocina de campo','Cocina de la abuela'], DESPN = ['Una habitación con polvo','Mesa y agenda','Despacho con teléfono','Despacho de anfitrión'], SALONN = ['Una habitación con polvo','Sofá y alfombra','Salón con chimenea','Salón con piano y libros'], FACHN = ['Desconchada','Recién pintada','Con flores y farolillos','La más bonita del pueblo'];
+  // Tamaño de cada habitación: cuánto cuesta abrirla (f) y ponerle cosas (am)
+  const TAM = {1:{n:'Individual',d:'Para una persona',f:.7,am:.75},2:{n:'Doble',d:'Para una o dos personas',f:1,am:1},3:{n:'Familiar',d:'Hasta tres personas',f:1.4,am:1.3}};
+  const coste = (i,t) => Math.round(OBRA[i]*TAM[t].f/5)*5, amuebla = (r,v) => Math.round(v*TAM[r.tam].am/5)*5, reforma = (i,a,b) => 60+Math.max(0,coste(i||1,b)-coste(i||1,a));
+  const cuarto = f => ({fase:f,tam:2,color:0,colchon:0,bano:0,vista:0,tema:null,tl:0,m:{},sucia:0,limpia:1});
   // La finca se descuida sola: maleza, hojas y fachada. Lo que ve el huésped al llegar cuenta en su reseña
   const NMAL = 10, NHOJ = 4, VECINOS = [['Carmen',6,'la panadera'],['Don Julián',20,'el maestro'],['Paquita',10,'la del estanco'],['Ramón',5,'el pastor'],['Lucía',27,'la veterinaria'],['Fermín',13,'el cartero']];
   const imagen = S => cl(1-.055*S.finca.mal.length-.06*S.finca.hoj.length-.3*S.finca.fach,0,1);
@@ -36,75 +89,95 @@ const R = (() => {
   function encarga(S) { const v = pick(VECINOS.filter(v => v[0]!==S.ultV)), t = trasto(S,null,0); S.ultV = v[0]; const q = S.dia<3 ? 3 : pick([3,4,4]); S.vec = {quien:v[0],cara:v[1],ofi:v[2],t,fin:ri(0,FIN.length-1),q,paga:Math.round(MUEBLE[t.t].p*(1.25+.13*q)+8)}; }
   function acepta2(S) { const v = S.vec; S.banco.push({...v.t,enc:{quien:v.quien,fin:v.fin,q:v.q,paga:v.paga}}); S.vec = null; }
   function nueva() {
-    const S = {v:1,at:0,dia:1,h:10,din:40,ganado:0,res:[],n:0,sum:0,rooms:[0,1,2].map(i => ({fase:i?-1:0,color:0,colchon:0,bano:0,m:{},sucia:0,limpia:1})),trastos:[],lleva:[],banco:[],piezas:[],ofertas:[],reservas:[],buf:{pan:0,cafe:0,tomate:0,fresa:0},despensa:{tomate:0,fresa:0},huerto:[0,1,2,3].map(() => ({k:null,g:0,agua:0})),casa:{dorm:0,taller:0},buff:0,mision:0,id:1,st:{restaurados:0,vendidos:0,huespedes:0,peticiones:0,durmio:0,regado:0,cosecha:0,limpiezas:0,colocados:0,bufet:0,maleza:0,encargos:0,hojas:0,lavados:0},libro:[],vistoF:0,finca:{mal:[0,1,2,3,4,5,6,7],hoj:[0,1],fach:.75},vec:null,horas:{d:1,t:0,e:0},mid:null};
+    const S = {v:1,at:0,dia:1,h:10,din:40,ganado:0,res:[],n:0,sum:0,rooms:[0,1,2,3,4,5].map(i => cuarto(i?-1:0)),alto:0,gal:{lv:0,n:0,grano:0,nido:0},album:{},hitos:0,anuncio:null,trastos:[],lleva:[],banco:[],piezas:[],ofertas:[],reservas:[],buf:{pan:0,cafe:0,tomate:0,fresa:0,huevo:0,dulce:0},despensa:{tomate:0,fresa:0,huevo:0,dulce:0},huerto:[0,1,2,3].map(() => ({k:null,g:0,agua:0})),casa:{dorm:0,taller:0,ala:0,cocina:0,desp:0,salon:0,sofa:0,fach:{lv:0,m:-1,t:-1,p:-1}},buff:0,mision:0,id:1,st:{restaurados:0,vendidos:0,huespedes:0,peticiones:0,durmio:0,regado:0,cosecha:0,limpiezas:0,colocados:0,bufet:0,maleza:0,encargos:0,hojas:0,lavados:0,huevos:0,bizcocho:0},libro:[],vistoF:0,finca:{mal:[0,1,2,3,4,5,6,7],hoj:[0,1],fach:.75},vec:null,horas:{d:1,t:0,e:0},mid:null};
     for (const t of ['silla','mesilla','espejo','lampara','silla','espejo']) S.trastos.push(trasto(S,t,0)); return S;
   }
   // Una partida de una versión anterior se completa con lo que le falte
   function completa(d) { const f = nueva(), viejo = d.mid===undefined, une = (a,b) => { for (const k in b) if (a[k]===undefined) a[k] = b[k]; else if (b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])) une(a[k],b[k]); return a; }; une(d,f);
     // Las misiones van por id: las nuevas de en medio no cambian por dónde vas
     { const id = viejo ? VIEJAS[d.mision] : d.mid, i = M.findIndex(m => m[0]===id); d.mision = i>=0 ? i : viejo&&d.mision<VIEJAS.length ? d.mision : Math.max(d.mision,M.findIndex(m => m[0]==='suite')+1); d.mid = M[d.mision]?.[0]??'fin'; if (d.horas.d!==d.dia) d.horas = {d:d.dia,t:0,e:0}; }
-    for (const r of d.rooms) une(r,{fase:-1,color:0,colchon:0,bano:0,m:{},sucia:0,limpia:1}); return d; }
+    for (const r of d.rooms) { if (r.tam===undefined) r.tam = r.fase>=0 ? 3 : 2; une(r,cuarto(-1)); } while (d.rooms.length<6) d.rooms.push(cuarto(-1));
+    for (const q of [...d.reservas,...d.ofertas]) if (QUIEN[q.nom]) q.cara = QUIEN[q.nom].cara; if (!Object.keys(d.album).length) for (const o of [...d.res].reverse()) if (QUIEN[o.nom]) amigo(d,o.nom,o.e,1); for (const q of d.reservas) if (q.estado==='cuarto'&&QUIEN[q.nom]) d.album[q.nom] ||= {v:1,c:0}; return d; }
+  // Álbum: una visita buena suma un corazón, y con tres te cuenta su secreto y te hace un regalo
+  function amigo(S,nom,e,viejo) { const a = S.album[nom] ||= {v:0,c:0}; if (viejo) a.v++; if (e>=4&&a.c<3) { a.c++; return a.c; } return 0; }
+  function regalo(S,nom) { const g = QUIEN[nom].reg; if (g[0]==='e') { cobra(S,g[1]); return 'Te deja '+g[1]+' € en un sobre'; } if (g[0]==='g') { if (S.gal.lv&&S.gal.n<GAL.cap[S.gal.lv]) { S.gal.n++; return 'Te regala una gallina'; } cobra(S,80); return 'Quería regalarte una gallina, pero no te cabe. Te deja 80 €'; } const p = {id:S.id++,t:g[1],raro:g[2],semilla:ri(1,999),q:5,fin:ri(0,FIN.length-1)}; S.piezas.push(p); return 'Te regala un mueble: '+nombre(p); }
+  function hito(S) { const h = HITOS[S.hitos]; if (h&&Object.keys(S.album).length>=h[0]) { S.hitos++; cobra(S,h[1]); return h; } return null; }
 
   const listas = S => S.rooms.filter(r => r.fase>=3).length;
   const rep = S => S.n ? (S.sum+3.6*3)/(S.n+3) : 3.6;
-  function trasto(S,t,raro) { const lv = S.casa.taller, L = Object.keys(MUEBLE).filter(k => MUEBLE[k].taller<=lv); t ||= pick(L); return {id:S.id++,t,raro:raro??(Math.random()<[.09,.17,.28][lv]?1:0),semilla:ri(1,999)}; }
-  const nombre = p => p.raro&&p.q ? MUEBLE[p.t].esp.n : MUEBLE[p.t].n;
+  function trasto(S,t,raro) { const lv = S.casa.taller, L = Object.keys(MUEBLE).filter(k => MUEBLE[k].taller<=lv); t ||= pick(L); return {id:S.id++,t,raro:raro?ri(1,2):raro??(Math.random()<[.09,.17,.28][lv]?ri(1,2):0),semilla:ri(1,999)}; }
+  const esp = p => p.raro===2 ? MUEBLE[p.t].esp2 : p.raro ? MUEBLE[p.t].esp : {}, nombre = p => p.raro&&p.q ? esp(p).n : MUEBLE[p.t].n;
   const valor = p => Math.round(MUEBLE[p.t].p*(.35+.15*p.q)*(p.raro?2.1:1));
   // Cuánto cambia la habitación si pones este mueble: en % y en euros por noche, y a quién le gusta más o menos
   function compara(S,p,i) { const r = S.rooms[i], n = {...r,m:{...r.m,[HUECO[p.t]]:p}}, V = r => 34*(.62+.12*encanto(r))+extra(r)+3*Object.keys(TIPO).reduce((a,t) => a+Math.min(1.6,gusto(r,t)),0), k = Object.keys(TIPO).map(t => [t,gusto(n,t)-gusto(r,t)]).filter(x => Math.abs(x[1])>.04).sort((a,b) => Math.abs(b[1])-Math.abs(a[1])); const pc = 100*(V(n)/V(r)-1); return {pc:Math.abs(pc)<.5?0:Math.sign(pc)*Math.max(1,Math.round(Math.abs(pc))),eur:extra(n)-extra(r),mas:k.filter(x => x[1]>0).map(x => x[0]),menos:k.filter(x => x[1]<0).map(x => x[0]),viejo:r.m[HUECO[p.t]]}; }
-  function restaurado(S,id,q,fin) { const i = S.banco.findIndex(p => p.id===id); if (i<0) return null; const p = S.banco.splice(i,1)[0]; p.q = cl(Math.round(q),1,5); p.fin = fin; if (p.enc) { p.bien = p.fin===p.enc.fin&&p.q>=p.enc.q; p.cobro = p.bien ? p.enc.paga : Math.round(p.enc.paga*(p.q>=p.enc.q||p.fin===p.enc.fin?.6:.4)); cobra(S,p.cobro); S.st.restaurados++; S.st.encargos++; return p; } S.piezas.push(p); S.st.restaurados++; return p; }
+  function restaurado(S,id,q,fin) { const i = S.banco.findIndex(p => p.id===id); if (i<0) return null; const p = S.banco.splice(i,1)[0]; p.q = cl(Math.round(q),1,5); p.fin = fin; if (p.enc) { p.bien = p.fin===p.enc.fin&&p.q>=p.enc.q; p.cobro = p.bien ? p.enc.paga : Math.round(p.enc.paga*(p.q>=p.enc.q||p.fin===p.enc.fin?.6:.4)); cobra(S,p.cobro); S.st.restaurados++; S.st.encargos++; return p; } if (p.q===5&&!p.raro&&Math.random()<.1) { p.raro = ri(1,2); p.sorpresa = 1; } S.piezas.push(p); S.st.restaurados++; return p; }
   function vende(S,id) { const i = S.piezas.findIndex(p => p.id===id); if (i<0) return 0; const v = valor(S.piezas[i]); S.piezas.splice(i,1); cobra(S,v); S.st.vendidos++; return v; }
   function coloca(S,id,r) { const i = S.piezas.findIndex(p => p.id===id); if (i<0) return; const p = S.piezas.splice(i,1)[0], h = HUECO[p.t], old = S.rooms[r].m[h]; S.rooms[r].m[h] = p; if (old) S.piezas.push(old); S.st.colocados++; return old; }
   function quita(S,r,h) { const p = S.rooms[r].m[h]; if (p) { delete S.rooms[r].m[h]; S.piezas.push(p); } }
   const cobra = (S,v) => { S.din += v; S.ganado += v; }, paga = (S,v) => S.din>=v ? (S.din -= v,true) : false;
 
   // Lo que suma una habitación por noche, y lo que gusta a cada huésped
-  const extra = r => Math.round(4*r.colchon+5*r.bano+Object.values(r.m).reduce((a,p) => a+p.q*.7+(p.raro&&MUEBLE[p.t].esp.eur||0),0));
-  function gusto(r,tipo) { let g = 0; const L = TIPO[tipo].like; for (const p of Object.values(r.m)) { if (L.includes(p.t)) g += .25+.07*p.q; if (p.raro&&MUEBLE[p.t].esp.to===tipo) g += .5; } return g; }
-  const encanto = r => cl(2.35+.3*r.colchon+.3*r.bano+Object.values(r.m).reduce((a,p) => a+.035*p.q,0),1,5);
+  const coleccion = r => { for (const k of [1,2]) if (Object.values(r.m).filter(p => p.raro===k).length>2) return k; return 0; }; // tres piezas de la misma colección
+  const extra = r => Math.round(4*r.colchon+5*r.bano+4*r.vista+(coleccion(r)?10:0)+Object.values(r.m).reduce((a,p) => a+p.q*.7+(esp(p).eur||0),0));
+  function gusto(r,tipo) { let g = r.tema===tipo ? .3+.25*r.tl : 0; const L = TIPO[tipo].like; for (const p of Object.values(r.m)) { if (L.includes(p.t)) g += .25+.07*p.q; if (esp(p).to===tipo) g += .5; } return g; }
+  const encanto = r => cl(2.35+.3*r.colchon+.3*r.bano+.12*r.vista+.06*r.tl+(coleccion(r)?.2:0)+Object.values(r.m).reduce((a,p) => a+.035*p.q,0),1,5);
+  // Qué falta para la siguiente mejora de una habitación dedicada
+  const faltaTema = r => { const n = Object.keys(r.m).length; return r.tl===0&&n<2 ? 'Pon antes 2 muebles en la habitación' : r.tl===1&&n<4 ? 'Pon antes 4 muebles en la habitación' : r.tl===2&&!Object.values(r.m).some(p => p.raro) ? 'Pide tener un mueble especial en la habitación' : null; };
+  // Lo que pide cada habitación nueva: [condición, texto]
+  const PIDE = {2:[S => S.casa.dorm>0,'una cama de verdad en tu dormitorio'],4:[S => S.casa.ala>0,'ampliar tu propia casa'],5:[S => S.casa.salon>0,'tener arreglado el salón de tu casa']};
 
   // ---- Reservas ----
   const ocupa = (S,d) => S.reservas.filter(q => q.dia<=d&&d<q.dia+q.noches).length;
-  const cabe = (S,q) => { for (let d=q.dia;d<q.dia+q.noches;d++) if (ocupa(S,d)>=listas(S)) return false; return true; };
-  function oferta(S,dia) {
-    const n = listas(S), r = rep(S), tipo = pick(S.dia<2 ? ['senderista','pareja'] : ['senderista','senderista','pareja','pareja','tele','familia']), T = TIPO[tipo], noches = n>=3 ? pick([1,1,2,2,3,4]) : 1;
-    const d = {id:S.id++,tipo,nom:pick(NOM[tipo].filter(n => ![...S.ofertas,...S.reservas].some(q => q.nom===n)))||pick(NOM[tipo]),cara:ri(0,40)*4+(tipo==='pareja'?2:ri(0,3)),pers:T.pers,dia,noches,p:Math.round(T.p*(.62+.12*r)*rand(.92,1.1)*(noches>2?.92:1)),llega:rand(13,19.5),frase:pick(T.pide),estado:'espera',cad:S.dia+1};
-    const x = Math.random(); if (Math.random()<(S.dia<7?.65:.35)) d.pet = {k:pick(['gato','toallas','cena']),e:0}; if (S.dia>2&&x<.1) d.critico = 1; return d;
+  // Cabe si cada noche hay sitio para todos, contando el tamaño de cada habitación
+  const sitio = (S,L) => { for (let k=1;k<4;k++) if (L.filter(n => n>=k).length>S.rooms.filter(r => r.fase>=3&&r.tam>=k).length) return false; return true; };
+  const cabe = (S,q,room) => { const usa = o => o===q ? room===undefined ? q.pers : S.rooms[room].tam : o.room!==undefined ? S.rooms[o.room].tam : Math.min(3,o.pers); for (let d=q.dia;d<q.dia+q.noches;d++) if (!sitio(S,[...S.reservas.filter(o => o!==q&&o.dia<=d&&d<o.dia+o.noches),q].map(usa))) return false; return true; };
+  const mayor = S => Math.max(0,...S.rooms.filter(r => r.fase>=3).map(r => r.tam));
+  // Quién puede escribir: más los de las habitaciones dedicadas y el anuncio, y mejor si aún no lo conoces o quedó contento
+  function quien(S,tipos) {
+    const usa = new Set([...S.ofertas,...S.reservas].map(q => q.nom)), W = {}, max = mayor(S); for (const t of tipos) if (TIPO[t].pers<=max) W[t] = (W[t]||0)+1; for (const r of S.rooms) if (r.fase>2) for (const t in W) if (TIPO[t].pers===r.tam) W[t] += .5; for (const r of S.rooms) if (r.tema&&r.fase>2&&W[r.tema]) W[r.tema] += .8+.5*r.tl; if (S.casa.desp>1&&W[S.anuncio]) W[S.anuncio] *= 3.5;
+    const L = GENTE.filter(g => W[g.tipo]&&!usa.has(g.n)&&(!g.cond||g.cond[1](S))).map(g => { const a = S.album[g.n], n = GENTE.filter(o => o.tipo===g.tipo).length; return [g,W[g.tipo]/n*(!a?g.cond?5:2:a.c?a.c>2?1.2:S.casa.desp>2?3:1.8:.6)]; }); if (!L.length) return null;
+    let x = Math.random()*L.reduce((a,l) => a+l[1],0); for (const [g,w] of L) if ((x -= w)<=0) return g; return L[0][0];
   }
-  function ofertas(S) { const n = listas(S); if (!n) return; S.ofertas = S.ofertas.filter(o => o.cad>S.dia&&o.dia>=S.dia); for (let k=0;k<(n>2?3:2);k++) { const d = S.dia+k; if (k===0&&S.h>14) continue; let libres = n-ocupa(S,d)-S.ofertas.filter(o => o.dia===d).length; for (let i=0;i<libres+1&&S.ofertas.length<6;i++) if (n>ocupa(S,d)) S.ofertas.push(oferta(S,d)); } }
+  function oferta(S,dia,forzado) {
+    const n = listas(S), r = rep(S), g = forzado ? QUIEN[forzado] : quien(S,S.dia<2 ? ['senderista','pareja'] : ['senderista','senderista','pareja','pareja','tele','familia',...(n>2?['ciclista','artista']:[])]); if (!g) return null;
+    const tipo = g.tipo, T = TIPO[tipo], a = S.album[g.n], noches = n>=3 ? pick(S.casa.desp?[1,2,2,3,3,4]:[1,1,2,2,3,4]) : 1, sube = (1+.04*S.casa.fach.lv)*(S.casa.desp>2?1.1:1)*(1+.04*(a?a.c:0));
+    const d = {id:S.id++,tipo,nom:g.n,cara:g.cara,pers:T.pers,dia,noches,p:Math.round(T.p*(.62+.12*r)*rand(.92,1.1)*(noches>2?.92:1)*sube),llega:rand(13,19.5),frase:a&&a.c?pick(['¡Qué ganas tenía de volver!','Aquí otra vez. Ya es como mi casa','He soñado con vuestro desayuno']):pick(T.pide),estado:'espera',cad:S.dia+1}; if (a) d.vuelve = 1;
+    const x = Math.random(); if (Math.random()<(S.dia<7?.65:n>3?.25:.35)) d.pet = {k:pick(['gato','toallas','cena']),e:0}; if (S.dia>2&&x<.1) d.critico = 1; return d;
+  }
+  function ofertas(S) { const n = listas(S), dp = S.casa.desp; if (!n) return; S.ofertas = S.ofertas.filter(o => o.cad>S.dia&&o.dia>=S.dia); for (let k=0;k<(n>2?3:2)+(dp?2:0);k++) { const d = S.dia+k; if (k===0&&S.h>14) continue; let libres = n-ocupa(S,d)-S.ofertas.filter(o => o.dia===d).length; for (let i=0;i<libres+1&&S.ofertas.length<(n>3?8:6)+(dp?2:0);i++) if (n>ocupa(S,d)) { const o = oferta(S,d); if (o) S.ofertas.push(o); } } }
   function acepta(S,id) { const i = S.ofertas.findIndex(o => o.id===id), q = S.ofertas[i]; if (!q||!cabe(S,q)) return false; S.ofertas.splice(i,1); if (q.dia===S.dia&&q.llega<S.h+1) q.llega = S.h+1; S.reservas.push(q); return true; }
   const libre = (S,i) => S.rooms[i].fase>=3&&!S.rooms[i].sucia&&!S.reservas.some(q => q.room===i);
-  function aloja(S,q,i) { q.room = i; q.estado = 'cuarto'; q.limpia = S.rooms[i].limpia; if (q.dia<S.dia) q.dia = S.dia; S.st.huespedes++; return gusto(S.rooms[i],q.tipo); }
+  function aloja(S,q,i) { q.room = i; q.estado = 'cuarto'; q.limpia = S.rooms[i].limpia; if (q.dia<S.dia) q.dia = S.dia; S.st.huespedes++; if (QUIEN[q.nom]) { q.nuevo = S.album[q.nom] ? 0 : 1; (S.album[q.nom] ||= {v:0,c:0}).v++; } return gusto(S.rooms[i],q.tipo); }
 
   // ---- Desayuno ----
   // Quien aún no ha desayunado hoy; si no queda nadie, se prepara ya lo de mañana
   const hoy = S => S.h<11 && S.reservas.some(q => q.estado==='cuarto'&&q.dia<S.dia&&q.comio!==S.dia);
   const manana = S => { const h = hoy(S), d = h ? S.dia : S.dia+1; return S.reservas.filter(q => q.dia<d&&d<=q.dia+q.noches&&(!h||q.comio!==S.dia)).reduce((a,q) => a+q.pers,0); };
-  const prevision = S => { const p = manana(S); return {pan:p,cafe:p,tomate:Math.ceil(p*.5),fresa:Math.ceil(p*.5)}; };
+  const prevision = S => { const p = manana(S); return {pan:p,cafe:p,tomate:Math.ceil(p*.5),fresa:Math.ceil(p*.5),...(S.gal.lv?{huevo:p}:{}),...(S.casa.cocina>1?{dulce:p}:{})}; };
   function sirve(S,q) { // el huésped se sirve: uno de cada por persona, y tomate o fresas
-    let ok = 0; for (let i=0;i<q.pers;i++) { for (const k of ['pan','cafe']) if (S.buf[k]>0) { S.buf[k]--; ok++; } const f = (q.id+i)%2 ? ['tomate','fresa'] : ['fresa','tomate']; const k = f.find(k => S.buf[k]>0); if (k) { S.buf[k]--; ok++; if (S.casero) q.casero = 1; } }
+    let ok = 0; for (let i=0;i<q.pers;i++) { for (const k of ['pan','cafe']) if (S.buf[k]>0) { S.buf[k]--; ok++; } const f = (q.id+i)%2 ? ['tomate','fresa'] : ['fresa','tomate']; const k = f.find(k => S.buf[k]>0); if (k) { S.buf[k]--; ok++; if (S.casero) q.casero = 1; } for (const [k,v] of [['huevo',2],['dulce',3]]) if (S.buf[k]>0) { S.buf[k]--; q.rico = (q.rico||0)+v; } } // huevos y bizcocho se pagan aparte
     q.des = (q.des??0)+ok/(q.pers*3); q.desn = (q.desn||0)+1; return ok/(q.pers*3);
   }
   // ---- La cuenta y la reseña ----
   function cuenta(S,q) {
-    const r = S.rooms[q.room], d = q.desn ? q.des/q.desn : 0; let e = encanto(r)+gusto(r,q.tipo)+(q.limpia-.6)*.9+(d-.45)*1.3+(q.casero?.15:0)+(q.pet?q.pet.e===2?.45:-.15:.1)-(q.espera||0)+((q.img??imagen(S))-.5)*.7; e = cl(Math.round(e*2)/2,1,5);
-    let tip = Math.max(0,(e-3)*q.p*.14*q.noches); for (const p of Object.values(r.m)) if (p.raro&&MUEBLE[p.t].esp.tip) tip *= 1+MUEBLE[p.t].esp.tip; tip = Math.round(tip);
-    const hab = q.p*q.noches, ex = extra(r)*q.noches, w = q.critico ? 3 : 1; S.sum += e*w; S.n += w; if (S.n>40) { S.sum *= 40/S.n; S.n = 40; } cobra(S,hab+ex+tip); r.sucia = 1; S.reservas.splice(S.reservas.indexOf(q),1);
-    const nota = e>=4.5 ? ((q.img??0)>.85&&q.id%3===0?'Qué casa tan cuidada, da gusto llegar':q.pet&&q.pet.e===2?'Se desvivieron por ayudarnos':gusto(r,q.tipo)>.5?'La habitación parecía hecha para nosotros':'Volveremos seguro') : d<.6 ? 'El desayuno se quedó corto' : q.limpia<.6 ? 'La habitación podía estar más limpia' : encanto(r)<3.2 ? 'Correcto, pero le faltan muebles y comodidades' : (q.img??1)<.45 ? 'El jardín y la fachada piden un repaso' : (q.img??0)>.85 ? 'Qué casa tan cuidada, da gusto llegar' : 'Una estancia agradable';
-    const o = {nom:q.nom,tipo:q.tipo,cara:q.cara,e,nota,total:hab+ex+tip,hab,ex,tip,critico:q.critico}; S.res.unshift(o); S.res.length = Math.min(S.res.length,20); return o;
+    const r = S.rooms[q.room], d = q.desn ? q.des/q.desn : 0; let e = encanto(r)+gusto(r,q.tipo)+((q.limpia??.8)-.6)*.9+(d-.45)*1.3+(q.casero?.15:0)+Math.min(.3,(q.rico||0)*.06/(q.pers*(q.desn||1)))+(q.pet?q.pet.e===2?.45:-.15:.1)-(q.espera||0)+((q.img??imagen(S))-.5)*.7+(q.pers>r.tam?-.9:q.pers===r.tam?.15:0); e = cl(Math.round(e*2)/2,1,5);
+    let tip = Math.max(0,(e-3)*q.p*.14*q.noches); for (const p of Object.values(r.m)) if (esp(p).tip) tip *= 1+esp(p).tip; tip = Math.round(tip*(1+.2*S.casa.salon));
+    const hab = q.p*q.noches, ex = (extra(r)+(r.tema===q.tipo?Math.round(q.p*.12*r.tl):0))*q.noches, rico = q.rico||0, w = q.critico ? 3 : 1; S.sum += e*w; S.n += w; if (S.n>40) { S.sum *= 40/S.n; S.n = 40; } cobra(S,hab+ex+tip+rico); r.sucia = 1; S.reservas.splice(S.reservas.indexOf(q),1);
+    const nota = e>=4.5 ? ((q.img??0)>.85&&q.id%3===0?'Qué casa tan cuidada, da gusto llegar':q.pet&&q.pet.e===2?'Se desvivieron por ayudarnos':gusto(r,q.tipo)>.5?'La habitación parecía hecha para nosotros':'Volveremos seguro') : q.pers>r.tam ? 'Dormimos muy apretados' : d<.6 ? 'El desayuno se quedó corto' : (q.limpia??1)<.6 ? 'La habitación podía estar más limpia' : encanto(r)<3.2 ? 'Correcto, pero le faltan muebles y comodidades' : (q.img??1)<.45 ? 'El jardín y la fachada piden un repaso' : (q.img??0)>.85 ? 'Qué casa tan cuidada, da gusto llegar' : 'Una estancia agradable';
+    const o = {nom:q.nom,tipo:q.tipo,cara:q.cara,e,nota,total:hab+ex+tip+rico,hab,ex,tip,rico,critico:q.critico}; if (QUIEN[q.nom]) { o.cor = amigo(S,q.nom,e); if (o.cor===3) o.reg = regalo(S,q.nom); } S.res.unshift(o); S.res.length = Math.min(S.res.length,20); return o;
   }
   function peticion(S,q) { q.pet.e = 2; S.st.peticiones++; const v = ri(6,12); cobra(S,v); let pista = 0; if (Math.random()<.35&&S.trastos.length<9) { S.trastos.push(trasto(S,null,1)); pista = 1; } return {v,pista}; }
 
   // ---- Paso del tiempo ----
   const NMAX = 12;
   function dia(S) { // las 7:00
-    S.dia++; S.h -= 24; S.buff = S.durmio ? S.casa.dorm : 0; S.durmio = 0; const n = S.dia<4 ? 5 : [3,4,4][S.casa.taller]; crecen(S); S.horas = {d:S.dia,t:0,e:0}; S.vec = null; for (let i=0;i<n&&S.trastos.length<NMAX;i++) S.trastos.push(trasto(S)); ofertas(S);
+    S.dia++; S.h -= 24; S.buff = S.durmio ? S.casa.dorm : 0; S.durmio = 0; const n = S.dia<4 ? 5 : [3,4,4][S.casa.taller]; crecen(S); S.horas = {d:S.dia,t:0,e:0}; S.vec = null; for (let i=0;i<n&&S.trastos.length<NMAX;i++) S.trastos.push(trasto(S)); if (S.gal.n) { S.gal.nido = Math.min(S.gal.n*2,S.gal.nido+(S.gal.grano?S.gal.n:Math.ceil(S.gal.n/3))); S.gal.grano = 0; } ofertas(S);
   }
   const RITMO = h => h<23 ? 16/290 : 8/70; // horas de juego por segundo: 6 minutos el día entero
   function crece(S,dh) { for (const p of S.huerto) if (p.k&&p.g<1) { if (p.agua>0) p.g = Math.min(1,p.g+dh/(p.k==='fresa'?28:38)); p.agua = Math.max(0,p.agua-dh/26); } }
   function paso(S,dt,ev) {
     const dh = dt*RITMO(S.h); S.h += dh; crece(S,dh);
-    if (S.h>=8&&!hoy(S)&&S.tiraDia!==S.dia) { S.tiraDia = S.dia; const n = S.buf.pan+S.buf.tomate+S.buf.fresa; if (n>0&&S.dia>1) { for (const k in S.buf) S.buf[k] = 0; ev({k:'tira',n}); } }
+    if (S.h>=8&&!hoy(S)&&S.tiraDia!==S.dia) { S.tiraDia = S.dia; const g = S.casa.cocina>0; let n = 0, v = 0; if (S.dia>1) { for (const k in S.buf) { if (g&&k in S.despensa) { S.despensa[k] += S.buf[k]; v += S.buf[k]; } else if (k!=='cafe') n += S.buf[k]; S.buf[k] = 0; } if (n||v) ev({k:'tira',n,v}); } }
     // Durante el día llegan más trastos y algún vecino con un encargo: más los primeros días
     const H = S.horas, HT = S.dia<4 ? [12,15.5,18.5] : [15], HE = S.dia<4 ? [11,16] : [12]; if (S.h>=HT[H.t]&&S.h<21) { H.t++; let n = 0; while (n<(S.dia<4?3:2)&&S.trastos.length<NMAX) { S.trastos.push(trasto(S)); n++; } if (n) ev({k:'tanda',n}); }
     // Nunca te quedas sin nada con lo que ganar dinero: si se acaban los muebles viejos, aparecen dos más al rato
@@ -141,7 +214,24 @@ const R = (() => {
     ['pet','Cumple 3 peticiones de huéspedes',S => S.st.peticiones>2,40,null],
     ['fama','Llega a 4,3 estrellas',S => rep(S)>=4.3,60,null],
     ['lujo','Pon colchón y baño al máximo en una habitación',S => S.rooms.some(r => r.colchon>1&&r.bano>1),80,'r0'],
-    ['suite','Convierte tu dormitorio en una suite',S => S.casa.dorm>2,100,'cama'],
+    ['suite','Haz tu dormitorio más acogedor',S => S.casa.dorm>1,60,'cama'],
+    ['escalera','Arregla la escalera',S => S.alto>1,60,'esc'],
+    ['obra4','Abre la habitación 4, arriba',S => S.rooms[3].fase>2,80,'r3'],
+    ['tema','Dedica una habitación a un tipo de huésped',S => S.rooms.some(r => r.tl>0),50,null],
+    ['gal','Arregla el gallinero del jardín',S => S.gal.lv>0,40,'gal'],
+    ['huevos','Recoge 5 huevos',S => S.st.huevos>4,40,'gal'],
+    ['ala','Amplía tu casa',S => S.casa.ala>0,60,'ala'],
+    ['cocina','Prepara la cocina de tu casa',S => S.casa.cocina>0,50,'cocina'],
+    ['amigo','Consigue 3 corazones con un huésped',S => Object.values(S.album).some(a => a.c>2),80,null],
+    ['obra5','Abre la habitación 5',S => S.rooms[4].fase>2,100,'r4'],
+    ['bizcocho','Hornea un bizcocho',S => S.st.bizcocho>0,80,'cocina'],
+    ['desp','Arregla tu despacho',S => S.casa.desp>0,60,'desp'],
+    ['fach','Pinta la fachada a tu gusto',S => S.casa.fach.lv>0,60,'fach'],
+    ['salon','Arregla el salón de tu casa',S => S.casa.salon>0,60,'salon'],
+    ['obra6','Abre la habitación 6',S => S.rooms[5].fase>2,150,'r5'],
+    ['tema3','Lleva una habitación dedicada al máximo',S => S.rooms.some(r => r.tl>2),150,null],
+    ['colec','Reúne 3 muebles de una colección en una habitación',S => S.rooms.some(r => coleccion(r)),150,null],
+    ['album','Conoce a 20 huéspedes distintos',S => Object.keys(S.album).length>19,200,null],
   ];
-  return {imagen,hallazgos,desbroza,acepta2,compara,MUEBLE,HUECO,TIPO,COLOR,FIN,COMIDA,OBRA,COLCHON,BANO,DORM,TALLER,HUERTO,DORMN,TALLERN,M,nueva,completa,listas,rep,trasto,nombre,valor,restaurado,vende,coloca,quita,cobra,paga,extra,gusto,encanto,ocupa,cabe,oferta,ofertas,acepta,libre,aloja,manana,hoy,prevision,sirve,cuenta,peticion,paso,duerme,MADURA,pick,ri,cl,rand};
+  return {TAM,coste,amuebla,reforma,mayor,imagen,hallazgos,desbroza,acepta2,compara,MURO,TEJA,POSTIGO,TEMA,PTEMA,VISTA,COLEC,GENTE,QUIEN,HITOS,ESCALERA,ALA,FACH,COCINA,DESP,SALON,GAL,COCINAN,DESPN,SALONN,FACHN,PIDE,esp,coleccion,faltaTema,hito,regalo,MUEBLE,HUECO,TIPO,COLOR,FIN,COMIDA,OBRA,COLCHON,BANO,DORM,TALLER,HUERTO,DORMN,TALLERN,M,nueva,completa,listas,rep,trasto,nombre,valor,restaurado,vende,coloca,quita,cobra,paga,extra,gusto,encanto,ocupa,cabe,oferta,ofertas,acepta,libre,aloja,manana,hoy,prevision,sirve,cuenta,peticion,paso,duerme,MADURA,pick,ri,cl,rand};
 })();

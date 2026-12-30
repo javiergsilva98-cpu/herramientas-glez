@@ -41,6 +41,12 @@ h1,h2,h3,p{margin:0}h2{font-weight:800;line-height:1.1;font-size:22px}h3{font-si
 .barra{height:11px;margin:5px 0 6px;border-radius:6px;background:#efe4cd;overflow:hidden}.barra i{display:block;height:100%;border-radius:6px}
 body #acc{bottom:calc(26px + var(--sb,0px)*.6)}
 
+#noche.sube{opacity:1;transition:opacity .2s}
+.cor{color:#e2574c;letter-spacing:1px}.cor i{color:#e6dac2;font-style:normal}.ret{width:66px;height:66px;border-radius:16px;object-fit:cover!important}i.ret{flex:none;display:grid;place-items:center;background:#efe4cd;color:var(--soft);font:800 28px/1 inherit;font-style:normal}
+.cama{flex:none;width:62px;display:flex;justify-content:center;gap:4px}.cama b{width:16px;height:34px;border-radius:5px;background:linear-gradient(#fffaf0 30%,#8fb9cf 30%);border:2px solid #a56b3f}.cama b:nth-child(3){height:24px;align-self:flex-end}.col{flex:none;width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0004}
+.cs{display:flex;flex-wrap:wrap;gap:9px;padding:9px 0 3px}.cs button{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0004}.cs .on{box-shadow:0 0 0 3px var(--green)}.varias{flex-wrap:wrap;padding-top:8px}
+#ci img{border-radius:20px}
+
 /* Solo en la web: deja libre el reloj, la barra inferior y los lados del iPhone */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
 #hud{top:calc(10px + var(--st));left:calc(10px + var(--sl));right:calc(10px + var(--sr))}

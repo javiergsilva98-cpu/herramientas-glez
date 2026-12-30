@@ -67,7 +67,7 @@ const Motor = (() => {
     for (let y=0;y<N;y++) for (let x=0;x<N;x++) { const o = (y*N+x)*4, u = x/N, w = y/N; d[o] = v(u*32,w*32,32,1)*255; d[o+1] = (v(u*16,w*16,16,2)*.55+v(u*32,w*32,32,3)*.3+v(u*64,w*64,64,4)*.15)*255; d[o+2] = hz(x,y)*255; d[o+3] = hz(y+3,x+7)*255; }
     const t = new T.DataTexture(d,N,N); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
   }
-  const OJO = 6, AOX = -15, AOZ = -14, AOL = 32, U = {uT:{value:0},uN:{value:0},uR:{value:null},uA:{value:null},uO:{value:null},uFoto:{value:0},uL:{value:Array.from({length:OJO},() => new T.Vector4(0,-99,0,0))}};
+  const OJO = 6, AOX = -15, AOZ = -14, AOL = 36, U = {uT:{value:0},uN:{value:0},uR:{value:null},uA:{value:null},uO:{value:null},uFoto:{value:0},uL:{value:Array.from({length:OJO},() => new T.Vector4(0,-99,0,0))}};
   // Material físico: cada vértice dice de qué está hecho y de ahí salen color, relieve, aspereza y brillo. NIVEL 0: sin texturas, para móviles justos
   function pintura() {
     U.uR.value = ruido(); U.uA.value = Texturas.crea(T,Math.min(4,ren.capabilities.getMaxAnisotropy())); const m = new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:T.DoubleSide,shadowSide:T.FrontSide}); m.defines = {...m.defines,NIVEL:1};
