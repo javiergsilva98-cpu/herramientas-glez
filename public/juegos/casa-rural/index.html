@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Casa rural</title>
+<meta name="description" content="Hereda una casa de pueblo en ruinas, arréglala con tus manos y llénala de huéspedes.">
+<meta name="theme-color" content="#6fae3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Casa rural">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:title" content="Casa rural">
+<meta property="og:description" content="Hereda una casa de pueblo en ruinas, arréglala con tus manos y llénala de huéspedes.">
+<meta property="og:image" content="https://herramientas-glez.vercel.app/icons/casa-rural/icon-512.png">
+<link rel="manifest" href="/juegos/casa-rural/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/casa-rural/icon-180.png">
+<link rel="icon" type="image/png" href="/icons/casa-rural/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="/juegos/casa-rural/estilo.css">
+</head>
+<body>
+<div id="franja" aria-hidden="true"></div>
+<canvas id="cv"></canvas>
+<div id="pins"></div><div id="pops"></div>
+<div id="stick" hidden><i></i></div>
+<div id="hud"><button id="reloj" data-a="abre|diario"><b id="hd">Día 1</b><span id="hh">10:00</span></button><button id="fama" data-a="abre|resenas"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="#ffc93c"/></svg><b id="hr">3,6</b></button><div id="din"><i></i><b id="hm">0</b></div><button id="aj" data-a="abre|ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="#8a735c" stroke-width="3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div id="avisos"><button id="meta" data-a="meta"><span id="mg"></span><em id="mp"></em></button><div id="lleva" hidden></div></div>
+<button id="x2" data-a="x2" aria-label="Acelerar el tiempo">x1</button>
+<button id="acc" class="btn" hidden></button>
+<nav id="nav"><button data-a="abre|reservas">Reservas<em id="n1" hidden></em></button><button data-a="abre|casa">Casa</button><button data-a="abre|muebles">Muebles<em id="n2" hidden></em></button></nav>
+<div id="banner" role="status"></div>
+<section id="sheet" hidden><header><h2 id="sh"></h2><button data-a="cierra" aria-label="Cerrar">✕</button></header><div id="sb"></div></section>
+<div id="mini" hidden><div><header><h2 id="mt"></h2><button id="mx" aria-label="Dejarlo">✕</button></header><p id="mh"></p><div id="mbar"><i></i></div><canvas id="mcv"></canvas><div id="mpie"></div></div></div>
+<div id="carta" hidden><div><div id="ci"></div><h2 id="ch"></h2><p id="cp"></p><button class="btn" id="cb">Vale</button></div></div>
+<div id="noche"></div>
+<div id="otro" hidden><div><h2 id="oh"></h2><p id="op"></p><button class="btn" id="os"></button><button class="btn alt" id="on"></button></div></div>
+<div id="carga"><h1>Casa rural</h1><p id="cgp">Abriendo las ventanas</p></div>
+<script src="/juegos/casa-rural/three.min.js"></script>
+<script src="/juegos/casa-rural/texturas.js"></script>
+<script src="/juegos/casa-rural/motor.js"></script>
+<script src="/juegos/casa-rural/reglas.js"></script>
+<script src="/juegos/casa-rural/mundo.js"></script>
+<script src="/juegos/casa-rural/sonido.js"></script>
+<script src="/juegos/casa-rural/minis.js"></script>
+<script src="/juegos/casa-rural/guardado.js"></script>
+<script src="/juegos/casa-rural/pasar.js"></script>
+<script src="/juegos/casa-rural/despierta.js"></script>
+<script src="/juegos/casa-rural/arranque.js"></script>
+</body>
+</html>

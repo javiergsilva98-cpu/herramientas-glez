@@ -22,4 +22,9 @@ export const juegos: Juego[] = [
     name: "Mi corral",
     description: "Cuida animales, atiende la tiendita y haz crecer tu granja.",
   },
+  {
+    slug: "casa-rural",
+    name: "Casa rural",
+    description: "Arregla una casa heredada y llénala de huéspedes.",
+  },
 ];
