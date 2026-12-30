@@ -1,0 +1,13 @@
+{
+  "name": "Casa rural",
+  "short_name": "Casa rural",
+  "start_url": "/juegos/casa-rural",
+  "scope": "/juegos/casa-rural",
+  "display": "standalone",
+  "background_color": "#6fae3e",
+  "theme_color": "#6fae3e",
+  "icons": [
+    { "src": "/icons/casa-rural/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/casa-rural/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
